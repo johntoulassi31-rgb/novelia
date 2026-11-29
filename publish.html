@@ -796,7 +796,7 @@ createForm.addEventListener("submit", async event => {
 
     const { data: story, error: storyError } = await supabase
       .from("stories")
-      .insert({ author_id: currentUser.id, title, description, cover_url: coverUrl || null, story_type: storyType, genre, status })
+      .insert({ author_id: currentUser.id, title, description, cover_url: coverUrl || null, story_type: storyType, genre, status: "draft" })
       .select("id")
       .single();
     if (storyError) throw storyError;
@@ -806,8 +806,19 @@ createForm.addEventListener("submit", async event => {
       story_id: story.id, title: chapterTitle, content, chapter_number: 1, is_published: status === "published"
     });
     if (chapterError) {
-      showMessage("L’histoire a été créée, mais le premier chapitre n’a pas été enregistré. L’histoire n’a pas été supprimée.\nIdentifiant de l’histoire : " + story.id + "\nErreur : " + chapterError.message, "error");
+      showMessage("Le brouillon de l’histoire a été créé, mais le premier chapitre n’a pas été enregistré. Tu peux reprendre l’histoire depuis « Mes histoires ».\nIdentifiant de l’histoire : " + story.id + "\nErreur : " + chapterError.message, "error");
       return;
+    }
+
+    if (status === "published") {
+      const { error: publishError } = await supabase.from("stories")
+        .update({ status: "published" })
+        .eq("id", story.id)
+        .eq("author_id", currentUser.id);
+      if (publishError) {
+        await supabase.from("chapters").update({ is_published: false }).eq("story_id", story.id);
+        throw new Error("Le chapitre a été enregistré comme brouillon, mais la publication de l’histoire a échoué : " + publishError.message);
+      }
     }
 
     showMessage(status === "published"
@@ -905,13 +916,32 @@ editStoryForm.addEventListener("submit", async event => {
       showMessage("Envoi de la nouvelle couverture dans le stockage…");
       coverUrl = await uploadCover(coverFile);
     }
+    const requestedStatus = $("editStatus").value;
+    if (requestedStatus === "published") {
+      const { data: publishedChapters, error: chaptersCheckError } = await supabase.from("chapters")
+        .select("id")
+        .eq("story_id", selectedStory.id)
+        .eq("is_published", true)
+        .eq("moderation_hidden", false)
+        .limit(1);
+      if (chaptersCheckError) throw chaptersCheckError;
+      if (!publishedChapters?.length) {
+        throw new Error("Publie d’abord au moins un chapitre depuis la section « Chapitres », puis publie l’histoire.");
+      }
+    } else {
+      const { error: unpublishChaptersError } = await supabase.from("chapters")
+        .update({ is_published: false })
+        .eq("story_id", selectedStory.id);
+      if (unpublishChaptersError) throw unpublishChaptersError;
+    }
+
     const updates = {
       title,
       description,
       story_type: $("editType").value,
       genre: $("editGenre").value,
       cover_url: coverUrl || null,
-      status: $("editStatus").value
+      status: requestedStatus
     };
     const { data, error } = await supabase.from("stories")
       .update(updates)
@@ -928,8 +958,11 @@ editStoryForm.addEventListener("submit", async event => {
     showCoverPreview(null, "edit");
     ownedStories = ownedStories.map(item => item.id === data.id ? data : item);
     $("editingStoryLabel").textContent = "Modification de : " + data.title;
+    await loadChapters(data.id);
     renderOwnStories();
-    showMessage("Les informations de l’histoire ont été mises à jour.", "success");
+    showMessage(requestedStatus === "draft"
+      ? "Histoire dépubliée : tous ses chapitres sont maintenant privés."
+      : "Les informations de l’histoire ont été mises à jour.", "success");
   } catch (error) {
     showMessage("Impossible de modifier l’histoire : " + (error?.message || String(error)), "error");
   } finally {
