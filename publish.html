@@ -150,6 +150,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
         <input id="chapterId" type="hidden">
         <label for="chapterEditTitle">Titre du chapitre *</label><input id="chapterEditTitle" maxlength="200" required placeholder="Ex. : Chapitre 2 — Le secret">
         <label id="chapterContentLabel" for="chapterEditContent">Contenu *</label><textarea id="chapterEditContent" required placeholder="Écris le contenu du chapitre…"></textarea>
+        <label class="premium-toggle" for="chapterPublish"><input id="chapterPublish" type="checkbox"> Publier ce chapitre maintenant</label><p class="note">Si cette case n’est pas cochée, le chapitre reste privé, même si l’œuvre possède déjà des chapitres publiés.</p>
         <section class="premium-chapter-settings">
           <h3>Monétisation du chapitre</h3>
           <label class="premium-toggle" for="chapterPremium"><input id="chapterPremium" type="checkbox"> Proposer ce chapitre à l’achat</label>
@@ -801,7 +802,7 @@ createForm.addEventListener("submit", async event => {
     createdStoryId = story.id;
 
     const { error: chapterError } = await supabase.from("chapters").insert({
-      story_id: story.id, title: chapterTitle, content, chapter_number: 1
+      story_id: story.id, title: chapterTitle, content, chapter_number: 1, is_published: status === "published"
     });
     if (chapterError) {
       showMessage("L’histoire a été créée, mais le premier chapitre n’a pas été enregistré. L’histoire n’a pas été supprimée.\nIdentifiant de l’histoire : " + story.id + "\nErreur : " + chapterError.message, "error");
@@ -938,7 +939,7 @@ editStoryForm.addEventListener("submit", async event => {
 async function loadChapters(storyId) {
   chapterList.replaceChildren(make("p", "muted", "Chargement des chapitres…"));
   const { data, error } = await supabase.from("chapters")
-    .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof")
+    .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof,is_published")
     .eq("story_id", storyId)
     .order("chapter_number", { ascending: true });
   if (error) {
@@ -961,7 +962,7 @@ function renderChapters() {
     const details = make("div", "chapter-name");
     details.appendChild(make("strong", "", "Chapitre " + chapter.chapter_number + " — " + chapter.title));
     const preview = (chapter.content || "").replace(/\s+/g, " ").trim();
-    details.appendChild(make("span", "story-meta", (chapter.is_premium ? "Premium · " + Number(chapter.price_xof||0).toLocaleString("fr-FR") + " XOF · " : "Gratuit · ") + (preview.length > 110 ? preview.slice(0, 110) + "…" : preview)));
+    details.appendChild(make("span", "story-meta", (chapter.is_published ? "Publié · " : "Brouillon privé · ") + (chapter.is_premium ? "Premium · " + Number(chapter.price_xof||0).toLocaleString("fr-FR") + " XOF · " : "Gratuit · ") + (preview.length > 110 ? preview.slice(0, 110) + "…" : preview)));
     const edit = make("button", "secondary small", "Modifier");
     edit.type = "button";
     edit.addEventListener("click", () => openChapterEditor(chapter));
@@ -1246,6 +1247,7 @@ async function openChapterEditor(chapter = null) {
   chapterMode = chapter ? "edit" : "add";
   chapterRemoteDraftId = null;
   $("chapterId").value = chapter?.id || "";
+  $("chapterPublish").checked = chapter ? Boolean(chapter.is_published) : false;
   $("chapterFormTitle").textContent = chapter ? "Modifier le chapitre" : "Ajouter un chapitre";
   refreshWebtoonComposer();
   refreshChapterAudioComposer(chapter);
@@ -1316,7 +1318,7 @@ chapterForm.addEventListener("submit", async event => {
   if(isPremium&&(!Number.isInteger(chapterPrice)||(monetizationConfig.enabled
       ? chapterPrice<Number(monetizationConfig.minimum_chapter_price_xof)||chapterPrice>Number(monetizationConfig.maximum_chapter_price_xof)
       : !unchangedExistingPremium)))return showMessage("Le prix est invalide ou la monétisation n’est pas activée.", "error");
-  const chapterValues={title,content,is_premium:isPremium,price_xof:chapterPrice};
+  const chapterValues={title,content,is_premium:isPremium,price_xof:chapterPrice,is_published:$("chapterPublish").checked};
   setBusy(saveChapterButton, true, "Enregistrement…", chapterMode === "edit" ? "Enregistrer les modifications" : "Enregistrer le chapitre");
   try {
     if (chapterMode === "edit") {
@@ -1325,7 +1327,7 @@ chapterForm.addEventListener("submit", async event => {
         .update(chapterValues)
         .eq("id", chapterId)
         .eq("story_id", selectedStory.id)
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof")
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof,is_published")
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Le chapitre n’a pas été modifié. Vérifie les autorisations de la base de données.");
@@ -1334,14 +1336,21 @@ chapterForm.addEventListener("submit", async event => {
     } else {
       const nextNumber = chaptersForSelectedStory.reduce((max, item) => Math.max(max, Number(item.chapter_number) || 0), 0) + 1;
       const { data, error } = await supabase.from("chapters")
-        .insert({ story_id: selectedStory.id, title, content, chapter_number: nextNumber, is_premium:isPremium, price_xof:chapterPrice })
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof")
+        .insert({ story_id: selectedStory.id, title, content, chapter_number: nextNumber, is_premium:isPremium, price_xof:chapterPrice, is_published:$("chapterPublish").checked })
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof,is_published")
         .single();
       if (error) throw error;
       chaptersForSelectedStory.push(data);
       chaptersForSelectedStory.sort((a, b) => Number(a.chapter_number) - Number(b.chapter_number));
       showMessage("Chapitre " + nextNumber + " enregistré avec succès.", "success");
     }
+    const {data:publicationRows,error:publicationError}=await supabase.from("chapters").select("id").eq("story_id",selectedStory.id).eq("is_published",true).eq("moderation_hidden",false).limit(1);
+    if(publicationError)throw publicationError;
+    const nextStoryStatus=publicationRows?.length?"published":"draft";
+    const {error:storyStatusError}=await supabase.from("stories").update({status:nextStoryStatus}).eq("id",selectedStory.id).eq("author_id",currentUser.id);
+    if(storyStatusError)throw storyStatusError;
+    selectedStory.status=nextStoryStatus;
+    await loadOwnStories();
     await clearChapterDraft();
     renderChapters();
     toggleFocusMode(false);
