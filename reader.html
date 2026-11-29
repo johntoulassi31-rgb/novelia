@@ -1343,7 +1343,7 @@ function renderChapter() {
   loadComments();
 }
 
-async function recordStoryViewOnce(){if(viewRecordedForStory||!isDatabaseStory||!dbStoryId||!currentUser||isOfflineMode||!story?.id)return;viewRecordedForStory=true;const {error}=await supabase.from("novelia_story_views").insert({story_id:story.id,user_id:currentUser.id});if(error&&error.code!=="23505")console.warn("Enregistrement de lecture impossible :",error.message||error);}
+async function recordStoryViewOnce(){if(viewRecordedForStory||!isDatabaseStory||!dbStoryId||!currentUser||isOfflineMode||!story?.id||story.author_id===currentUser.id||story.status!=="published")return;viewRecordedForStory=true;const {error}=await supabase.from("novelia_story_views").insert({story_id:story.id,user_id:currentUser.id});if(error&&error.code!=="23505")console.warn("Enregistrement de lecture impossible :",error.message||error);}
 function openReader(index, restorePosition = true) {
   if (!chapters.length) return;
   currentChapter = Math.max(0, Math.min(index, chapters.length - 1));
