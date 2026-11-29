@@ -1,7 +1,7 @@
 
-const CACHE_NAME = "novelia-shell-v101";
+const CACHE_NAME = "novelia-shell-v102";
 const CACHE_PREFIX = "novelia-shell-";
-const CDN_CACHE = "novelia-cdn-v1";
+const CDN_CACHE = "novelia-cdn-v2";
 const CDN_ORIGIN = "https://cdn.jsdelivr.net";
 
 const APP_FILES = [
@@ -16,13 +16,7 @@ const APP_FILES = [
   "./ambassador-space.html",
   "./notifications.html",
   "./reader.html",
-  "./publish.html",
-  "./write.html",
-  "./my-stories.html",
   "./author-dashboard.html",
-  "./publish.html",
-  "./write.html",
-  "./my-stories.html",
   "./profile.html",
   "./members.html",
   "./settings.html",
@@ -50,12 +44,25 @@ const APP_FILES = [
   "./icons/icon-maskable-512.png"
 ];
 
+const EDITOR_MODULES = [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
+];
+
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Précharge les pages de rédaction, même si l'auteur ne les a jamais ouvertes.
+    await cache.addAll(APP_FILES);
+    // Précharge les points d'entrée Supabase utilisés par les pages d'écriture.
+    // Les dépendances secondaires seront mises en cache au premier chargement en ligne.
+    const cdnCache = await caches.open(CDN_CACHE);
+    await Promise.allSettled(EDITOR_MODULES.map(async url => {
+      const response = await fetch(url, { mode: "cors", cache: "reload" });
+      if (response.ok) await cdnCache.put(url, response);
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
@@ -63,7 +70,7 @@ self.addEventListener("activate", event => {
     caches.keys()
       .then(keys => Promise.all(
         keys
-          .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .filter(key => (key.startsWith(CACHE_PREFIX) || key.startsWith("novelia-cdn-")) && key !== CACHE_NAME && key !== CDN_CACHE)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
