@@ -29,6 +29,12 @@ button{margin-top:18px;background:#6c4a8c;color:#fff;border:0;border-radius:10px
 <li><strong>Versions antérieures</strong><br><a href="https://github.com/johntoulassi31-rgb/novelia/releases" target="_blank" rel="noopener">Voir toutes les versions de Novelia</a></li>
 </ul>
 </section>
+<section class="card" id="pushSettings">
+<h2>Notifications</h2>
+<p class="intro">Reçois les alertes Novelia sur cet appareil, même lorsque le site n’est pas ouvert.</p>
+<button id="enablePush" type="button">Activer les notifications</button>
+<p class="status" id="pushStatus" role="status" aria-live="polite"></p>
+</section>
 <section class="card"><h2>Apparence</h2><label for="theme">Thème de lecture</label><select id="theme"><option value="light">Clair</option><option value="dark">Sombre</option><option value="sepia">Sépia</option></select></section>
 <section class="card"><h2>Texte et typographie</h2>
 <label for="font">Police d’écriture</label><select id="font"><option value="Georgia, Times New Roman, serif">Georgia</option><option value="Arial, sans-serif">Arial</option><option value="Times New Roman, serif">Times New Roman</option><option value="Verdana, sans-serif">Verdana</option><option value="Tahoma, sans-serif">Tahoma</option><option value="Trebuchet MS, sans-serif">Trebuchet MS</option></select>
@@ -74,5 +80,26 @@ $("checkAppUpdate").addEventListener("click",async()=>{
 });
 $("save").addEventListener("click",()=>{const value={theme:$("theme").value,fontFamily:$("font").value,fontSize:Number($("size").value),lineHeight:$("line").value};try{localStorage.setItem(KEY,JSON.stringify(value));$("status").textContent="Préférences enregistrées sur cet appareil. Elles seront appliquées à ta prochaine lecture."}catch(e){$("status").textContent="Impossible d’enregistrer les préférences sur cet appareil."}});
 })();
-</script><script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
+</script><script src="./push-client.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+  const button=document.getElementById("enablePush");
+  const status=document.getElementById("pushStatus");
+  if(!button||!status)return;
+  if(window.NoveliaNativePush){
+    button.hidden=true;
+    status.textContent="Les notifications de l’application Android sont gérées par Novelia.";
+    return;
+  }
+  button.addEventListener("click",async()=>{
+    button.disabled=true;status.textContent="Activation en cours…";
+    try{
+      await window.NoveliaPush.enableWebPush();
+      status.textContent="Notifications activées sur cet appareil.";
+    }catch(error){status.textContent=error.message||"Activation impossible. Réessaie.";}
+    finally{button.disabled=false;}
+  });
+});
+</script>
+<script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
 </body></html>
