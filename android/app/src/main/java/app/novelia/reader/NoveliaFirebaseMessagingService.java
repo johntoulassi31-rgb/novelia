@@ -28,10 +28,10 @@ public class NoveliaFirebaseMessagingService extends FirebaseMessagingService {
         Map<String, String> data = message.getData();
         RemoteMessage.Notification notification = message.getNotification();
         String title = notification != null && notification.getTitle() != null
-            ? notification.getTitle() : data.getOrDefault("title", "Novelia");
+            ? notification.getTitle() : (data.get("title") == null ? "Novelia" : data.get("title"));
         String body = notification != null && notification.getBody() != null
-            ? notification.getBody() : data.getOrDefault("body", "Tu as une nouvelle notification.");
-        String url = data.getOrDefault("url", "https://johntoulassi31-rgb.github.io/novelia/notifications.html");
+            ? notification.getBody() : (data.get("body") == null ? "Tu as une nouvelle notification." : data.get("body"));
+        String url = (data.get("url") == null ? "https://johntoulassi31-rgb.github.io/novelia/notifications.html" : data.get("url"));
         showNotification(title, body, url, message.getMessageId());
     }
 
