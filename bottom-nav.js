@@ -22,7 +22,7 @@
     ["index.html", "Accueil", "home"],
     ["discovery.html", "Découvrir", "search"],
     ["library.html", "Bibliothèque", "library"],
-    ["publish.html", "Écrire", "write"],
+    ["write.html", "Écrire", "write"],
     ["notifications.html", "Alertes", "bell"]
   ];
   // Page affichée -> onglet à mettre en évidence
@@ -30,10 +30,10 @@
     "index.html": "index.html",
     "discovery.html": "discovery.html", "authors.html": "discovery.html", "community.html": "discovery.html", "contests.html": "discovery.html", "palmares.html": "discovery.html",
     "library.html": "library.html",
-    "publish.html": "publish.html", "author-dashboard.html": "publish.html",
+    "write.html": "write.html", "publish.html": "write.html", "author-dashboard.html": "write.html",
     "notifications.html": "notifications.html"
   };
-  var SHOW_ON = ["index.html", "discovery.html", "authors.html", "community.html", "contests.html", "palmares.html", "library.html", "publish.html",
+  var SHOW_ON = ["index.html", "discovery.html", "authors.html", "community.html", "contests.html", "palmares.html", "library.html", "write.html", "publish.html",
     "author-dashboard.html", "notifications.html", "profile.html", "public-profile.html", "novelia-plus.html"];
 
   // Thème global jour/nuit, mémorisé sur cet appareil.
