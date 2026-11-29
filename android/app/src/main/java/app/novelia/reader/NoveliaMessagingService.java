@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 
-import androidx.annotation.NonNull;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -19,7 +18,7 @@ public class NoveliaMessagingService extends FirebaseMessagingService {
     private static final String CHANNEL_ID = "novelia_updates";
 
     @Override
-    public void onNewToken(@NonNull String token) {
+    public void onNewToken(String token) {
         super.onNewToken(token);
         SharedPreferences prefs = getSharedPreferences("novelia_push", MODE_PRIVATE);
         prefs.edit().putString("fcm_token", token).apply();
@@ -27,7 +26,7 @@ public class NoveliaMessagingService extends FirebaseMessagingService {
     }
 
     @Override
-    public void onMessageReceived(@NonNull RemoteMessage message) {
+    public void onMessageReceived(RemoteMessage message) {
         super.onMessageReceived(message);
         Map<String, String> data = message.getData();
         String title = data.get("title");
