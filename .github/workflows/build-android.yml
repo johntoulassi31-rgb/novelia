@@ -2,7 +2,7 @@ name: Build Novelia Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/firebase-push-notifications]
     paths:
       - 'android/**'
       - '.github/workflows/build-android.yml'
