@@ -32,8 +32,8 @@ async function load(){
   const a=await db.from("chapters").select("id,story_id,is_published,moderation_hidden").in("story_id",ids);if(a.error)throw a.error;chapters=(a.data||[]).filter(c=>!c.moderation_hidden);
   const b=await db.from("novelia_author_drafts").select("id,story_id,chapter_id").eq("author_id",user.id);if(b.error)throw b.error;drafts=b.data||[];
  }
- const publishedStories=stories.filter(s=>chapters.some(c=>c.story_id===s.id&&c.is_published));
- const draftStories=stories.filter(s=>!chapters.some(c=>c.story_id===s.id&&c.is_published));
+ const publishedStories=stories.filter(s=>s.status==="published"&&chapters.some(c=>c.story_id===s.id&&c.is_published));
+ const draftStories=stories.filter(s=>!publishedStories.some(p=>p.id===s.id));
  const pubCount=s=>chapters.filter(c=>c.story_id===s.id&&c.is_published).length;
  const draftCount=s=>chapters.filter(c=>c.story_id===s.id&&!c.is_published).length+drafts.filter(d=>d.story_id===s.id).length;
  const standaloneDrafts=drafts.filter(d=>!d.story_id).length;
