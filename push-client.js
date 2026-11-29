@@ -83,6 +83,7 @@
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
       throw new Error("Ce navigateur ne prend pas en charge les notifications Web.");
     }
+    await navigator.serviceWorker.register("./service-worker.js");
     const permission = await Notification.requestPermission();
     if (permission !== "granted") throw new Error("Autorisation de notification refusée.");
     const [{ getToken }, messaging] = await Promise.all([
