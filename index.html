@@ -270,10 +270,6 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
     <div class="shelf-heading"><h2 id="followedTitle">Histoires d’auteurs que tu aimes</h2><span class="shelf-note">Tes abonnements</span></div>
     <div class="shelf-track" id="followedShelf" aria-label="Histoires des auteurs suivis"></div>
   </section>
-  <section class="shelf" aria-labelledby="membersTitle">
-    <div class="shelf-heading"><h2 id="membersTitle">La communauté Novelia</h2><a class="shelf-note" href="members.html" style="color:#7d5f12;text-decoration:none;font-weight:bold">Tous les membres →</a></div>
-    <div class="shelf-track" id="memberShelf" aria-label="Profils des membres Novelia"></div>
-  </section>
   <section class="shelf" aria-labelledby="trendingTitle">
     <div class="shelf-heading"><h2 id="trendingTitle">Les plus aimées</h2><span class="shelf-note">Tendances</span></div>
     <div class="shelf-track" id="trendingShelf" aria-label="Histoires populaires"></div>
@@ -375,47 +371,6 @@ let favoriteActions = Promise.resolve();
 let likeActions = Promise.resolve();
 let likedStoryIds = new Set();
 let storyLikeCounts = new Map();
-
-async function loadMemberShelf() {
-  const shelf = document.getElementById("memberShelf");
-  if (!shelf) return;
-  try {
-    const { data, error } = await supabase.from("profiles")
-      .select("id,username,display_name,avatar_url,created_at")
-      .order("created_at", { ascending: false })
-      .limit(9);
-    if (error) throw error;
-    shelf.replaceChildren();
-    (data || []).forEach(profile => {
-      const link = document.createElement("a");
-      link.className = "shelf-card member-shelf-card";
-      link.href = "public-profile.html?username=" + encodeURIComponent(profile.username || "");
-      const avatar = document.createElement("img");
-      avatar.className = "member-shelf-avatar";
-      avatar.alt = "";
-      avatar.loading = "lazy";
-      avatar.src = profile.avatar_url || "./icons/icon-192.png";
-      avatar.onerror = () => { avatar.src = "./icons/icon-192.png"; };
-      const name = document.createElement("span");
-      name.className = "member-shelf-name";
-      name.textContent = profile.display_name || profile.username || "Membre Novelia";
-      const username = document.createElement("span");
-      username.className = "member-shelf-username";
-      username.textContent = "@" + (profile.username || "membre");
-      link.append(avatar, name, username);
-      shelf.append(link);
-    });
-    if (!data || !data.length) {
-      const empty = document.createElement("p");
-      empty.className = "member-shelf-empty";
-      empty.textContent = "Les profils des membres apparaîtront ici.";
-      shelf.append(empty);
-    }
-  } catch (error) {
-    console.warn("Chargement des membres indisponible :", error);
-    shelf.innerHTML = '<p class="member-shelf-empty">Les profils sont momentanément indisponibles.</p>';
-  }
-}
 
 function readFavoriteCache(key) {
   try {
@@ -1186,7 +1141,6 @@ supabase.auth.onAuthStateChange((_event, session) => {
 });
 
 updateFavoriteButtons();
-loadMemberShelf();
 await loadPublishedStories();
 filterStories();
 </script>
