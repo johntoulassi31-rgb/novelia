@@ -24,7 +24,23 @@ function card(s,publishedCount=0,draftCount=0){
  body.append(actions);box.append(body);return box;
 }
 async function load(){
- const{data:{user}}=await db.auth.getUser();if(!user){el("status").textContent="Connecte-toi pour voir tes œuvres.";return;}
+ const{data:{session}}=await db.auth.getSession();const user=session?.user;if(!user){el("status").textContent="Connecte-toi pour voir tes œuvres.";return;}
+ if(!navigator.onLine){
+  try{stories=JSON.parse(localStorage.getItem("novelia_offline_stories_v1_"+user.id)||"[]")}catch{stories=[]}
+  let chapters=[];try{chapters=JSON.parse(localStorage.getItem("novelia_offline_chapters_v1_"+user.id)||"[]")}catch{}
+  const publishedStories=stories.filter(s=>s.status==="published"&&chapters.some(c=>c.story_id===s.id&&c.is_published));
+  const draftStories=stories.filter(s=>!publishedStories.some(p=>p.id===s.id));
+  const pubCount=s=>chapters.filter(c=>c.story_id===s.id&&c.is_published).length;
+  const draftCount=s=>chapters.filter(c=>c.story_id===s.id&&!c.is_published).length;
+  el("pubCount").textContent=publishedStories.length;el("draftCount").textContent=draftStories.length;
+  el("pubList").replaceChildren();el("draftList").replaceChildren();
+  for(const s of publishedStories)el("pubList").append(card(s,pubCount(s),draftCount(s)));
+  for(const s of draftStories)el("draftList").append(card(s,pubCount(s),draftCount(s)));
+  if(!publishedStories.length)el("pubList").innerHTML='<div class="empty">Aucune histoire publiée disponible hors ligne.</div>';
+  if(!draftStories.length)el("draftList").innerHTML='<div class="empty">Aucun brouillon en cache.</div>';
+  el("status").textContent="Mode hors ligne : affichage des histoires et chapitres mis en cache. Les modifications seront à synchroniser après reconnexion.";
+  return;
+ }
  const{data,error}=await db.from("stories").select("id,title,cover_url,status,moderation_hidden,created_at,updated_at").eq("author_id",user.id).order("updated_at",{ascending:false});if(error)throw error;
  stories=(data||[]).filter(s=>!s.moderation_hidden);const ids=stories.map(s=>s.id);
  let chapters=[],drafts=[];
