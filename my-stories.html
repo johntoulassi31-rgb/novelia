@@ -38,11 +38,19 @@ async function load(){
  const draftCount=s=>chapters.filter(c=>c.story_id===s.id&&!c.is_published).length+drafts.filter(d=>d.story_id===s.id).length;
  const standaloneDrafts=drafts.filter(d=>!d.story_id).length;
  el("pubCount").textContent=publishedStories.length;el("draftCount").textContent=draftStories.length;
- el("pubList").replaceChildren();el("draftList").replaceChildren();
+ el("pubList").innerHTML="";el("draftList").innerHTML="";
  for(const s of publishedStories)el("pubList").append(card(s,pubCount(s),draftCount(s)));
  for(const s of draftStories)el("draftList").append(card(s,pubCount(s),draftCount(s)));
  if(!publishedStories.length)el("pubList").innerHTML='<div class="empty">Aucune histoire avec un chapitre publié pour le moment.</div>';
  if(!draftStories.length)el("draftList").innerHTML='<div class="empty">Aucun brouillon sans chapitre publié.</div>';
  el("status").textContent="Tes œuvres sont à jour.";
 }
->
+
+load().catch(error => {
+  console.error("Erreur de chargement des œuvres :", error);
+  el("status").textContent = error?.message || "Impossible de charger tes œuvres. Réessaie dans un instant.";
+});
+</script>
+<script src="bottom-nav.js" defer></script>
+<script src="analytics.js" defer></script>
+</body></html>
