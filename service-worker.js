@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "novelia-shell-v100";
+const CACHE_NAME = "novelia-shell-v101";
 const CACHE_PREFIX = "novelia-shell-";
 const CDN_CACHE = "novelia-cdn-v1";
 const CDN_ORIGIN = "https://cdn.jsdelivr.net";
@@ -20,6 +20,9 @@ const APP_FILES = [
   "./write.html",
   "./my-stories.html",
   "./author-dashboard.html",
+  "./publish.html",
+  "./write.html",
+  "./my-stories.html",
   "./profile.html",
   "./members.html",
   "./settings.html",
