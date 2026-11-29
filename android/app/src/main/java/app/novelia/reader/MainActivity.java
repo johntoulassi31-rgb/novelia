@@ -1,6 +1,11 @@
 package app.novelia.reader;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
+import org.json.JSONObject;
+import com.google.firebase.messaging.FirebaseMessaging;
 import android.os.Bundle;
 import android.os.Build;
 import android.webkit.WebChromeClient;
@@ -32,6 +37,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
     private static final int FILE_CHOOSER_REQUEST = 1001;
+    private static final int POST_NOTIFICATIONS_REQUEST = 9001;
     private View splashOverlay;
     private MediaSession mediaSession;
     private static MainActivity instance;
@@ -48,6 +54,8 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         instance = this;
+        createPushNotificationChannel();
+        requestNotificationPermission();
         mediaSession = new MediaSession(this, "NoveliaAudio");
         mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         mediaSession.setCallback(new MediaSession.Callback() {
@@ -74,6 +82,7 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.addJavascriptInterface(new NoveliaMediaBridge(), "NoveliaNativeMedia");
         webView.addJavascriptInterface(new NoveliaUpdateBridge(), "NoveliaNativeApp");
+        webView.addJavascriptInterface(new NoveliaPushBridge(), "NoveliaNativePush");
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback,
@@ -100,7 +109,11 @@ public class MainActivity extends Activity {
                 if (splashOverlay != null) splashOverlay.setVisibility(View.GONE);
                 Uri pageUri = Uri.parse(url);
                 if ("johntoulassi31-rgb.github.io".equals(pageUri.getHost())) {
-                    view.evaluateJavascript("(function(){var s=document.createElement('script');s.src='https://johntoulassi31-rgb.github.io/novelia/update-check.js?v=1';s.async=true;document.head.appendChild(s);})();", null);
+                    view.evaluateJavascript("(function(){"
+                        + "var u=document.createElement('script');u.src='https://johntoulassi31-rgb.github.io/novelia/update-check.js?v=1';u.async=true;document.head.appendChild(u);"
+                        + "var p=document.createElement('script');p.src='https://johntoulassi31-rgb.github.io/novelia/push-client.js?v=1';p.async=true;"
+                        + "p.onload=function(){var t=window.NoveliaNativePush&&window.NoveliaNativePush.getToken();if(t&&window.NoveliaPush)window.NoveliaPush.registerNativeToken(t);};document.head.appendChild(p);"
+                        + "})();", null);
                 }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -117,10 +130,74 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        if (savedInstanceState == null) webView.loadUrl(HOME);
-        else webView.restoreState(savedInstanceState);
+        if (savedInstanceState == null) {
+            String launchUrl = getNotificationUrl(getIntent());
+            webView.loadUrl(launchUrl == null ? HOME : launchUrl);
+        } else webView.restoreState(savedInstanceState);
+        requestPushToken();
     }
 
+
+
+    private void createPushNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            android.app.NotificationManager manager =
+                (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null) {
+                android.app.NotificationChannel channel = new android.app.NotificationChannel(
+                    "novelia_updates", "Notifications Novelia",
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT);
+                channel.setDescription("Nouveaux messages, abonnements et actualités de Novelia.");
+                manager.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, POST_NOTIFICATIONS_REQUEST);
+        }
+    }
+
+    private void requestPushToken() {
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+            if (!task.isSuccessful() || task.getResult() == null) return;
+            String token = task.getResult();
+            getSharedPreferences("novelia_push", MODE_PRIVATE).edit().putString("fcm_token", token).apply();
+            deliverPushTokenToWebView(token);
+        });
+    }
+
+    public static void onPushTokenUpdated(String token) {
+        if (instance != null) instance.runOnUiThread(() -> instance.deliverPushTokenToWebView(token));
+    }
+
+    private void deliverPushTokenToWebView(String token) {
+        if (webView == null || token == null || token.isEmpty()) return;
+        String quoted = JSONObject.quote(token);
+        webView.evaluateJavascript("(function(){if(window.NoveliaPush)window.NoveliaPush.registerNativeToken(" + quoted + ");})();", null);
+    }
+
+    private String getNotificationUrl(Intent intent) {
+        if (intent == null) return null;
+        String url = intent.getStringExtra("notification_url");
+        if (url == null || url.isEmpty()) return null;
+        try {
+            Uri uri = Uri.parse(url);
+            if ("johntoulassi31-rgb.github.io".equals(uri.getHost())
+                    && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) return url;
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String url = getNotificationUrl(intent);
+        if (url != null && webView != null) webView.loadUrl(url);
+    }
 
     private View createSplashOverlay() {
         FrameLayout screen = new FrameLayout(this);
@@ -255,6 +332,13 @@ public class MainActivity extends Activity {
             service.putExtra(NoveliaPlaybackService.EXTRA_TITLE, title);
             service.putExtra(NoveliaPlaybackService.EXTRA_TOKEN, mediaSession.getSessionToken());
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+        }
+    }
+
+
+    private final class NoveliaPushBridge {
+        @JavascriptInterface public String getToken() {
+            return getSharedPreferences("novelia_push", MODE_PRIVATE).getString("fcm_token", "");
         }
     }
 
