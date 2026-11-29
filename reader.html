@@ -996,7 +996,39 @@ function updateFavoriteButton() {
 }
 
 async function updateLibraryButton(){const b=$("libraryButton");if(!b)return;if(!currentUser||!isDatabaseStory){b.textContent="＋ Ajouter à ma bibliothèque";return;}const {data,error}=await supabase.from("user_library").select("story_key").eq("user_id",currentUser.id).eq("story_key",storyKey).maybeSingle();if(error){b.textContent="＋ Ajouter à ma bibliothèque";return;}b.textContent=data?"✓ Dans ma bibliothèque":"＋ Ajouter à ma bibliothèque";b.setAttribute("aria-pressed",String(Boolean(data)));}
-async function toggleLibrary(){if(!currentUser){$("favoriteMessage").textContent="Connecte-toi pour ajouter cette œuvre à ta bibliothèque.";return;}if(!isDatabaseStory)return;const b=$("libraryButton");b.disabled=true;try{const {data}=await supabase.from("user_library").select("story_key").eq("user_id",currentUser.id).eq("story_key",storyKey).maybeSingle();if(data){const {error}=await supabase.from("user_library").delete().eq("user_id",currentUser.id).eq("story_key",storyKey);if(error)throw error;$("favoriteMessage").textContent="Œuvre retirée de ta bibliothèque.";}else{const {error}=await supabase.from("user_library").upsert({user_id:currentUser.id,story_key:storyKey,is_favorite:false,last_chapter:0,is_archived:false},{onConflict:"user_id,story_key"});if(error)throw error;$("favoriteMessage").textContent="Œuvre ajoutée à ta bibliothèque.";}await updateLibraryButton();}catch(e){$("favoriteMessage").textContent="Action impossible : "+e.message;}finally{b.disabled=false;}}
+async function toggleLibrary(){
+ if(!currentUser){$("favoriteMessage").textContent="Connecte-toi pour ajouter cette œuvre à ta bibliothèque.";return;}
+ if(!isDatabaseStory)return;
+ const b=$("libraryButton");b.disabled=true;
+ try{
+  const {data}=await supabase.from("user_library").select("story_key").eq("user_id",currentUser.id).eq("story_key",storyKey).maybeSingle();
+  if(data){
+   const {error}=await supabase.from("user_library").delete().eq("user_id",currentUser.id).eq("story_key",storyKey);
+   if(error)throw error;
+   $("favoriteMessage").textContent="Œuvre retirée de ta bibliothèque. La copie hors connexion reste disponible dans Téléchargements.";
+  }else{
+   const {error}=await supabase.from("user_library").upsert({user_id:currentUser.id,story_key:storyKey,is_favorite:false,last_chapter:0,is_archived:false},{onConflict:"user_id,story_key"});
+   if(error)throw error;
+   $("favoriteMessage").textContent="Œuvre ajoutée. Téléchargement automatique des chapitres gratuits…";
+   await updateLibraryButton();
+   const freeChapters=chapters.filter(ch=>!ch?.is_premium&&!ch?.is_locked);
+   if(freeChapters.length){
+    try{
+     const result=await saveSelectedOffline(freeChapters);
+     $("offlineSaveButton").textContent="Supprimer la copie hors connexion";
+     $("offlineStatus").textContent=result.total+" chapitre(s) téléchargé(s) automatiquement sur cet appareil.";
+     $("favoriteMessage").textContent="Œuvre ajoutée à ta bibliothèque et "+result.total+" chapitre(s) gratuit(s) téléchargé(s) automatiquement."+(result.missingCount?" "+result.missingCount+" image(s) n’ont pas pu être enregistrées.":"");
+    }catch(downloadError){
+     $("favoriteMessage").textContent="Œuvre ajoutée à ta bibliothèque, mais le téléchargement automatique a échoué : "+(downloadError?.message||"espace ou connexion indisponible")+". Tu peux réessayer depuis le lecteur.";
+    }
+   }else{
+    $("favoriteMessage").textContent="Œuvre ajoutée à ta bibliothèque. Aucun chapitre gratuit n’est disponible au téléchargement.";
+   }
+  }
+  await updateLibraryButton();
+ }catch(e){$("favoriteMessage").textContent="Action impossible : "+e.message;}
+ finally{b.disabled=false;}
+}
 function updateResumeButton() {
   const index = savedChapterIndex();
   $("resumeReading").hidden = index === null;
