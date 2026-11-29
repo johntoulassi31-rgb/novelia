@@ -658,8 +658,14 @@ async function initialize() {
     $(id).addEventListener("input", queueAutosave);
     $(id).addEventListener("change", queueAutosave);
   });
-  if (navigator.onLine) await loadOwnStories();
-  else setAutosaveStatus("Mode hors connexion : tu peux écrire. Ton brouillon est conservé sur cet appareil et sera synchronisé à la reconnexion.", "success");
+  if (navigator.onLine) {
+    await loadOwnStories();
+    const requestedStoryId = new URLSearchParams(location.search).get("edit_story");
+    if (requestedStoryId && ownedStories.some(item => item.id === requestedStoryId)) {
+      switchTab("manage");
+      await openStoryEditor(requestedStoryId);
+    }
+  } else setAutosaveStatus("Mode hors connexion : tu peux écrire. Ton brouillon est conservé sur cet appareil et sera synchronisé à la reconnexion.", "success");
 }
 
 async function loadOwnStories() {
@@ -667,9 +673,9 @@ async function loadOwnStories() {
   storyList.replaceChildren(make("p", "muted", "Chargement de tes histoires…"));
   const { data, error } = await supabase
     .from("stories")
-    .select("id,title,description,cover_url,story_type,genre,status,created_at")
+    .select("id,title,description,cover_url,story_type,genre,status,created_at,updated_at")
     .eq("author_id", currentUser.id)
-    .order("created_at", { ascending: false });
+    .order("updated_at", { ascending: false });
 
   if (error) {
     storyList.replaceChildren(make("p", "empty", "Impossible de charger tes histoires : " + error.message));
