@@ -29,7 +29,8 @@ async function init(){
  let chapterRows=[];
  if(ids.length){const result=await db.from("chapters").select("id,story_id,created_at,moderation_hidden").in("story_id",ids).eq("moderation_hidden",false);if(result.error)throw result.error;chapterRows=result.data||[];}
  if(!own.length){$("continueTitle").textContent="Commence ta première histoire";$("chapterCount").textContent="0 chapitre publié";$("draftCount").textContent="0 brouillon";$("continueCard").href="publish.html";$("status").textContent="Tes histoires apparaîtront ici dès leur création.";return;}
- const latest=[...own].sort((a,b)=>{const at=Date.parse(a.updated_at||a.created_at||0)||0,bt=Date.parse(b.updated_at||b.created_at||0)||0;return bt-at;})[0];
+ const activity=new Map(own.map(s=>[s.id,Date.parse(s.updated_at||s.created_at||0)||0]));chapterRows.forEach(ch=>{const t=Date.parse(ch.created_at||0)||0;if(t>(activity.get(ch.story_id)||0))activity.set(ch.story_id,t);});
+ const latest=[...own].sort((a,b)=>(activity.get(b.id)||0)-(activity.get(a.id)||0))[0];
  const count=chapterRows.filter(ch=>ch.story_id===latest.id).length;
  $("continueTitle").textContent=latest.title||"Histoire sans titre";
  $("chapterCount").textContent=count+" chapitre"+(count>1?"s":"")+" "+(latest.status==="published"?"publié"+(count>1?"s":""):"enregistré"+(count>1?"s":""));
