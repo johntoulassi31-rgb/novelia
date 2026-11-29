@@ -37,12 +37,12 @@ async function load(){
  const pubCount=s=>chapters.filter(c=>c.story_id===s.id&&c.is_published).length;
  const draftCount=s=>chapters.filter(c=>c.story_id===s.id&&!c.is_published).length+drafts.filter(d=>d.story_id===s.id).length;
  const standaloneDrafts=drafts.filter(d=>!d.story_id).length;
- el("pubCount").textContent=publishedStories.length;el("draftCount").textContent=draftStories.length+standaloneDrafts;
+ el("pubCount").textContent=publishedStories.length;el("draftCount").textContent=draftStories.length;
  el("pubList").replaceChildren();el("draftList").replaceChildren();
  for(const s of publishedStories)el("pubList").append(card(s,pubCount(s),draftCount(s)));
  for(const s of draftStories)el("draftList").append(card(s,pubCount(s),draftCount(s)));
  if(!publishedStories.length)el("pubList").innerHTML='<div class="empty">Aucune histoire avec un chapitre publié pour le moment.</div>';
- if(!draftStories.length&&!standaloneDrafts)el("draftList").innerHTML='<div class="empty">Aucun brouillon sans chapitre publié.</div>';
+ if(!draftStories.length)el("draftList").innerHTML='<div class="empty">Aucun brouillon sans chapitre publié.</div>';
  el("status").textContent="Tes œuvres sont à jour.";
 }
 >
