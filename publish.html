@@ -234,6 +234,7 @@ let autosaveTimer = null;
 let remoteDraftId = null;
 let autosaveInProgress = false;
 let autosavePending = false;
+let createSubmissionInProgress = false;
 let chapterAutosaveTimer = null;
 let chapterRemoteDraftId = null;
 let chapterAutosaveInProgress = false;
@@ -752,25 +753,30 @@ function renderOwnStories() {
 
 createForm.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!currentUser) return showMessage("Connecte-toi avant de publier.", "error");
-  await flushCreateDraftBeforeSubmit();
-
-  if (!navigator.onLine) return showMessage("Tu es hors connexion. Ton roman est sauvegardé sur cet appareil ; reconnecte-toi pour l’enregistrer et le publier.", "error");
-  const title = $("title").value.trim();
-  const description = $("description").value.trim();
-  const storyType = $("type").value;
-  const genre = $("genre").value;
-  let coverUrl = $("cover").value.trim();
-  const coverFile = $("coverFile").files?.[0] || null;
-  const chapterTitle = $("chapterTitle").value.trim();
-  const content = $("content").value.trim();
-  const status = $("status").value;
-  if (!title || !description || !chapterTitle || !content) return showMessage("Remplis tous les champs obligatoires.", "error");
-
+  // Verrou synchrone : bloque les doubles clics et les soumissions clavier
+  // avant le premier await, donc avant toute création dans Supabase.
+  if (createSubmissionInProgress) return;
+  createSubmissionInProgress = true;
   setBusy(createButton, true, "Enregistrement…", "Enregistrer mon histoire");
-  showMessage("Enregistrement de ton histoire en cours…");
-  let createdStoryId = null;
+
   try {
+    if (!currentUser) throw new Error("Connecte-toi avant de publier.");
+    await flushCreateDraftBeforeSubmit();
+
+    if (!navigator.onLine) throw new Error("Tu es hors connexion. Ton roman est sauvegardé sur cet appareil ; reconnecte-toi pour l’enregistrer et le publier.");
+    const title = $("title").value.trim();
+    const description = $("description").value.trim();
+    const storyType = $("type").value;
+    const genre = $("genre").value;
+    let coverUrl = $("cover").value.trim();
+    const coverFile = $("coverFile").files?.[0] || null;
+    const chapterTitle = $("chapterTitle").value.trim();
+    const content = $("content").value.trim();
+    const status = $("status").value;
+    if (!title || !description || !chapterTitle || !content) throw new Error("Remplis tous les champs obligatoires.");
+
+    showMessage("Enregistrement de ton histoire en cours…");
+    let createdStoryId = null;
     if (coverFile) {
       showMessage("Envoi de la couverture dans le stockage…");
       coverUrl = await uploadCover(coverFile);
@@ -808,6 +814,7 @@ createForm.addEventListener("submit", async event => {
   } catch (error) {
     showMessage("Impossible d’enregistrer : " + (error?.message || String(error)), "error");
   } finally {
+    createSubmissionInProgress = false;
     setBusy(createButton, false, "Enregistrement…", "Enregistrer mon histoire");
   }
 });
