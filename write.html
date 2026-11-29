@@ -18,8 +18,23 @@ import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.10
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
 const $=id=>document.getElementById(id);
 async function init(){
- const{data:{user},error:authError}=await db.auth.getUser();
- if(authError||!user){$("handle").textContent="Connecte-toi pour écrire";$("continueTitle").textContent="Connecte-toi pour retrouver tes histoires";$("chapterCount").textContent="Espace auteur";$("draftCount").textContent="";$("continueCard").href="login.html";$("status").textContent="";return;}
+ const{data:{session},error:authError}=await db.auth.getSession();
+ const user=session?.user;
+ if(!user){$("handle").textContent="Connecte-toi pour écrire";$("continueTitle").textContent="Connecte-toi pour retrouver tes histoires";$("chapterCount").textContent="Espace auteur";$("draftCount").textContent="";$("continueCard").href="login.html";$("status").textContent="Une connexion est nécessaire pour ouvrir une session auteur.";return;}
+ if(!navigator.onLine){
+  $("handle").textContent="Espace auteur · hors ligne";
+  let own=[];try{own=JSON.parse(localStorage.getItem("novelia_offline_stories_v1_"+user.id)||"[]")}catch{}
+  if(!own.length){$("continueTitle").textContent="Commence ou reprends un brouillon";$("chapterCount").textContent="Rédaction locale";$("draftCount").textContent="Hors ligne";$("continueCard").href="publish.html";$("status").textContent="Tes histoires en cache apparaîtront ici. Les brouillons restent enregistrés sur cet appareil.";return;}
+  const latest=[...own].sort((a,b)=>(Date.parse(b.updated_at||b.created_at||0)||0)-(Date.parse(a.updated_at||a.created_at||0)||0))[0];
+  let chapters=[];try{chapters=JSON.parse(localStorage.getItem("novelia_offline_chapters_v1_"+user.id)||"[]")}catch{}
+  const count=chapters.filter(c=>c.story_id===latest.id).length;
+  $("continueTitle").textContent=latest.title||"Histoire sans titre";
+  $("chapterCount").textContent=count+" chapitre(s) en cache";
+  $("draftCount").textContent="Hors ligne";
+  $("continueCard").href="publish.html?edit_story="+encodeURIComponent(latest.id);
+  $("status").textContent="Dernière histoire disponible localement.";
+  return;
+ }
  const{data:profile}=await db.from("profiles").select("username,display_name").eq("id",user.id).maybeSingle();
  $("handle").textContent="@"+(profile?.username||profile?.display_name||user.email?.split("@")[0]||"Auteur");
  const{data:stories,error}=await db.from("stories").select("id,title,cover_url,status,updated_at,created_at").eq("author_id",user.id).eq("moderation_hidden",false).order("updated_at",{ascending:false}).limit(50);
@@ -39,5 +54,16 @@ async function init(){
  $("continueCard").href="publish.html?edit_story="+encodeURIComponent(latest.id);
  $("status").textContent="Dernière histoire modifiée.";
 }
-init().catch(e=>{$("continueTitle").textContent="Impossible de charger tes histoires";$("status").textContent=e.message||"Erreur de chargement.";});
+init().catch(async e=>{
+ if(!navigator.onLine){
+  $("handle").textContent="Espace auteur · hors ligne";
+  $("continueTitle").textContent="Reprendre un brouillon local";
+  $("chapterCount").textContent="Rédaction locale";
+  $("draftCount").textContent="Hors ligne";
+  $("continueCard").href="publish.html";
+  $("status").textContent="Le réseau est indisponible. Les brouillons locaux restent accessibles.";
+  return;
+ }
+ $("continueTitle").textContent="Impossible de charger tes histoires";$("status").textContent=e.message||"Erreur de chargement.";
+});
 </script><script src="bottom-nav.js" defer></script><script src="analytics.js" defer></script></body></html>
