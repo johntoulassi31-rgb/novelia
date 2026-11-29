@@ -1464,8 +1464,8 @@ async function loadDatabaseStory() {
     if(error)throw error;
     if(!row)throw new Error("Cette histoire n'existe pas ou n'est pas publiée.");
     const [catalogResult,contentResult]=await Promise.all([
-      supabase.from("novelia_chapter_catalog").select("id,story_id,title,chapter_number,created_at,is_premium,price_xof").eq("story_id",row.id).order("chapter_number",{ascending:true}),
-      supabase.from("chapters").select("id,title,content,chapter_number,created_at,moderation_hidden,audio_url,audio_title,audio_duration_seconds").eq("story_id",row.id).eq("moderation_hidden",false).order("chapter_number",{ascending:true})
+      supabase.from("novelia_chapter_catalog").select("id,story_id,title,chapter_number,created_at,is_premium,price_xof,is_published").eq("story_id",row.id).eq("is_published",true).order("chapter_number",{ascending:true}),
+      supabase.from("chapters").select("id,title,content,chapter_number,created_at,moderation_hidden,audio_url,audio_title,audio_duration_seconds,is_published").eq("story_id",row.id).eq("moderation_hidden",false).eq("is_published",true).order("chapter_number",{ascending:true})
     ]);
     if(catalogResult.error)throw catalogResult.error;
     if(contentResult.error)throw contentResult.error;
