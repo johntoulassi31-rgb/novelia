@@ -243,6 +243,31 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
 <link rel="stylesheet" href="theme-gold.css">
 <link rel="stylesheet" href="home-banners.css">
 
+
+<style id="novelia-christmas-theme">
+/* Saison de Noël Novelia — active du 1er décembre au 19 janvier */
+body.christmas-season{background:#fbf8f1}
+body.christmas-season header{position:relative;border-bottom:1px solid #d9c99f;background:linear-gradient(100deg,#f9f4ea 0%,#f7efe0 50%,#f9f4ea 100%)}
+body.christmas-season header:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#8f1d2c 0 25%,#d0a94e 25% 50%,#174d38 50% 75%,#8f1d2c 75%);background-size:100% 4px}
+body.christmas-season .logo{color:#8f1d2c}
+body.christmas-season .hero-carousel{position:relative}
+body.christmas-season .hc-slide.hc-1{background:radial-gradient(circle at 90% 10%,#d8c28a66,transparent 34%),linear-gradient(120deg,#173f31,#24543e 58%,#8f1d2c);color:#fffaf0}
+body.christmas-season .hc-slide.hc-1 p{color:#f3e8cf}
+body.christmas-season .hc-slide.hc-1 .button{background:#d8b65d;color:#38280b}
+body.christmas-season .christmas-ribbon{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 16px 18px;padding:13px 16px;border:1px solid #dfcfaa;border-radius:14px;background:linear-gradient(110deg,#f7eedb,#fffaf0);color:#49380f;text-align:center}
+.christmas-ribbon strong{color:#8f1d2c;font-family:Georgia,serif;font-size:17px}
+.christmas-ribbon span{font-size:12px;color:#665532}
+.christmas-ribbon .christmas-spark{color:#b18a2e;font-size:18px}
+body.christmas-season .home-editorial{border-color:#e4d4b6}
+body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S’INVITE CHEZ NOVELIA  ❄";grid-column:1/-1;color:#8f1d2c;font-size:10px;font-weight:bold;letter-spacing:1.3px;text-align:center}
+.christmas-lights{position:fixed;top:0;left:0;right:0;height:3px;z-index:1100;pointer-events:none;background:linear-gradient(90deg,#8f1d2c,#d9b95e,#174d38,#8f1d2c,#d9b95e,#174d38);opacity:.85}
+.christmas-snow{position:fixed;inset:0;z-index:1090;pointer-events:none;overflow:hidden}
+.christmas-snow i{position:absolute;top:-12px;left:var(--x);color:#fff;font-style:normal;font-size:var(--size);opacity:.72;text-shadow:0 1px 3px #8b806d66;animation:noveliaSnow var(--duration) linear var(--delay) infinite}
+@keyframes noveliaSnow{to{transform:translate3d(var(--drift),105vh,0) rotate(260deg)}}
+@media(max-width:699px){body.christmas-season .christmas-ribbon{margin:0 12px 15px;padding:11px 12px}.christmas-ribbon strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.christmas-snow i{animation:none;display:none}}
+</style>
+
 </head>
 <body>
 <header>
@@ -275,6 +300,14 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
     <button id="logoutButton" class="account-button" hidden>Déconnexion</button>
   </div>
 </header>
+
+<div class="christmas-ribbon" id="christmasRibbon" hidden>
+  <span class="christmas-spark" aria-hidden="true">✦</span>
+  <strong>Un Noël plein d’histoires</strong>
+  <span>Que la magie des fêtes illumine chacune de tes lectures.</span>
+  <span class="christmas-spark" aria-hidden="true">✦</span>
+</div>
+
 <section class="hero-carousel" id="accueil" aria-roledescription="carrousel" aria-label="À la une">
   <div class="hc-track" id="heroTrack">
     <article class="hc-slide hc-1" aria-label="Bannière 1 sur 4">
@@ -1380,5 +1413,40 @@ filterStories();
 </script>
 <script src="bottom-nav.js" defer></script>
 <script src="./analytics.js" defer></script>
+
+<script id="novelia-christmas-season">
+(function(){
+  const now = new Date();
+  const year = now.getFullYear();
+  const start = new Date(year, 11, 1);
+  const end = new Date(year + 1, 0, 20);
+  const active = now >= start && now < end;
+  if (!active) return;
+  document.body.classList.add('christmas-season');
+  const ribbon = document.getElementById('christmasRibbon');
+  if (ribbon) ribbon.hidden = false;
+  const lights = document.createElement('div');
+  lights.className = 'christmas-lights';
+  lights.setAttribute('aria-hidden','true');
+  document.body.appendChild(lights);
+  if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const snow = document.createElement('div');
+    snow.className = 'christmas-snow';
+    snow.setAttribute('aria-hidden','true');
+    for (let i=0; i<18; i++) {
+      const flake = document.createElement('i');
+      flake.textContent = i % 3 === 0 ? '✦' : '❄';
+      flake.style.setProperty('--x', ((i * 37) % 100) + '%');
+      flake.style.setProperty('--size', (9 + (i % 4) * 3) + 'px');
+      flake.style.setProperty('--duration', (13 + (i % 7) * 2) + 's');
+      flake.style.setProperty('--delay', (-1 * (i % 13)) + 's');
+      flake.style.setProperty('--drift', ((i % 2 ? 1 : -1) * (12 + (i % 5) * 7)) + 'px');
+      snow.appendChild(flake);
+    }
+    document.body.appendChild(snow);
+  }
+})();
+</script>
+
 </body>
 </html>
