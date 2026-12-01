@@ -3,6 +3,7 @@
   var now = new Date(), month = now.getMonth(), day = now.getDate();
   if (!((month === 11 && day >= 1) || (month === 0 && day <= 19))) return;
   document.documentElement.classList.add("novelia-noel");
+  if (document.body) document.body.classList.add("novelia-noel");
   if (!document.querySelector('link[data-novelia-season]')) {
     var css = document.createElement("link");
     css.rel = "stylesheet";
