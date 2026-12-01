@@ -1244,6 +1244,7 @@ function renderWebtoon(chapter) {
     });
     container.appendChild(panel);
   });
+  renderChapterPoll(chapter,container);
 }
 function updateMediaSession(chapter,audio){
  const title=chapter.audio_title||chapter.title||"Novelia";
