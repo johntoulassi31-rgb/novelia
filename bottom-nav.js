@@ -1,6 +1,13 @@
 /* Barre de navigation du bas, commune à toutes les pages principales (écrans étroits). */
 (function () {
   "use strict";
+  if (!document.querySelector('script[data-novelia-season-loader]')) {
+    var seasonScript = document.createElement("script");
+    seasonScript.src = "christmas-season.js?v=2026-noel-2";
+    seasonScript.defer = true;
+    seasonScript.setAttribute("data-novelia-season-loader", "true");
+    document.head.appendChild(seasonScript);
+  }
   var ICONS = {
     home: '<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
