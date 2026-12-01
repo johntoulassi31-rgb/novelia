@@ -1533,7 +1533,7 @@ chapterForm.addEventListener("submit", async event => {
         .update(chapterValues)
         .eq("id", chapterId)
         .eq("story_id", selectedStory.id)
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof,is_published")
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published")
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Le chapitre n’a pas été modifié. Vérifie les autorisations de la base de données.");
@@ -1544,7 +1544,7 @@ chapterForm.addEventListener("submit", async event => {
       const nextNumber = chaptersForSelectedStory.reduce((max, item) => Math.max(max, Number(item.chapter_number) || 0), 0) + 1;
       const { data, error } = await supabase.from("chapters")
         .insert({ story_id: selectedStory.id, title, content, chapter_number: nextNumber, is_premium:isPremium, price_xof:chapterPrice, is_published:$("chapterPublish").checked })
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof,is_published")
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published")
         .single();
       if (error) throw error;
       savedChapter = data;
