@@ -1142,6 +1142,9 @@ async function changeFavorite(storyKey, button) {
 let reportTarget = null;
 let reportSubmitting = false;
 
+let indexOverlayHistoryActive=false;
+window.addEventListener("popstate",()=>{const report=document.getElementById("reportOverlay"),preview=document.getElementById("storyPreviewOverlay");if(report&&!report.hidden){report.hidden=true;reportTarget=null;indexOverlayHistoryActive=false;}else if(preview&&!preview.hidden){preview.hidden=true;indexOverlayHistoryActive=false;}});
+function pushIndexOverlayState(kind){if(!indexOverlayHistoryActive)history.pushState({...(history.state||{}),noveliaIndexOverlay:kind},"","#"+kind);indexOverlayHistoryActive=true;}
 function openReportModal(target) {
   reportTarget = target;
   document.getElementById("reportTargetLabel").textContent =
@@ -1273,7 +1276,7 @@ grid.addEventListener("click", event => {
   if(!overlay)return;
   let timer=null, pressed=null, openedByHold=false, activeStory=null;
   const $=id=>document.getElementById(id);
-  function close(){overlay.hidden=true;activeStory=null;}
+  function close(){if(!overlay.hidden&&indexOverlayHistoryActive){history.back();return;}overlay.hidden=true;activeStory=null;}
   function show(el){
     const d=el.dataset; activeStory={id:d.previewId,title:d.previewTitle||"Œuvre Novelia",description:d.previewDescription||"",cover:d.previewCover||"",genre:d.previewGenre||"",type:d.previewType||"Roman",url:d.previewUrl||el.href};
     $("storyPreviewTitle").textContent=activeStory.title;
@@ -1288,7 +1291,7 @@ grid.addEventListener("click", event => {
     tagLabel.split(/[,;|]/).map(x=>x.trim()).filter(Boolean).slice(0,4).forEach(value=>{const chip=document.createElement("span");chip.className="story-preview-tag";chip.textContent=value;tags.append(chip)});
     $("storyPreviewDescription").textContent=activeStory.description||"Aucun résumé n’a encore été ajouté à cette œuvre.";
     $("storyPreviewAdd").textContent="＋　Ajouter à la bibliothèque";
-    overlay.hidden=false;
+    overlay.hidden=false;pushIndexOverlayState("story-preview");
   }
   document.addEventListener("pointerdown",event=>{
     const el=event.target.closest(".home-preview-cover[data-preview-id]");if(!el)return;
