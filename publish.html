@@ -993,6 +993,9 @@ async function flushChapterDraftBeforeContextChange(){
   }
 }
 
+let editPanelHistoryActive=false;
+async function closeEditStoryPanel(){await flushChapterDraftBeforeContextChange();$("editStoryPanel").classList.add("hidden");selectedStory=null;chaptersForSelectedStory=[];showMessage("");}
+window.addEventListener("popstate",()=>{if(!$("editStoryPanel").classList.contains("hidden")){editPanelHistoryActive=false;closeEditStoryPanel().catch(error=>console.warn("Fermeture de l’éditeur impossible :",error));}});
 async function openStoryEditor(storyId) {
   await flushChapterDraftBeforeContextChange();
   showMessage("");
@@ -1014,6 +1017,7 @@ async function openStoryEditor(storyId) {
   showCoverPreview(null, "edit");
   $("editStatus").value = story.status || "draft";
   $("editStoryPanel").classList.remove("hidden");
+  if(!editPanelHistoryActive){history.pushState({...(history.state||{}),noveliaEditStory:true},"","#edit-story");editPanelHistoryActive=true;}
   chapterForm.classList.add("hidden");
   await loadChapters(story.id);
   $("editStoryPanel").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1030,12 +1034,9 @@ function setSelectValue(select, value) {
   }
 }
 
-$("cancelEditStory").addEventListener("click", async () => {
-  await flushChapterDraftBeforeContextChange();
-  $("editStoryPanel").classList.add("hidden");
-  selectedStory = null;
-  chaptersForSelectedStory = [];
-  showMessage("");
+$("cancelEditStory").addEventListener("click", () => {
+  if(editPanelHistoryActive){history.back();return;}
+  closeEditStoryPanel().catch(error=>console.warn("Fermeture de l’éditeur impossible :",error));
 });
 
 editStoryForm.addEventListener("submit", async event => {
