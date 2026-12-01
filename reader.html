@@ -120,7 +120,7 @@ body.webtoon-reading .reader-bottom-bar .button{background:#292929;color:#fff;bo
 body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#211805;border-color:#c8981d}
 
 
-.chapter-inline-media{margin:0 0 22px;text-align:center}.chapter-inline-media img,.chapter-inline-media video{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;border-radius:10px}\n\n.chapter-poll{margin:30px 0;padding:18px;border:1px solid #d8cba9;border-radius:14px;background:#fbf7ed;color:#372a08}.chapter-poll h3{margin:0 0 10px}.chapter-poll-question{font-weight:700}.chapter-poll-form{display:grid;gap:10px}.chapter-poll-option{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;padding:10px;border:1px solid #e6dcc6;border-radius:9px}.chapter-poll-option input{width:auto}.chapter-poll-option:has(.chapter-poll-track){grid-template-columns:1fr auto}.chapter-poll-track{grid-column:1/-1;height:8px;background:#e8dfcf;border-radius:20px;overflow:hidden}.chapter-poll-fill{display:block;height:100%;background:#977216}.chapter-poll-option small{color:#766742}.chapter-poll-form button{justify-self:start;margin-top:6px}.chapter-poll-status{font-size:13px;color:#766742;margin-bottom:0}\n</style>
+.chapter-inline-media{margin:0 0 22px;text-align:center}.chapter-inline-media img,.chapter-inline-media video{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;border-radius:10px}\n\n.chapter-poll{margin:30px 0;padding:18px;border:1px solid #d8cba9;border-radius:14px;background:#fbf7ed;color:#372a08}.chapter-poll h3{margin:0 0 10px}.chapter-poll-question{font-weight:700}.chapter-poll-form{display:grid;gap:10px}.chapter-poll-option{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;padding:10px;border:1px solid #e6dcc6;border-radius:9px}.chapter-poll-option input{width:auto}.chapter-poll-option.results{grid-template-columns:1fr auto}.chapter-poll-track{grid-column:1/-1;height:8px;background:#e8dfcf;border-radius:20px;overflow:hidden}.chapter-poll-fill{display:block;height:100%;background:#977216}.chapter-poll-option small{color:#766742}.chapter-poll-form button{justify-self:start;margin-top:6px}.chapter-poll-status{font-size:13px;color:#766742;margin-bottom:0}\n</style>
 <link rel="stylesheet" href="theme-gold.css">
 </head>
 <body>
@@ -1089,7 +1089,8 @@ function renderNovel(chapter) {
     const paragraph = document.createElement("p");
     paragraph.textContent = "Ce chapitre ne contient pas encore de texte.";
     container.appendChild(paragraph);
-  }  renderChapterPoll(chapter,container);
+  }
+  renderChapterPoll(chapter,container);
 }
 
 
@@ -1119,6 +1120,7 @@ async function renderChapterPoll(chapter,container) {
         const radio=document.createElement("input");radio.type="radio";radio.name="chapter-poll-choice";radio.value=option.id;radio.required=true;
         const text=document.createElement("span");text.textContent=option.option_text;row.append(radio,text);
       }else{
+        row.classList.add("results");
         const text=document.createElement("span");text.className="chapter-poll-option-label";text.textContent=option.option_text;row.appendChild(text);
         const track=document.createElement("span");track.className="chapter-poll-track";
         const fill=document.createElement("span");fill.className="chapter-poll-fill";fill.style.width=percent+"%";track.appendChild(fill);
