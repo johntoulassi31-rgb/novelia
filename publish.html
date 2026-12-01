@@ -42,6 +42,27 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .version-list{display:grid;gap:8px;margin-top:10px}.version-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbf7ed}
 @media(max-width:540px){.version-item{align-items:flex-start;flex-direction:column}}
 
+/* Vue dédiée à la modification d’une histoire */
+.story-editor-mode{padding:0}
+.story-editor-mode main{max-width:850px;margin:0 auto;padding:18px}
+.story-editor-mode main>header,
+.story-editor-mode #workspace>.tabs,
+.story-editor-mode #createPanel,
+.story-editor-mode #managePanel>.panel{display:none!important}
+.story-editor-mode #workspace,
+.story-editor-mode #managePanel,
+.story-editor-mode #editStoryPanel{display:block!important}
+.story-editor-mode #editStoryPanel{margin:0;padding:20px;border:0;border-radius:0;min-height:100vh;background:var(--bg)}
+.story-editor-mode #editStoryPanel>h2{font-size:25px;margin:0 0 6px}
+.story-editor-mode #editStoryPanel>hr{margin:24px 0}
+.story-editor-mode #editStoryPanel>.section-heading{margin-top:18px}
+.story-editor-mode #editStoryPanel #chapterList{margin-top:12px}
+.story-editor-mode #message{margin:12px 0}
+@media(max-width:600px){
+ .story-editor-mode main{max-width:none;padding:10px}
+ .story-editor-mode #editStoryPanel{padding:12px 10px 90px}
+ .story-editor-mode #editStoryPanel>h2{font-size:23px}
+}
 /* Éditeur de chapitre inspiré de la rédaction mobile */
 .chapter-editor-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:20;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .chapter-editor-topbar .editor-back{background:transparent;color:var(--text);padding:9px 4px}
@@ -1044,7 +1065,7 @@ async function flushChapterDraftBeforeContextChange(){
 }
 
 let editPanelHistoryActive=false;
-async function closeEditStoryPanel(){await flushChapterDraftBeforeContextChange();$("editStoryPanel").classList.add("hidden");selectedStory=null;chaptersForSelectedStory=[];showMessage("");}
+async function closeEditStoryPanel(){await flushChapterDraftBeforeContextChange();$("editStoryPanel").classList.add("hidden");document.body.classList.remove("story-editor-mode");selectedStory=null;chaptersForSelectedStory=[];showMessage("");}
 window.addEventListener("popstate",()=>{if(!$("editStoryPanel").classList.contains("hidden")){editPanelHistoryActive=false;closeEditStoryPanel().catch(error=>console.warn("Fermeture de l’éditeur impossible :",error));}});
 async function openStoryEditor(storyId) {
   await flushChapterDraftBeforeContextChange();
@@ -1067,6 +1088,7 @@ async function openStoryEditor(storyId) {
   showCoverPreview(null, "edit");
   $("editStatus").value = story.status || "draft";
   $("editStoryPanel").classList.remove("hidden");
+  document.body.classList.add("story-editor-mode");
   if(!editPanelHistoryActive){history.pushState({...(history.state||{}),noveliaEditStory:true},"","#edit-story");editPanelHistoryActive=true;}
   chapterForm.classList.add("hidden");
   await loadChapters(story.id);
@@ -1714,6 +1736,7 @@ $("refreshStories").addEventListener("click", async () => {
     if (refreshed) await openStoryEditor(refreshed.id);
     else {
       $("editStoryPanel").classList.add("hidden");
+      document.body.classList.remove("story-editor-mode");
       selectedStory = null;
     }
   }
