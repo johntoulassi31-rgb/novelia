@@ -53,11 +53,18 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .chapter-media-preview img,.chapter-media-preview video{max-width:100%;max-height:180px;border-radius:8px}
 .chapter-editor-title{font-family:Georgia,serif!important;font-size:27px!important;border:0!important;border-bottom:2px solid var(--text)!important;border-radius:0!important;background:transparent!important;padding:12px 2px!important;margin:0 0 20px!important}
 .chapter-editor-body{font-family:Georgia,serif!important;font-size:19px!important;line-height:1.8!important;min-height:48vh!important;border:0!important;border-radius:0!important;background:transparent!important;padding:8px 2px!important;resize:vertical}
+.chapter-writing-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px}
+.chapter-writing-toolbar button{border-radius:999px}
+.editor-helper{margin:4px 0 8px;font-size:12px}
+.chapter-editor-mode #chapterAutosaveStatus{display:block!important;position:sticky;bottom:62px;z-index:9;padding:8px 10px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+.chapter-editor-mode #chapterWritingMetrics{display:flex!important;padding:5px 0;color:var(--muted)}
+.chapter-editor-mode #chapterWritingToolbar{display:flex!important}
+.chapter-editor-mode .editor-helper{display:block!important}
 .chapter-poll-trigger{border:1px solid #d8cba9;border-radius:40px;background:transparent;color:var(--muted);margin:12px 0;padding:13px 20px}
 .chapter-poll-box{border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0 18px;background:var(--panel)}
 .chapter-poll-box input{margin:6px 0}
 .chapter-editor-mode #chapterForm{padding:0 8px 90px;border:0;background:var(--bg);border-radius:0;box-shadow:none}
-.chapter-editor-mode #chapterFormTitle,.chapter-editor-mode #chapterNumberHint,.chapter-editor-mode #chapterWritingMetrics,.chapter-editor-mode .writing-tools,.chapter-editor-mode #focusModeButton,.chapter-editor-mode #refreshVersionsButton,.chapter-editor-mode #versionHistory,.chapter-editor-mode #chapterAutosaveStatus,.chapter-editor-mode .premium-chapter-settings,.chapter-editor-mode #chapterAudioComposer,.chapter-editor-mode #webtoonComposer{display:none!important}
+.chapter-editor-mode #chapterFormTitle,.chapter-editor-mode #chapterNumberHint,.chapter-editor-mode .writing-tools,.chapter-editor-mode #focusModeButton,.chapter-editor-mode #refreshVersionsButton,.chapter-editor-mode #versionHistory,.chapter-editor-mode .premium-chapter-settings,.chapter-editor-mode #chapterAudioComposer,.chapter-editor-mode #webtoonComposer{display:none!important}
 .chapter-editor-mode #chapterForm>label[for="chapterEditTitle"],.chapter-editor-mode #chapterContentLabel{display:none!important}
 .chapter-editor-mode #chapterForm>.form-actions:last-child{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:10}
 .chapter-editor-mode #chapterForm>.form-actions:last-child #saveChapterButton{display:none}
@@ -183,6 +190,12 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
         <div id="chapterMediaPreview" class="chapter-media-preview" aria-live="polite"></div>
         <input id="chapterId" type="hidden">
         <label for="chapterEditTitle">Titre du chapitre *</label><input class="chapter-editor-title" id="chapterEditTitle" maxlength="200" required placeholder="Titre de votre chapitre">
+        <div id="chapterWritingToolbar" class="chapter-writing-toolbar" role="toolbar" aria-label="Outils de rédaction">
+          <button type="button" class="secondary small" data-insert="quote" title="Encadrer le texte sélectionné comme une citation">« Citation »</button>
+          <button type="button" class="secondary small" data-insert="scene" title="Insérer une séparation de scène">✦ Séparation</button>
+          <button type="button" class="secondary small" data-insert="paragraph" title="Insérer un espace de paragraphe">¶ Paragraphe</button>
+        </div>
+        <p class="note editor-helper">Sélectionne un passage avant de choisir Citation. Les séparations restent compatibles avec le lecteur Novelia.</p>
         <label id="chapterContentLabel" for="chapterEditContent">Contenu *</label><textarea class="chapter-editor-body" id="chapterEditContent" required placeholder="Appuie ici pour commencer à écrire"></textarea>
         <button type="button" class="chapter-poll-trigger" id="chapterPollTrigger">☷ ＋ Ajouter un sondage</button>
         <div id="chapterPollBox" class="chapter-poll-box hidden">
@@ -1516,6 +1529,34 @@ $("focusModeButton").addEventListener("click",()=>toggleFocusMode());
 $("refreshVersionsButton").addEventListener("click",loadChapterVersions);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("focus-mode"))toggleFocusMode(false);});
 $("chapterEditContent").addEventListener("input", queueChapterAutosave);
+
+$("chapterWritingToolbar").addEventListener("click", event => {
+  const button=event.target.closest("button[data-insert]");
+  if(!button)return;
+  const field=$("chapterEditContent");
+  const start=field.selectionStart ?? field.value.length;
+  const end=field.selectionEnd ?? start;
+  const selected=field.value.slice(start,end);
+  let insertion="";
+  let cursorOffset=0;
+  if(button.dataset.insert==="quote"){
+    const quoted=selected ? "« "+selected+" »" : "«  »";
+    insertion=quoted;
+    cursorOffset=selected ? quoted.length : 2;
+  }else if(button.dataset.insert==="scene"){
+    insertion="\n\n* * *\n\n";
+    cursorOffset=insertion.length;
+  }else if(button.dataset.insert==="paragraph"){
+    insertion="\n\n";
+    cursorOffset=insertion.length;
+  }
+  field.setRangeText(insertion,start,end,"end");
+  field.focus();
+  const cursor=start+cursorOffset;
+  field.setSelectionRange(cursor,cursor);
+  field.dispatchEvent(new Event("input",{bubbles:true}));
+});
+
 $("cancelChapter").addEventListener("click", () => {
   toggleFocusMode(false);
   chapterForm.reset();
