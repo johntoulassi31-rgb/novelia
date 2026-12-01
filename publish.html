@@ -188,8 +188,8 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
           <label for="chapterPollQuestion">Question du sondage</label><input id="chapterPollQuestion" maxlength="180" placeholder="Pose ta question…">
           <label for="chapterPollOption1">Réponse 1</label><input id="chapterPollOption1" maxlength="100" placeholder="Première réponse">
           <label for="chapterPollOption2">Réponse 2</label><input id="chapterPollOption2" maxlength="100" placeholder="Deuxième réponse">
-          <button type="button" id="chapterPollInsert" class="small">Insérer dans le texte</button>
-          <p class="note">Le sondage est ajouté comme bloc de texte dans le chapitre. Le vote interactif sera une évolution distincte.</p>
+          <button type="button" id="chapterPollInsert" class="small">Vérifier le sondage</button>
+          <p id="chapterPollStatus" class="note">Le sondage sera publié avec le chapitre. Les lecteurs pourront voter une seule fois.</p>
         </div>
         <label class="premium-toggle" for="chapterPublish"><input id="chapterPublish" type="checkbox"> Publier ce chapitre maintenant</label><p class="note">Si cette case n’est pas cochée, le chapitre reste privé, même si l’œuvre possède déjà des chapitres publiés.</p>
         <section class="premium-chapter-settings">
@@ -282,6 +282,7 @@ let chapterAutosaveTimer = null;
 let chapterRemoteDraftId = null;
 let chapterAutosaveInProgress = false;
 let chapterAutosavePending = false;
+let editingPollId = null;
 const COVER_BUCKET = "covers";
 const MAX_COVER_SIZE = 5 * 1024 * 1024;
 const ALLOWED_COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -340,6 +341,50 @@ function renderChapterMedia(url,type) {
   const node=document.createElement(type==="video"?"video":"img"); node.src=url;
   if(type==="video"){node.controls=true;node.playsInline=true;}else node.alt="Média du chapitre";
   preview.appendChild(node);
+}
+async function loadChapterPoll(chapterId) {
+  editingPollId=null;
+  $("chapterPollQuestion").value="";$("chapterPollOption1").value="";$("chapterPollOption2").value="";
+  $("chapterPollStatus").textContent="Le sondage sera publié avec le chapitre. Les lecteurs pourront voter une seule fois.";
+  $("chapterPollBox").classList.add("hidden");
+  if(!chapterId || String(chapterId).startsWith("local-"))return;
+  const {data:poll,error}=await supabase.from("chapter_polls").select("id,question").eq("chapter_id",chapterId).maybeSingle();
+  if(error)throw error;
+  if(!poll)return;
+  const {data:options,error:optionsError}=await supabase.from("chapter_poll_options").select("id,option_text,position,vote_count").eq("poll_id",poll.id).order("position");
+  if(optionsError)throw optionsError;
+  editingPollId=poll.id;$("chapterPollQuestion").value=poll.question;
+  $("chapterPollOption1").value=options?.[0]?.option_text||"";$("chapterPollOption2").value=options?.[1]?.option_text||"";
+  $("chapterPollBox").classList.remove("hidden");
+  $("chapterPollStatus").textContent="Sondage existant chargé. Les réponses ne peuvent plus être modifiées après le premier vote.";
+}
+async function saveChapterPoll(chapterId) {
+  const question=$("chapterPollQuestion").value.trim();
+  const options=[$("chapterPollOption1").value.trim(),$("chapterPollOption2").value.trim()].filter(Boolean);
+  if(!question&&!options.length)return;
+  if(!question||options.length<2)throw new Error("Pour créer un sondage, renseigne une question et au moins deux réponses.");
+  if(options.length>6)throw new Error("Un sondage peut contenir au maximum six réponses.");
+  if(!currentUser||!chapterId)throw new Error("Enregistre le chapitre avant son sondage.");
+  if(editingPollId){
+    const {data:existingOptions,error:readError}=await supabase.from("chapter_poll_options").select("id,option_text,vote_count").eq("poll_id",editingPollId).order("position");
+    if(readError)throw readError;
+    const changed=options.length!==existingOptions.length||options.some((value,index)=>value!==existingOptions[index]?.option_text);
+    if(changed&&existingOptions.some(option=>Number(option.vote_count)>0))throw new Error("Ce sondage a déjà reçu des votes : ses réponses ne peuvent plus être modifiées.");
+    const {error:updateError}=await supabase.from("chapter_polls").update({question,updated_at:new Date().toISOString()}).eq("id",editingPollId);
+    if(updateError)throw updateError;
+    if(changed){
+      const {error:deleteError}=await supabase.from("chapter_poll_options").delete().eq("poll_id",editingPollId);
+      if(deleteError)throw deleteError;
+      const {error:insertError}=await supabase.from("chapter_poll_options").insert(options.map((option,index)=>({poll_id:editingPollId,option_text:option,position:index+1})));
+      if(insertError)throw insertError;
+    }
+    return;
+  }
+  const {data:poll,error:pollError}=await supabase.from("chapter_polls").insert({chapter_id:chapterId,question,created_by:currentUser.id}).select("id").single();
+  if(pollError)throw pollError;
+  const {error:optionError}=await supabase.from("chapter_poll_options").insert(options.map((option,index)=>({poll_id:poll.id,option_text:option,position:index+1})));
+  if(optionError)throw optionError;
+  editingPollId=poll.id;
 }
 async function uploadCover(file) {
   if (!currentUser) throw new Error("Connecte-toi avant d’envoyer une couverture.");
@@ -1414,6 +1459,7 @@ async function openChapterEditor(chapter = null) {
   chapterForm.classList.remove("hidden");\n  document.body.classList.add("chapter-editor-mode");
   setChapterAutosaveStatus("Recherche d’un brouillon…");
   await restoreChapterDraft(chapter);
+  await loadChapterPoll(chapter?.id);
   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
   await loadChapterVersions();
   chapterForm.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1443,12 +1489,8 @@ $("chapterMediaInput").addEventListener("change", () => {
 $("chapterPollTrigger").addEventListener("click",()=> $("chapterPollBox").classList.toggle("hidden"));
 $("chapterPollInsert").addEventListener("click",()=>{
  const q=$("chapterPollQuestion").value.trim(),a=$("chapterPollOption1").value.trim(),b=$("chapterPollOption2").value.trim();
- if(!q||!a||!b){$("chapterPollQuestion").focus();return;}
- const block="\\n\\n[Sondage] "+q+"\\n- "+a+"\\n- "+b+"\\n";
- const field=$("chapterEditContent"),start=field.selectionStart,end=field.selectionEnd;
- field.value=field.value.slice(0,start)+block+field.value.slice(end);
- field.focus();field.selectionStart=field.selectionEnd=start+block.length;
- field.dispatchEvent(new Event("input",{bubbles:true}));$("chapterPollBox").classList.add("hidden");
+ $("chapterPollStatus").textContent=q&&a&&b?"Sondage valide. Il sera enregistré avec le chapitre.":"Renseigne une question et deux réponses pour continuer.";
+ if(!q||!a||!b)$("chapterPollQuestion").focus();
 });
 $("chapterQuickPublish").addEventListener("click",()=>{
  $("chapterPublish").checked=true;
@@ -1552,6 +1594,7 @@ chapterForm.addEventListener("submit", async event => {
       chaptersForSelectedStory.sort((a, b) => Number(a.chapter_number) - Number(b.chapter_number));
       showMessage("Chapitre " + nextNumber + " enregistré avec succès.", "success");
     }
+    await saveChapterPoll(savedChapter?.id);
     const mediaFile=$("chapterMediaInput").files?.[0] || null;
     if(mediaFile && savedChapter?.id){
       setChapterAutosaveStatus("Téléversement du média dans Supabase Storage…");
