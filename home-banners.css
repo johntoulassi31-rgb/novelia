@@ -4,7 +4,7 @@
 .hero-carousel .hc-slide p,.hero-carousel .hc-slide h1,.hero-carousel .hc-slide h2{color:#fff}
 .hero-carousel .hc-slide .button{color:#241a09;text-shadow:none}
 .hero-carousel .hc-1{background-image:url("https://images.unsplash.com/photo-1755882510094-aa3dd23c0d5b?auto=format&fit=crop&w=1800&q=85")}
-.hero-carousel .hc-2{background-image:url("https://images.unsplash.com/photo-1731963094554-c5c981ccdefd?auto=format&fit=crop&w=1800&q=85")}
-.hero-carousel .hc-3{background-image:url("https://images.unsplash.com/photo-1764173039570-537dc1c8bb3a?auto=format&fit=crop&w=1800&q=85")}
-.hero-carousel .hc-4{background-image:url("https://images.unsplash.com/photo-1758874384113-4059f76860c5?auto=format&fit=crop&w=1800&q=85")}
+.hero-carousel .hc-2{background-image:url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1800&q=85")}
+.hero-carousel .hc-3{background-image:url("https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1800&q=85")}
+.hero-carousel .hc-4{background-image:url("https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1800&q=85")}
 @media(max-width:699px){.hero-carousel .hc-slide{background-position:center}.hero-carousel .hc-slide:before{background:linear-gradient(90deg,rgba(17,10,25,.86),rgba(17,10,25,.42))}}
