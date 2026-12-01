@@ -120,7 +120,7 @@ body.webtoon-reading .reader-bottom-bar .button{background:#292929;color:#fff;bo
 body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#211805;border-color:#c8981d}
 
 
-.chapter-inline-media{margin:0 0 22px;text-align:center}.chapter-inline-media img,.chapter-inline-media video{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;border-radius:10px}\n</style>
+.chapter-inline-media{margin:0 0 22px;text-align:center}.chapter-inline-media img,.chapter-inline-media video{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;border-radius:10px}\n\n.chapter-poll{margin:30px 0;padding:18px;border:1px solid #d8cba9;border-radius:14px;background:#fbf7ed;color:#372a08}.chapter-poll h3{margin:0 0 10px}.chapter-poll-question{font-weight:700}.chapter-poll-form{display:grid;gap:10px}.chapter-poll-option{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;padding:10px;border:1px solid #e6dcc6;border-radius:9px}.chapter-poll-option input{width:auto}.chapter-poll-option:has(.chapter-poll-track){grid-template-columns:1fr auto}.chapter-poll-track{grid-column:1/-1;height:8px;background:#e8dfcf;border-radius:20px;overflow:hidden}.chapter-poll-fill{display:block;height:100%;background:#977216}.chapter-poll-option small{color:#766742}.chapter-poll-form button{justify-self:start;margin-top:6px}.chapter-poll-status{font-size:13px;color:#766742;margin-bottom:0}\n</style>
 <link rel="stylesheet" href="theme-gold.css">
 </head>
 <body>
@@ -1089,6 +1089,62 @@ function renderNovel(chapter) {
     const paragraph = document.createElement("p");
     paragraph.textContent = "Ce chapitre ne contient pas encore de texte.";
     container.appendChild(paragraph);
+  }  renderChapterPoll(chapter,container);
+}
+
+
+async function renderChapterPoll(chapter,container) {
+  container.querySelector(".chapter-poll")?.remove();
+  if(!isDatabaseStory||isOfflineMode||!chapter?.id)return;
+  try {
+    const {data:poll,error}=await supabase.from("chapter_polls").select("id,question").eq("chapter_id",chapter.id).maybeSingle();
+    if(error||!poll)return;
+    const {data:options,error:optionsError}=await supabase.from("chapter_poll_options").select("id,option_text,position,vote_count").eq("poll_id",poll.id).order("position");
+    if(optionsError||!options?.length)return;
+    let myVote=null;
+    if(currentUser){
+      const {data:vote}=await supabase.from("chapter_poll_votes").select("option_id").eq("poll_id",poll.id).eq("user_id",currentUser.id).maybeSingle();
+      myVote=vote?.option_id||null;
+    }
+    const section=document.createElement("section");section.className="chapter-poll";
+    const heading=document.createElement("h3");heading.textContent="Sondage";
+    const question=document.createElement("p");question.className="chapter-poll-question";question.textContent=poll.question;
+    section.append(heading,question);
+    const total=options.reduce((sum,option)=>sum+Number(option.vote_count||0),0);
+    const form=document.createElement("form");form.className="chapter-poll-form";
+    options.forEach(option=>{
+      const count=Number(option.vote_count||0),percent=total?Math.round(count/total*100):0;
+      const row=document.createElement("label");row.className="chapter-poll-option";
+      if(!myVote&&currentUser){
+        const radio=document.createElement("input");radio.type="radio";radio.name="chapter-poll-choice";radio.value=option.id;radio.required=true;
+        const text=document.createElement("span");text.textContent=option.option_text;row.append(radio,text);
+      }else{
+        const text=document.createElement("span");text.className="chapter-poll-option-label";text.textContent=option.option_text;row.appendChild(text);
+        const track=document.createElement("span");track.className="chapter-poll-track";
+        const fill=document.createElement("span");fill.className="chapter-poll-fill";fill.style.width=percent+"%";track.appendChild(fill);
+        const result=document.createElement("small");result.textContent=percent+" % · "+count+" vote(s)";
+        row.append(track,result);
+      }
+      form.appendChild(row);
+    });
+    const status=document.createElement("p");status.className="chapter-poll-status";
+    if(!currentUser){status.textContent="Connecte-toi pour participer au sondage.";}
+    else if(myVote){status.textContent="Ton vote a bien été pris en compte. Total : "+total+" vote(s).";}
+    else{
+      const button=document.createElement("button");button.type="submit";button.textContent="Voter";form.appendChild(button);
+      status.textContent="Tu peux voter une seule fois.";
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();const selected=form.querySelector('input[name="chapter-poll-choice"]:checked');
+        if(!selected){status.textContent="Choisis une réponse avant de voter.";return;}
+        button.disabled=true;button.textContent="Envoi…";
+        const {error:voteError}=await supabase.from("chapter_poll_votes").insert({poll_id:poll.id,option_id:selected.value,user_id:currentUser.id});
+        if(voteError){status.textContent=voteError.code==="23505"?"Tu as déjà voté.":"Vote impossible : "+voteError.message;button.disabled=false;button.textContent="Voter";return;}
+        await renderChapterPoll(chapter,container);
+      });
+    }
+    section.append(form,status);container.appendChild(section);
+  } catch(error) {
+    console.warn("Chargement du sondage impossible :",error?.message||error);
   }
 }
 
