@@ -287,6 +287,9 @@ const MAX_COVER_SIZE = 5 * 1024 * 1024;
 const ALLOWED_COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const WEBTOON_BUCKET = "webtoon-panels";
 const CHAPTER_AUDIO_BUCKET = "chapter-audio";
+const CHAPTER_MEDIA_BUCKET = "chapter-media";
+const MAX_CHAPTER_MEDIA_BYTES = 25 * 1024 * 1024;
+const ALLOWED_CHAPTER_MEDIA_TYPES = ["image/jpeg","image/png","image/webp","video/mp4","video/webm"];
 const MAX_CHAPTER_AUDIO_BYTES = 15 * 1024 * 1024;
 const ALLOWED_CHAPTER_AUDIO_TYPES = ["audio/mpeg","audio/mp3","audio/mp4","audio/m4a","audio/x-m4a","audio/aac","audio/x-aac","audio/ogg","audio/wav","audio/x-wav"];
 const MAX_WEBTOON_SOURCE_BYTES = 20 * 1024 * 1024;
@@ -319,6 +322,25 @@ function showCoverPreview(file, prefix) {
   wrap.classList.remove("hidden");
 }
 
+async function uploadChapterMedia(file, chapterId) {
+  if (!currentUser || !selectedStory || !chapterId) throw new Error("Enregistre d’abord le chapitre avant d’ajouter un média.");
+  if (!ALLOWED_CHAPTER_MEDIA_TYPES.includes(file.type)) throw new Error("Format refusé. Choisis JPG, PNG, WebP, MP4 ou WebM.");
+  if (file.size > MAX_CHAPTER_MEDIA_BYTES) throw new Error("Le média dépasse la limite de 25 Mo.");
+  const extension = ({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/webm":"webm"})[file.type];
+  const path = currentUser.id + "/" + selectedStory.id + "/" + chapterId + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,10) + "." + extension;
+  const {error} = await supabase.storage.from(CHAPTER_MEDIA_BUCKET).upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:false});
+  if(error) throw new Error("Échec de l’envoi du média : " + error.message);
+  const {data} = supabase.storage.from(CHAPTER_MEDIA_BUCKET).getPublicUrl(path);
+  if(!data?.publicUrl) throw new Error("Adresse publique du média introuvable.");
+  return {url:data.publicUrl,type:file.type.startsWith("video/")?"video":"image"};
+}
+function renderChapterMedia(url,type) {
+  const preview=$("chapterMediaPreview"); preview.replaceChildren();
+  if(!url)return;
+  const node=document.createElement(type==="video"?"video":"img"); node.src=url;
+  if(type==="video"){node.controls=true;node.playsInline=true;}else node.alt="Média du chapitre";
+  preview.appendChild(node);
+}
 async function uploadCover(file) {
   if (!currentUser) throw new Error("Connecte-toi avant d’envoyer une couverture.");
   if (!ALLOWED_COVER_TYPES.includes(file.type)) throw new Error("Format non accepté. Choisis une image JPG, PNG ou WebP.");
@@ -1057,7 +1079,7 @@ async function loadChapters(storyId) {
     return;
   }
   const { data, error } = await supabase.from("chapters")
-    .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof,is_published")
+    .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published")
     .eq("story_id", storyId)
     .order("chapter_number", { ascending: true });
   if (error) {
@@ -1373,6 +1395,8 @@ async function openChapterEditor(chapter = null) {
   refreshChapterAudioComposer(chapter);
   $("chapterEditTitle").value = chapter?.title || "";
   $("chapterEditContent").value = chapter?.content || "";
+  $("chapterMediaInput").value = "";
+  renderChapterMedia(chapter?.media_url,chapter?.media_type);
   $("chapterPremium").checked = Boolean(chapter?.is_premium);
   $("chapterPremium").disabled = !monetizationConfig.enabled && !chapter?.is_premium;
   $("chapterPrice").value = chapter?.price_xof ?? "";
@@ -1407,14 +1431,14 @@ $("chapterPremium").addEventListener("change",()=>{
 
 $("chapterMediaTrigger").addEventListener("click", () => $("chapterMediaInput").click());
 $("chapterMediaInput").addEventListener("change", () => {
-  const file=$("chapterMediaInput").files?.[0], preview=$("chapterMediaPreview");
-  preview.replaceChildren();
-  if(!file)return;
-  if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){setChapterAutosaveStatus("Choisis une image ou une vidéo.");return;}
+  const file=$("chapterMediaInput").files?.[0];
+  if(!file){const ch=chaptersForSelectedStory.find(item=>item.id===$("chapterId").value);renderChapterMedia(ch?.media_url,ch?.media_type);return;}
+  if(!ALLOWED_CHAPTER_MEDIA_TYPES.includes(file.type)){ $("chapterMediaInput").value="";setChapterAutosaveStatus("Format refusé. Choisis JPG, PNG, WebP, MP4 ou WebM.","error");return;}
+  if(file.size>MAX_CHAPTER_MEDIA_BYTES){ $("chapterMediaInput").value="";setChapterAutosaveStatus("Le média dépasse 25 Mo.","error");return;}
   const url=URL.createObjectURL(file),node=document.createElement(file.type.startsWith("video/")?"video":"img");
   node.src=url;if(node.tagName==="VIDEO"){node.controls=true;node.playsInline=true;}node.alt="Aperçu du média sélectionné";
-  preview.appendChild(node);
-  setChapterAutosaveStatus("Aperçu local uniquement : le média n’est pas encore envoyé avec le chapitre.");
+  $("chapterMediaPreview").replaceChildren(node);
+  setChapterAutosaveStatus("Média prêt. Il sera téléversé lorsque tu enregistreras le chapitre.");
 });
 $("chapterPollTrigger").addEventListener("click",()=> $("chapterPollBox").classList.toggle("hidden"));
 $("chapterPollInsert").addEventListener("click",()=>{
@@ -1502,6 +1526,7 @@ chapterForm.addEventListener("submit", async event => {
       return;
     }
     const chapterValues={title,content,is_premium:isPremium,price_xof:chapterPrice,is_published:$("chapterPublish").checked};
+    let savedChapter = null;
     if (chapterMode === "edit") {
       const chapterId = $("chapterId").value;
       const { data, error } = await supabase.from("chapters")
@@ -1512,6 +1537,7 @@ chapterForm.addEventListener("submit", async event => {
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Le chapitre n’a pas été modifié. Vérifie les autorisations de la base de données.");
+      savedChapter = data;
       chaptersForSelectedStory = chaptersForSelectedStory.map(item => item.id === data.id ? data : item);
       showMessage("Chapitre modifié avec succès.", "success");
     } else {
@@ -1521,9 +1547,21 @@ chapterForm.addEventListener("submit", async event => {
         .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,is_premium,price_xof,is_published")
         .single();
       if (error) throw error;
+      savedChapter = data;
       chaptersForSelectedStory.push(data);
       chaptersForSelectedStory.sort((a, b) => Number(a.chapter_number) - Number(b.chapter_number));
       showMessage("Chapitre " + nextNumber + " enregistré avec succès.", "success");
+    }
+    const mediaFile=$("chapterMediaInput").files?.[0] || null;
+    if(mediaFile && savedChapter?.id){
+      setChapterAutosaveStatus("Téléversement du média dans Supabase Storage…");
+      const uploaded=await uploadChapterMedia(mediaFile,savedChapter.id);
+      const {data:mediaRow,error:mediaError}=await supabase.from("chapters").update({media_url:uploaded.url,media_type:uploaded.type}).eq("id",savedChapter.id).eq("story_id",selectedStory.id).select("id,media_url,media_type").maybeSingle();
+      if(mediaError)throw mediaError;
+      if(!mediaRow)throw new Error("Le média a été envoyé, mais son association au chapitre n’a pas été confirmée.");
+      savedChapter={...savedChapter,...mediaRow};
+      chaptersForSelectedStory=chaptersForSelectedStory.map(item=>item.id===savedChapter.id?savedChapter:item);
+      $("chapterMediaInput").value="";
     }
     const {data:publicationRows,error:publicationError}=await supabase.from("chapters").select("id").eq("story_id",selectedStory.id).eq("is_published",true).eq("moderation_hidden",false).limit(1);
     if(publicationError)throw publicationError;
