@@ -64,7 +64,8 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .chapter-editor-mode #chapterForm>.form-actions:last-child #cancelChapter{width:100%}
 .chapter-editor-mode #chapterPublish{width:auto}
 @media(max-width:600px){.chapter-editor-mode{padding:0}.chapter-editor-mode main{max-width:none}.chapter-editor-mode #workspace>.tabs,.chapter-editor-mode main>header,.chapter-editor-mode #managePanel>.panel{display:none!important}.chapter-editor-mode #managePanel{display:block!important}.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:8px;border:0}.chapter-editor-mode #editStoryForm,.chapter-editor-mode #chapterList,.chapter-editor-mode #editStoryPanel>hr,.chapter-editor-mode #editStoryPanel>.section-heading{display:none!important}.chapter-editor-mode #chapterForm{margin:0!important}.chapter-editor-mode .chapter-editor-topbar{margin:0 -8px;padding:10px 12px}.chapter-editor-mode .chapter-media-trigger{min-height:145px}.chapter-editor-mode .chapter-editor-title{font-size:25px!important}.chapter-editor-mode .chapter-editor-body{font-size:18px!important;min-height:55vh!important}}
-\n</style>
+
+</style>
 <link rel="stylesheet" href="theme-gold.css">
 </head>
 <body>
@@ -1457,7 +1458,8 @@ async function openChapterEditor(chapter = null) {
     ? "Numéro actuel : chapitre " + chapter.chapter_number + ". Le numéro reste inchangé lors de la modification."
     : "Le nouveau chapitre sera enregistré sous le numéro " + nextNumber + ".";
   setBusy(saveChapterButton, false, "Enregistrement…", chapter ? "Enregistrer les modifications" : "Enregistrer le chapitre");
-  chapterForm.classList.remove("hidden");\n  document.body.classList.add("chapter-editor-mode");
+  chapterForm.classList.remove("hidden");
+  document.body.classList.add("chapter-editor-mode");
   setChapterAutosaveStatus("Recherche d’un brouillon…");
   await restoreChapterDraft(chapter);
   await loadChapterPoll(chapter?.id);
@@ -1500,7 +1502,8 @@ $("chapterQuickPublish").addEventListener("click",()=>{
 $("chapterEditorBack").addEventListener("click",async()=>{
  await flushChapterDraftBeforeContextChange();toggleFocusMode(false);$("chapterForm").classList.add("hidden");document.body.classList.remove("chapter-editor-mode");
 });
-\n$("showAddChapter").addEventListener("click", () => openChapterEditor());
+
+$("showAddChapter").addEventListener("click", () => openChapterEditor());
 $("chapterEditTitle").addEventListener("input", queueChapterAutosave);
 $("content").addEventListener("input",()=>renderWritingMetrics($("content"),"createWritingMetrics"));
 $("chapterEditContent").addEventListener("input",()=>renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics"));
