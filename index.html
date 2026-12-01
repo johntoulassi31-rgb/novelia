@@ -137,6 +137,23 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
 }
 @media(min-width:700px){.shelf-card.featured{flex-basis:250px}.shelf-card{flex-basis:170px}.shelf-track{gap:15px}}
 
+/* Accueil éditorial : repères rapides vers les espaces clés de Novelia */
+.home-editorial{display:grid;grid-template-columns:1fr;gap:14px;margin:4px 0 34px;padding:22px;border:1px solid #eadfc6;border-radius:18px;background:linear-gradient(125deg,#f7f0e2,#fbf8f1)}
+.editorial-intro{max-width:620px}
+.editorial-kicker{margin:0 0 8px;color:#8a6918;font-size:10px;font-weight:bold;letter-spacing:1.5px}
+.editorial-intro h2{margin:0 0 8px;font: bold clamp(21px,4vw,28px)/1.2 Georgia,serif;color:#352808}
+.editorial-intro>p:last-child{margin:0;color:#796a44;font-size:13px;line-height:1.6}
+.editorial-links{display:grid;gap:8px}
+.editorial-link{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 13px;border:1px solid #eee4ce;border-radius:12px;background:#fffdf8;color:#49380f;text-decoration:none;transition:border-color .15s,transform .15s}
+.editorial-link:hover{border-color:#c7ad69;transform:translateY(-1px)}
+.editorial-symbol{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:#f2e7ca;color:#8a6918;font-size:19px}
+.editorial-link>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.editorial-link strong{font-size:13px}
+.editorial-link small{color:#796a44;font-size:11px;line-height:1.4}
+.editorial-arrow{margin-left:auto;color:#9a7414;font-size:17px}
+@media(min-width:760px){.home-editorial{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:28px;padding:25px 28px}.editorial-links{grid-template-columns:1fr}.editorial-link{padding:11px 13px}}
+@media(max-width:699px){.home-editorial{margin:0 0 27px;padding:17px;border-radius:15px}.editorial-link{gap:10px}}
+
 /* Accueil : mêmes couvertures en grille que la bibliothèque, sans crochet ni cœur */
 .stories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px}
 .story{background:transparent;border:0;border-radius:0;overflow:visible}
@@ -262,6 +279,30 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
   <div class="hc-dots" id="heroDots"></div>
 </section>
 <main id="histoires">
+  <section class="home-editorial" aria-labelledby="editorialTitle">
+    <div class="editorial-intro">
+      <p class="editorial-kicker">L’UNIVERS NOVELIA</p>
+      <h2 id="editorialTitle">Plus qu’une bibliothèque, une communauté d’histoires.</h2>
+      <p>Lis, découvre de nouvelles plumes, échange avec d’autres passionnés et partage tes propres créations.</p>
+    </div>
+    <div class="editorial-links">
+      <a class="editorial-link" href="contests.html">
+        <span class="editorial-symbol" aria-hidden="true">✦</span>
+        <span><strong>Les concours</strong><small>Relève un nouveau défi d’écriture.</small></span>
+        <span class="editorial-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="editorial-link" href="community.html">
+        <span class="editorial-symbol" aria-hidden="true">✧</span>
+        <span><strong>La communauté</strong><small>Rencontre les lecteurs et les auteurs.</small></span>
+        <span class="editorial-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="editorial-link" href="authors.html">
+        <span class="editorial-symbol" aria-hidden="true">❖</span>
+        <span><strong>Les auteurs</strong><small>Découvre les plumes de Novelia.</small></span>
+        <span class="editorial-arrow" aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </section>
   <section class="shelf" aria-labelledby="recommendTitle">
     <div class="shelf-heading"><h2 id="recommendTitle">Meilleurs choix pour toi</h2><span class="shelf-note" id="recommendNote">Sélection Novelia</span></div>
     <div class="shelf-track" id="recommendedShelf" aria-label="Histoires recommandées"></div>
