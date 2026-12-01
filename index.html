@@ -1417,10 +1417,9 @@ filterStories();
 <script id="novelia-christmas-season">
 (function(){
   const now = new Date();
-  const year = now.getFullYear();
-  const start = new Date(year, 11, 1);
-  const end = new Date(year + 1, 0, 20);
-  const active = now >= start && now < end;
+  const month = now.getMonth();
+  const day = now.getDate();
+  const active = (month === 11 && day >= 1) || (month === 0 && day <= 19);
   if (!active) return;
   document.body.classList.add('christmas-season');
   const ribbon = document.getElementById('christmasRibbon');
