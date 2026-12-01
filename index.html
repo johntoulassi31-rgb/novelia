@@ -137,6 +137,26 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
 }
 @media(min-width:700px){.shelf-card.featured{flex-basis:250px}.shelf-card{flex-basis:170px}.shelf-track{gap:15px}}
 
+/* Découverte éditoriale enrichie */
+.home-discovery{margin:0 0 30px;padding:19px 18px;border:1px solid #eadfc6;border-radius:16px;background:#fffdf8}
+.discovery-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:13px}
+.discovery-heading h2{margin:0;font: bold clamp(20px,3.5vw,25px)/1.2 Georgia,serif}
+.discovery-heading>a{color:#8a6918;font-size:12px;text-decoration:none;white-space:nowrap}
+.genre-chips{display:flex;gap:8px;flex-wrap:wrap}
+.genre-chip{border:1px solid #e5d8b8;border-radius:999px;background:#f8f1e2;color:#60490e;padding:9px 13px;font-size:12px;cursor:pointer}
+.genre-chip:hover,.genre-chip:focus-visible{background:#ead9ad;border-color:#b99a4e}
+.genre-chip:disabled{opacity:.55}
+.home-spotlight{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(115px,.7fr);gap:18px;align-items:center;margin:0 0 30px;padding:20px;border:1px solid #e6d7b4;border-radius:18px;background:linear-gradient(120deg,#f4ead2,#fbf8f1)}
+.home-spotlight[hidden]{display:none}
+.spotlight-copy{min-width:0}
+.spotlight-label{display:inline-block;margin:0 0 8px;padding:5px 9px;border-radius:999px;background:#ead9ad;color:#684e0d;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px}
+.spotlight-copy h2{margin:4px 0 8px;font: bold clamp(21px,4vw,29px)/1.2 Georgia,serif}
+.spotlight-copy>p:not(.editorial-kicker){margin:0 0 9px;color:#6e5b31;font-size:12px;line-height:1.55}
+.spotlight-author{font-weight:bold}
+.spotlight-copy .button{display:inline-block;margin-top:5px;text-decoration:none;font-size:12px}
+.home-spotlight>img{width:100%;max-height:220px;aspect-ratio:2/3;object-fit:cover;border-radius:7px;box-shadow:0 4px 14px #392b0820}
+@media(max-width:480px){.home-discovery{padding:15px}.home-spotlight{gap:12px;padding:15px}.home-spotlight>img{max-height:175px}.spotlight-copy .button{padding:10px 11px}}
+
 /* Accueil éditorial : repères rapides vers les espaces clés de Novelia */
 .home-editorial{display:grid;grid-template-columns:1fr;gap:14px;margin:4px 0 34px;padding:22px;border:1px solid #eadfc6;border-radius:18px;background:linear-gradient(125deg,#f7f0e2,#fbf8f1)}
 .editorial-intro{max-width:620px}
@@ -303,12 +323,20 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
       </a>
     </div>
   </section>
+  <section class="home-discovery" aria-labelledby="genreTitle">
+    <div class="discovery-heading"><div><p class="editorial-kicker">TROUVE TON PROCHAIN COUP DE CŒUR</p><h2 id="genreTitle">Explorer par univers</h2></div><a href="discovery.html">Tout explorer ↗</a></div>
+    <div id="genreChips" class="genre-chips" aria-label="Explorer les genres"></div>
+  </section>
+  <section class="home-spotlight" id="homeSpotlight" aria-live="polite" hidden>
+    <div class="spotlight-copy"><p class="editorial-kicker">LA SÉLECTION NOVELIA</p><span class="spotlight-label">À découvrir</span><h2 id="spotlightTitle"></h2><p id="spotlightDescription"></p><p id="spotlightAuthor" class="spotlight-author"></p><a id="spotlightLink" class="button" href="discovery.html">Découvrir l’histoire</a></div>
+    <img id="spotlightCover" alt="" loading="lazy">
+  </section>
   <section class="shelf" aria-labelledby="recommendTitle">
     <div class="shelf-heading"><h2 id="recommendTitle">Meilleurs choix pour toi</h2><span class="shelf-note" id="recommendNote">Sélection Novelia</span></div>
     <div class="shelf-track" id="recommendedShelf" aria-label="Histoires recommandées"></div>
   </section>
   <section class="shelf" aria-labelledby="followedTitle">
-    <div class="shelf-heading"><h2 id="followedTitle">Histoires d’auteurs que tu aimes</h2><span class="shelf-note">Tes abonnements</span></div>
+    <div class="shelf-heading"><h2 id="followedTitle">Histoires d’auteurs que tu aimes</h2><span class="shelf-note" id="followedNote">Tes abonnements</span></div>
     <div class="shelf-track" id="followedShelf" aria-label="Histoires des auteurs suivis"></div>
   </section>
   <section class="shelf" aria-labelledby="trendingTitle">
@@ -573,6 +601,13 @@ function shelfCard(story, featured = false) {
   title.className = "shelf-title";
   title.textContent = titleText;
   info.appendChild(title);
+  const author = homeAuthorProfiles.get(String(story.author_id));
+  if (author) {
+    const byline = document.createElement("span");
+    byline.className = "shelf-meta";
+    byline.textContent = author.display_name || author.username || "Auteur Novelia";
+    info.appendChild(byline);
+  }
   link.appendChild(info);
   return link;
 }
@@ -601,7 +636,66 @@ function demoShelfStories() {
   });
 }
 
+const homeAuthorProfiles = new Map();
+async function loadHomeAuthorProfiles(stories) {
+  const ids = [...new Set(stories.map(story => story.author_id).filter(Boolean))];
+  if (!ids.length) return;
+  const { data, error } = await supabase.from("profiles")
+    .select("id,username,display_name").in("id", ids);
+  if (error) { console.warn("Profils des auteurs indisponibles :", error.message); return; }
+  (data || []).forEach(profile => homeAuthorProfiles.set(String(profile.id), profile));
+}
+
+function renderGenreChips(stories) {
+  const root = document.getElementById("genreChips");
+  if (!root) return;
+  const counts = new Map();
+  stories.forEach(story => {
+    String(story.genre || "").split(/[,;|]/).map(value => value.trim()).filter(Boolean)
+      .forEach(value => counts.set(value, (counts.get(value) || 0) + 1));
+  });
+  const genres = [...counts.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],"fr")).slice(0,10);
+  root.replaceChildren();
+  if (!genres.length) {
+    const link = document.createElement("a");
+    link.className = "genre-chip"; link.href = "discovery.html"; link.textContent = "Explorer les histoires";
+    root.append(link); return;
+  }
+  genres.forEach(([genre]) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "genre-chip"; button.textContent = genre;
+    button.addEventListener("click", () => {
+      const input = document.getElementById("search");
+      input.value = genre; activeType = "Tous"; filterStories();
+      document.getElementById("allStoriesTitle").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    root.append(button);
+  });
+}
+
+function renderSpotlight(story) {
+  const root = document.getElementById("homeSpotlight");
+  if (!root || !story) { if (root) root.hidden = true; return; }
+  const profile = homeAuthorProfiles.get(String(story.author_id));
+  const title = story.title || "Histoire Novelia";
+  document.getElementById("spotlightTitle").textContent = title;
+  document.getElementById("spotlightDescription").textContent =
+    (story.description || "Une histoire à découvrir sur Novelia.").slice(0,220);
+  document.getElementById("spotlightAuthor").textContent = profile
+    ? "Par " + (profile.display_name || profile.username || "un auteur Novelia")
+    : "Une plume à découvrir sur Novelia";
+  const cover = document.getElementById("spotlightCover");
+  if (story.cover_url) { cover.src = story.cover_url; cover.hidden = false; }
+  else { cover.removeAttribute("src"); cover.hidden = true; }
+  cover.alt = "Couverture de " + title;
+  document.getElementById("spotlightLink").href =
+    "reader.html?db_story=" + encodeURIComponent(story.id) + "&open=1";
+  root.hidden = false;
+}
+
 async function loadHomeShelves(dbStories) {
+  await loadHomeAuthorProfiles(dbStories);
+  renderGenreChips(dbStories);
   const demos = demoShelfStories();
   const stories = dbStories.length ? dbStories.map(row => ({...row, isDemo:false})) : demos;
   if (!stories.length) {
@@ -623,7 +717,11 @@ async function loadHomeShelves(dbStories) {
     if (!error) followedIds = new Set((data || []).map(row => String(row.followed_id)));
   }
   const followed = stories.filter(story => !story.isDemo && followedIds.has(String(story.author_id)));
-  const followedShelfRows = followed.length ? followed : stories.filter(story => !story.isDemo).slice(0, 8);
+  const followedShelfRows = followed;
+  const followedNote = document.getElementById("followedNote");
+  if (followedNote) followedNote.textContent = followed.length ? "Tes abonnements" : (currentUser ? "Suis des auteurs" : "Pour toi après connexion");
+  const followedTitle = document.getElementById("followedTitle");
+  if (followedTitle && !followed.length) followedTitle.textContent = "Découvre les auteurs à suivre";
 
   let preferredGenres = new Map();
   if (currentUser) {
@@ -642,7 +740,9 @@ async function loadHomeShelves(dbStories) {
   }).sort((a,b) => b._score-a._score);
 
   const source = stories;
-  renderShelf("recommendedShelf", recommended.length ? recommended : source.slice().sort((a,b) => recentScore(b)-recentScore(a)));
+  const rankedRecommended = recommended.length ? recommended : source.slice().sort((a,b) => recentScore(b)-recentScore(a));
+  renderShelf("recommendedShelf", rankedRecommended);
+  renderSpotlight(rankedRecommended[0] || null);
   renderShelf("followedShelf", followedShelfRows);
   renderShelf("trendingShelf", source.slice().sort((a,b) => likeCount(b)-likeCount(a) || recentScore(b)-recentScore(a)));
   renderShelf("latestShelf", source.slice().sort((a,b) => (Date.parse(b.created_at||"")||0)-(Date.parse(a.created_at||"")||0)));
@@ -658,7 +758,7 @@ async function loadHomeShelves(dbStories) {
 async function loadPublishedStories() {
   const { data, error } = await supabase
     .from("stories")
-    .select("id,title,description,cover_url,story_type,genre,status,created_at,moderation_hidden")
+    .select("id,title,description,cover_url,story_type,genre,status,author_id,created_at,moderation_hidden")
     .eq("status", "published")
     .eq("moderation_hidden", false)
     .order("created_at", { ascending: false });
