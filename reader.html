@@ -897,11 +897,19 @@ function openReportModal(target) {
   $("submitReport").disabled = !currentUser;
   $("cancelReport").disabled = false;
   $("reportOverlay").hidden = false;
+  if (!reportHistoryActive) {
+    history.pushState({noveliaReport:true}, "", location.href);
+    reportHistoryActive = true;
+  }
   $("reportReason").focus();
 }
 
 function closeReportModal() {
   if (reportSubmitting) return;
+  if (reportHistoryActive) {
+    history.back();
+    return;
+  }
   $("reportOverlay").hidden = true;
   reportTarget = null;
 }
@@ -1410,8 +1418,39 @@ function renderChapter() {
 }
 
 async function recordStoryViewOnce(){if(viewRecordedForStory||!isDatabaseStory||!dbStoryId||!currentUser||isOfflineMode||!story?.id||story.author_id===currentUser.id||story.status!=="published")return;viewRecordedForStory=true;const {error}=await supabase.from("novelia_story_views").insert({story_id:story.id,user_id:currentUser.id});if(error&&error.code!=="23505")console.warn("Enregistrement de lecture impossible :",error.message||error);}
+function leaveReaderView() {
+  if ($("reader").hidden) return false;
+  persistCurrentReadingPosition({syncCloud:false});
+  $("reader").hidden = true;
+  $("readerBottomBar").hidden = true;
+  $("bookCard").hidden = false;
+  $("reviewsPanel").hidden = false;
+  document.body.classList.remove("webtoon-reading");
+  window.scrollTo({top:0,behavior:"smooth"});
+  return true;
+}
+
+let readerHistoryActive = false;
+let reportHistoryActive = false;
+window.addEventListener("popstate", function(event) {
+  if (!$("reportOverlay").hidden) {
+    $("reportOverlay").hidden = true;
+    reportTarget = null;
+    reportHistoryActive = false;
+    return;
+  }
+  if (!$("reader").hidden) {
+    readerHistoryActive = false;
+    leaveReaderView();
+  }
+});
+
 function openReader(index, restorePosition = true) {
   if (!chapters.length) return;
+  if ($("reader").hidden && !readerHistoryActive) {
+    history.pushState({noveliaReader:true}, "", location.href);
+    readerHistoryActive = true;
+  }
   currentChapter = Math.max(0, Math.min(index, chapters.length - 1));
   if (!restorePosition) {
     const progress = getProgress();
@@ -1605,7 +1644,7 @@ function showStory() {
 $("libraryButton").addEventListener("click",toggleLibrary);
 document.querySelectorAll("[data-story-section]").forEach(button=>button.addEventListener("click",()=>{const key=button.dataset.storySection;document.querySelectorAll("[data-story-section]").forEach(x=>x.setAttribute("aria-selected",String(x===button)));$("storyAboutPanel").hidden=key!=="about";$("storyCharactersPanel").hidden=key!=="characters";$("storyPlaylistPanel").hidden=key!=="playlist";$("storyRewritePanel").hidden=key!=="rewrite";}));
 $("readerToolsShortcut").addEventListener("click",()=>{$("readerTools").open=true;$("readerTools").scrollIntoView({behavior:"smooth",block:"center"});});
-$("readerBackButton").addEventListener("click",()=>{if(history.length>1){history.back();}else{location.href="index.html#histoires";}});
+$("readerBackButton").addEventListener("click",()=>{if(!$("reader").hidden){if(readerHistoryActive){history.back();}else{leaveReaderView();}}else if(history.length>1){history.back();}else{location.href="index.html#histoires";}});
 $("readerPrevFixed").addEventListener("click",()=>changeReaderChapter(currentChapter-1));
 $("readerNextFixed").addEventListener("click",()=>changeReaderChapter(currentChapter+1));
 $("readerCommentsFixed").addEventListener("click",()=>$("commentsPanel").scrollIntoView({behavior:"smooth",block:"start"}));
