@@ -1164,6 +1164,10 @@ function openReportModal(target) {
 
 function closeReportModal() {
   if (reportSubmitting) return;
+  if (indexOverlayHistoryActive && !document.getElementById("reportOverlay").hidden) {
+    history.back();
+    return;
+  }
   document.getElementById("reportOverlay").hidden = true;
   reportTarget = null;
 }
@@ -1214,9 +1218,8 @@ document.getElementById("reportForm").addEventListener("submit", async event => 
     status.textContent = "Signalement envoyé. Merci de contribuer à la sécurité de Novelia.";
     message.textContent = "Ton signalement a été envoyé à l’équipe de modération.";
     window.setTimeout(() => {
-      document.getElementById("reportOverlay").hidden = true;
-      reportTarget = null;
       reportSubmitting = false;
+      closeReportModal();
       submit.disabled = false;
       cancel.disabled = false;
     }, 1200);
