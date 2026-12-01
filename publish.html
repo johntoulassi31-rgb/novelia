@@ -41,7 +41,30 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .focus-mode #chapterEditContent{min-height:55vh}
 .version-list{display:grid;gap:8px;margin-top:10px}.version-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbf7ed}
 @media(max-width:540px){.version-item{align-items:flex-start;flex-direction:column}}
-</style>
+
+/* Éditeur de chapitre inspiré de la rédaction mobile */
+.chapter-editor-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:20;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.chapter-editor-topbar .editor-back{background:transparent;color:var(--text);padding:9px 4px}
+.chapter-editor-topbar h3{margin:0;font-size:17px;flex:1;text-align:center}
+.chapter-editor-topbar .editor-publish{min-width:92px}
+.chapter-media-trigger{width:100%;min-height:150px;margin:14px 0 18px;border:2px dashed #d8cba9;border-radius:4px;background:transparent;color:var(--muted);display:flex;flex-direction:column;gap:8px;font-weight:normal}
+.chapter-media-trigger .media-symbol{font-size:32px;color:#b49a5d}
+.chapter-media-preview{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.chapter-media-preview img,.chapter-media-preview video{max-width:100%;max-height:180px;border-radius:8px}
+.chapter-editor-title{font-family:Georgia,serif!important;font-size:27px!important;border:0!important;border-bottom:2px solid var(--text)!important;border-radius:0!important;background:transparent!important;padding:12px 2px!important;margin:0 0 20px!important}
+.chapter-editor-body{font-family:Georgia,serif!important;font-size:19px!important;line-height:1.8!important;min-height:48vh!important;border:0!important;border-radius:0!important;background:transparent!important;padding:8px 2px!important;resize:vertical}
+.chapter-poll-trigger{border:1px solid #d8cba9;border-radius:40px;background:transparent;color:var(--muted);margin:12px 0;padding:13px 20px}
+.chapter-poll-box{border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0 18px;background:var(--panel)}
+.chapter-poll-box input{margin:6px 0}
+.chapter-editor-mode #chapterForm{padding:0 8px 90px;border:0;background:var(--bg);border-radius:0;box-shadow:none}
+.chapter-editor-mode #chapterFormTitle,.chapter-editor-mode #chapterNumberHint,.chapter-editor-mode #chapterWritingMetrics,.chapter-editor-mode .writing-tools,.chapter-editor-mode #focusModeButton,.chapter-editor-mode #refreshVersionsButton,.chapter-editor-mode #versionHistory,.chapter-editor-mode #chapterAutosaveStatus,.chapter-editor-mode .premium-chapter-settings,.chapter-editor-mode #chapterAudioComposer,.chapter-editor-mode #webtoonComposer{display:none!important}
+.chapter-editor-mode #chapterForm>label[for="chapterEditTitle"],.chapter-editor-mode #chapterContentLabel{display:none!important}
+.chapter-editor-mode #chapterForm>.form-actions:last-child{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:10}
+.chapter-editor-mode #chapterForm>.form-actions:last-child #saveChapterButton{display:none}
+.chapter-editor-mode #chapterForm>.form-actions:last-child #cancelChapter{width:100%}
+.chapter-editor-mode #chapterPublish{width:auto}
+@media(max-width:600px){.chapter-editor-mode{padding:0}.chapter-editor-mode main{max-width:none}.chapter-editor-mode #workspace>.tabs,.chapter-editor-mode main>header,.chapter-editor-mode #managePanel>.panel{display:none!important}.chapter-editor-mode #managePanel{display:block!important}.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:8px;border:0}.chapter-editor-mode #editStoryForm,.chapter-editor-mode #chapterList,.chapter-editor-mode #editStoryPanel>hr,.chapter-editor-mode #editStoryPanel>.section-heading{display:none!important}.chapter-editor-mode #chapterForm{margin:0!important}.chapter-editor-mode .chapter-editor-topbar{margin:0 -8px;padding:10px 12px}.chapter-editor-mode .chapter-media-trigger{min-height:145px}.chapter-editor-mode .chapter-editor-title{font-size:25px!important}.chapter-editor-mode .chapter-editor-body{font-size:18px!important;min-height:55vh!important}}
+\n</style>
 <link rel="stylesheet" href="theme-gold.css">
 </head>
 <body>
@@ -147,9 +170,27 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
       <form id="chapterForm" class="hidden">
         <hr>
         <h3 id="chapterFormTitle">Ajouter un chapitre</h3>
+        <div class="chapter-editor-topbar">
+          <button type="button" class="editor-back" id="chapterEditorBack" aria-label="Retour">←</button>
+          <h3>Écriture</h3>
+          <button type="button" class="editor-publish" id="chapterQuickPublish">Publier</button>
+        </div>
+        <button type="button" class="chapter-media-trigger" id="chapterMediaTrigger">
+          <span class="media-symbol">▧</span><span>Appuie pour ajouter un média</span>
+        </button>
+        <input id="chapterMediaInput" type="file" accept="image/*,video/*" hidden>
+        <div id="chapterMediaPreview" class="chapter-media-preview" aria-live="polite"></div>
         <input id="chapterId" type="hidden">
-        <label for="chapterEditTitle">Titre du chapitre *</label><input id="chapterEditTitle" maxlength="200" required placeholder="Ex. : Chapitre 2 — Le secret">
-        <label id="chapterContentLabel" for="chapterEditContent">Contenu *</label><textarea id="chapterEditContent" required placeholder="Écris le contenu du chapitre…"></textarea>
+        <label for="chapterEditTitle">Titre du chapitre *</label><input class="chapter-editor-title" id="chapterEditTitle" maxlength="200" required placeholder="Titre de votre chapitre">
+        <label id="chapterContentLabel" for="chapterEditContent">Contenu *</label><textarea class="chapter-editor-body" id="chapterEditContent" required placeholder="Appuie ici pour commencer à écrire"></textarea>
+        <button type="button" class="chapter-poll-trigger" id="chapterPollTrigger">☷ ＋ Ajouter un sondage</button>
+        <div id="chapterPollBox" class="chapter-poll-box hidden">
+          <label for="chapterPollQuestion">Question du sondage</label><input id="chapterPollQuestion" maxlength="180" placeholder="Pose ta question…">
+          <label for="chapterPollOption1">Réponse 1</label><input id="chapterPollOption1" maxlength="100" placeholder="Première réponse">
+          <label for="chapterPollOption2">Réponse 2</label><input id="chapterPollOption2" maxlength="100" placeholder="Deuxième réponse">
+          <button type="button" id="chapterPollInsert" class="small">Insérer dans le texte</button>
+          <p class="note">Le sondage est ajouté comme bloc de texte dans le chapitre. Le vote interactif sera une évolution distincte.</p>
+        </div>
         <label class="premium-toggle" for="chapterPublish"><input id="chapterPublish" type="checkbox"> Publier ce chapitre maintenant</label><p class="note">Si cette case n’est pas cochée, le chapitre reste privé, même si l’œuvre possède déjà des chapitres publiés.</p>
         <section class="premium-chapter-settings">
           <h3>Monétisation du chapitre</h3>
@@ -1346,7 +1387,7 @@ async function openChapterEditor(chapter = null) {
     ? "Numéro actuel : chapitre " + chapter.chapter_number + ". Le numéro reste inchangé lors de la modification."
     : "Le nouveau chapitre sera enregistré sous le numéro " + nextNumber + ".";
   setBusy(saveChapterButton, false, "Enregistrement…", chapter ? "Enregistrer les modifications" : "Enregistrer le chapitre");
-  chapterForm.classList.remove("hidden");
+  chapterForm.classList.remove("hidden");\n  document.body.classList.add("chapter-editor-mode");
   setChapterAutosaveStatus("Recherche d’un brouillon…");
   await restoreChapterDraft(chapter);
   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
@@ -1363,7 +1404,36 @@ $("chapterPremium").addEventListener("change",()=>{
   $("chapterPrice").disabled=!monetizationConfig.enabled||!$("chapterPremium").checked;
   if(!$("chapterPremium").checked)$("chapterPrice").value="";
 });
-$("showAddChapter").addEventListener("click", () => openChapterEditor());
+
+$("chapterMediaTrigger").addEventListener("click", () => $("chapterMediaInput").click());
+$("chapterMediaInput").addEventListener("change", () => {
+  const file=$("chapterMediaInput").files?.[0], preview=$("chapterMediaPreview");
+  preview.replaceChildren();
+  if(!file)return;
+  if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){setChapterAutosaveStatus("Choisis une image ou une vidéo.");return;}
+  const url=URL.createObjectURL(file),node=document.createElement(file.type.startsWith("video/")?"video":"img");
+  node.src=url;if(node.tagName==="VIDEO"){node.controls=true;node.playsInline=true;}node.alt="Aperçu du média sélectionné";
+  preview.appendChild(node);
+  setChapterAutosaveStatus("Aperçu local uniquement : le média n’est pas encore envoyé avec le chapitre.");
+});
+$("chapterPollTrigger").addEventListener("click",()=> $("chapterPollBox").classList.toggle("hidden"));
+$("chapterPollInsert").addEventListener("click",()=>{
+ const q=$("chapterPollQuestion").value.trim(),a=$("chapterPollOption1").value.trim(),b=$("chapterPollOption2").value.trim();
+ if(!q||!a||!b){$("chapterPollQuestion").focus();return;}
+ const block="\\n\\n[Sondage] "+q+"\\n- "+a+"\\n- "+b+"\\n";
+ const field=$("chapterEditContent"),start=field.selectionStart,end=field.selectionEnd;
+ field.value=field.value.slice(0,start)+block+field.value.slice(end);
+ field.focus();field.selectionStart=field.selectionEnd=start+block.length;
+ field.dispatchEvent(new Event("input",{bubbles:true}));$("chapterPollBox").classList.add("hidden");
+});
+$("chapterQuickPublish").addEventListener("click",()=>{
+ $("chapterPublish").checked=true;
+ $("chapterForm").requestSubmit();
+});
+$("chapterEditorBack").addEventListener("click",async()=>{
+ await flushChapterDraftBeforeContextChange();toggleFocusMode(false);$("chapterForm").classList.add("hidden");
+});
+\n$("showAddChapter").addEventListener("click", () => openChapterEditor());
 $("chapterEditTitle").addEventListener("input", queueChapterAutosave);
 $("content").addEventListener("input",()=>renderWritingMetrics($("content"),"createWritingMetrics"));
 $("chapterEditContent").addEventListener("input",()=>renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics"));
