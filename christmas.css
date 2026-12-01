@@ -19,3 +19,18 @@ header .logo{position:relative}header .logo::after{content:"  ✦";color:var(--n
 .nb{border-top:3px solid transparent!important;border-image:linear-gradient(90deg,var(--noel-green),var(--noel-gold),var(--noel-red),var(--noel-gold),var(--noel-green)) 1!important}.nb a[aria-current=page]{color:var(--noel-red)!important}
 @media(max-width:699px){.hero-carousel::before{font-size:9px;margin-bottom:8px;padding:6px 10px}.hc-slide{box-shadow:inset 0 6px 0 var(--noel-green),0 8px 20px rgba(91,67,24,.08)}.hc-slide::after{right:11px;bottom:8px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){.hc-slide::after{animation:none}}
+
+/* Décor de saison sur les pages internes */
+.christmas-greeting{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px auto 14px;padding:10px 14px;width:min(920px,calc(100% - 26px));border:1px solid #dfcfaa;border-radius:13px;background:linear-gradient(105deg,#f7eedb,#fffaf0);color:#665532;text-align:center;box-shadow:0 4px 14px rgba(80,55,15,.06)}
+.christmas-greeting strong{color:var(--noel-red);font:bold 16px Georgia,serif}
+.christmas-greeting span{font-size:12px}
+.christmas-greeting span:first-child,.christmas-greeting span:last-child{color:var(--noel-gold);font-size:17px}
+.christmas-lights{position:fixed;top:0;left:0;right:0;height:3px;z-index:120;pointer-events:none;background:linear-gradient(90deg,var(--noel-green),var(--noel-gold),var(--noel-red),var(--noel-gold),var(--noel-green));opacity:.9}
+.christmas-snow{position:fixed;inset:0;z-index:110;pointer-events:none;overflow:hidden}
+.christmas-snow i{position:absolute;top:-15px;left:var(--x);color:#fff;font-style:normal;font-size:var(--size);opacity:.7;text-shadow:0 1px 3px #8b806d66;animation:noveliaSnow 17s linear var(--delay) infinite}
+@keyframes noveliaSnow{to{transform:translate3d(var(--drift),105vh,0) rotate(260deg)}}
+body.novelia-noel header{border-top:5px solid transparent;border-image:linear-gradient(90deg,var(--noel-green) 0 20%,var(--noel-gold) 20% 40%,var(--noel-red) 40% 60%,var(--noel-gold) 60% 80%,var(--noel-green) 80%) 1}
+body.novelia-noel header a:hover{color:var(--noel-red)}
+body.novelia-noel .panel,body.novelia-noel .card,body.novelia-noel .activity,body.novelia-noel .book-card,body.novelia-noel .comments-panel{border-color:#e5d6b8}
+@media(max-width:520px){.christmas-greeting{gap:6px;padding:9px 10px}.christmas-greeting strong{font-size:14px}.christmas-greeting span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.christmas-snow{display:none!important}}
