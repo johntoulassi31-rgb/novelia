@@ -119,7 +119,8 @@ body.webtoon-reading .reader-bottom-bar{background:#111;border-color:#333;box-sh
 body.webtoon-reading .reader-bottom-bar .button{background:#292929;color:#fff;border-color:#444}
 body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#211805;border-color:#c8981d}
 
-\n.chapter-inline-media{margin:0 0 22px;text-align:center}.chapter-inline-media img,.chapter-inline-media video{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;border-radius:10px}\n</style>
+
+.chapter-inline-media{margin:0 0 22px;text-align:center}.chapter-inline-media img,.chapter-inline-media video{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;border-radius:10px}\n</style>
 <link rel="stylesheet" href="theme-gold.css">
 </head>
 <body>
@@ -1482,7 +1483,8 @@ async function loadDatabaseStory() {
       const unlocked=contentById.get(meta.id);
       return {id:meta.id,title:meta.title,content:unlocked?.content||"",chapter_number:meta.chapter_number,
         audio_url:unlocked?.audio_url||null,audio_title:unlocked?.audio_title||null,
-        audio_duration_seconds:unlocked?.audio_duration_seconds||null,\n        media_url:unlocked?.media_url||null,media_type:unlocked?.media_type||null,
+        audio_duration_seconds:unlocked?.audio_duration_seconds||null,
+        media_url:unlocked?.media_url||null,media_type:unlocked?.media_type||null,
         is_premium:Boolean(meta.is_premium),price_xof:meta.price_xof||null,is_locked:Boolean(meta.is_premium&&!unlocked)};
     });
     if(!nextChapters.length)throw new Error("Cette histoire ne possède pas encore de chapitre.");
