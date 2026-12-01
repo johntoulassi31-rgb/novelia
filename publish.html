@@ -455,7 +455,7 @@ function updateStoryPreview(){
   if(url){const img=document.createElement("img");img.alt="Aperçu de la couverture";img.src=url;img.onerror=()=>{cover.textContent="NOVELIA";};cover.append(img);}
   else cover.textContent="NOVELIA";
 }
-["title","description","type","genre","cover"].forEach(id=>$(id).addEventListener("input",updateStoryPreview));
+["title","description","type","genre","cover"].forEach(id=>{ $(id).addEventListener("input",updateStoryPreview); $(id).addEventListener("change",updateStoryPreview); });
 $("coverFile").addEventListener("change",updateStoryPreview);
 updateStoryPreview();
 $("editCoverFile").addEventListener("change", () => {
@@ -508,6 +508,7 @@ function restoreCreateDraft(snapshot) {
   $("chapterTitle").value = snapshot.chapterTitle || "";
   $("content").value = snapshot.content || "";
   $("status").value = snapshot.status || "draft";
+  if(typeof updateStoryPreview==="function") updateStoryPreview();
 }
 function queueAutosave() {
   const snapshot = getCreateDraftSnapshot();
