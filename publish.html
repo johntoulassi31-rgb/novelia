@@ -1431,7 +1431,7 @@ $("chapterQuickPublish").addEventListener("click",()=>{
  $("chapterForm").requestSubmit();
 });
 $("chapterEditorBack").addEventListener("click",async()=>{
- await flushChapterDraftBeforeContextChange();toggleFocusMode(false);$("chapterForm").classList.add("hidden");
+ await flushChapterDraftBeforeContextChange();toggleFocusMode(false);$("chapterForm").classList.add("hidden");document.body.classList.remove("chapter-editor-mode");
 });
 \n$("showAddChapter").addEventListener("click", () => openChapterEditor());
 $("chapterEditTitle").addEventListener("input", queueChapterAutosave);
