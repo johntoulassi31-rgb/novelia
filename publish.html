@@ -1418,13 +1418,13 @@ function renderChapters() {
    copy.append(make("div","webtoon-episode-meta",urls.length+" planche(s) · "+(chapter.is_premium?"Premium":"Gratuit")+(chapter.scheduled_at?" · "+new Date(chapter.scheduled_at).toLocaleString("fr-FR"):"")));
    details.append(copy);item.append(thumb,details);
    const actions=make("div","webtoon-episode-actions");
-   const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter));
+   const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    actions.append(edit);item.append(actions);
   }else{
    details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
    const preview=(chapter.content||"").replace(/\s+/g," ").trim();
    details.appendChild(make("span","story-meta",(chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
-   const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter));
+   const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    item.append(details,edit);
   }
   chapterList.appendChild(item);
@@ -1726,8 +1726,14 @@ $("removeChapterAudio").addEventListener("click", async () => {
 
 async function openChapterEditor(chapter = null) {
   if (!selectedStory) { showMessage("Sélectionne d’abord une histoire.", "error"); return; }
+  let draftFlushWarning = "";
   try { await flushChapterDraftBeforeContextChange(); }
-  catch(error) { console.warn("Brouillon précédent non synchronisé :",error); showMessage("Le brouillon précédent n’a pas pu être synchronisé. Vérifie ta connexion avant de continuer.","error"); return; }
+  catch(error) {
+    // Une panne du service de brouillons ne doit jamais empêcher
+    // l’ouverture d’un chapitre déjà enregistré.
+    draftFlushWarning = "Le brouillon précédent n’a pas pu être synchronisé. Le chapitre s’ouvre quand même ; vérifie ta connexion avant de quitter.";
+    console.warn("Brouillon précédent non synchronisé :",error);
+  }
 
   chapterMode=chapter?"edit":"add";
   chapterRemoteDraftId=null;
@@ -1765,7 +1771,7 @@ async function openChapterEditor(chapter = null) {
   chapterForm.classList.remove("hidden");
   document.body.classList.remove("story-editor-mode","focus-mode");
   document.body.classList.add("chapter-editor-mode");
-  setChapterAutosaveStatus("Éditeur prêt. Vérification des brouillons…");
+  setChapterAutosaveStatus(draftFlushWarning || "Éditeur prêt. Vérification des brouillons…", draftFlushWarning ? "error" : "");
   chapterForm.scrollIntoView({behavior:"smooth",block:"start"});
   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
 
