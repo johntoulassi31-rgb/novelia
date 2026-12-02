@@ -94,6 +94,18 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .chapter-editor-mode #chapterPublish{width:auto}
 @media(max-width:600px){.chapter-editor-mode{padding:0}.chapter-editor-mode main{max-width:none}.chapter-editor-mode #workspace>.tabs,.chapter-editor-mode main>header,.chapter-editor-mode #managePanel>.panel{display:none!important}.chapter-editor-mode #managePanel{display:block!important}.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:8px;border:0}.chapter-editor-mode #editStoryForm,.chapter-editor-mode #chapterList,.chapter-editor-mode #editStoryPanel>hr,.chapter-editor-mode #editStoryPanel>.section-heading{display:none!important}.chapter-editor-mode #chapterForm{margin:0!important}.chapter-editor-mode .chapter-editor-topbar{margin:0 -8px;padding:10px 12px}.chapter-editor-mode .chapter-media-trigger{min-height:145px}.chapter-editor-mode .chapter-editor-title{font-size:25px!important}.chapter-editor-mode .chapter-editor-body{font-size:18px!important;min-height:55vh!important}}
 
+.webtoon-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.webtoon-stat{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+.webtoon-stat strong{display:block;font-size:22px;line-height:1.2}
+.webtoon-stat span{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.webtoon-episode-card{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.webtoon-episode-thumb{width:74px;height:104px;object-fit:cover;border-radius:7px;background:var(--bg)}
+.webtoon-episode-copy{min-width:0}
+.webtoon-episode-copy strong{display:block;overflow-wrap:anywhere}
+.webtoon-episode-meta{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+.webtoon-episode-actions{display:flex;flex-direction:column;gap:7px}
+.webtoon-episode-state{display:inline-block;font-size:11px;border-radius:20px;padding:3px 8px;margin-top:6px;background:var(--bg)}
+@media(max-width:600px){.webtoon-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.webtoon-stat{padding:10px}.webtoon-stat strong{font-size:19px}.webtoon-episode-card{grid-template-columns:58px minmax(0,1fr);gap:9px;padding:9px}.webtoon-episode-thumb{width:58px;height:82px}.webtoon-episode-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.webtoon-episode-actions button{flex:1}}
 .webtoon-only{display:block}
 .webtoon-only.field-row{display:flex;gap:14px;align-items:flex-start}
 .webtoon-only.hidden{display:none!important}
@@ -213,6 +225,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 
       <hr>
       <div class="section-heading"><h2>Chapitres</h2><button type="button" id="showAddChapter" class="small">＋ Ajouter un chapitre</button></div>
+      <div id="webtoonEpisodeStats" class="webtoon-stats hidden" aria-live="polite"></div>
       <div id="chapterList"><p class="muted">Sélectionne une histoire pour charger ses chapitres.</p></div>
 
       <form id="chapterForm" class="hidden">
@@ -1245,26 +1258,71 @@ async function loadChapters(storyId) {
   const allCached = readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch => ch.story_id !== storyId);
   writeOfflineCache(OFFLINE_CHAPTERS_KEY, [...allCached, ...chaptersForSelectedStory]);
   renderChapters();
+  if(isWebtoonEditor())loadWebtoonRemoteStats(storyId,chaptersForSelectedStory.map(ch=>ch.id)).catch(error=>console.warn("Statistiques Webtoon indisponibles :",error));
 }
 
+function getWebtoonPanelUrls(chapter){
+ return String(chapter?.content||"").split(/\r?\n/).map(value=>value.trim()).filter(value=>/^https?:\/\//i.test(value)&&/\.(?:png|jpe?g|webp|gif)(?:\?[^\s]*)?$/i.test(value));
+}
+function renderWebtoonStats(remote={}){
+ const box=$("webtoonEpisodeStats");if(!box)return;
+ const webtoon=isWebtoonEditor();box.classList.toggle("hidden",!webtoon);if(!webtoon)return;
+ const published=chaptersForSelectedStory.filter(ch=>ch.is_published).length;
+ const drafts=chaptersForSelectedStory.length-published;
+ const panels=chaptersForSelectedStory.reduce((sum,ch)=>sum+getWebtoonPanelUrls(ch).length,0);
+ const stats=[
+  ["Épisodes",chaptersForSelectedStory.length],
+  ["Publiés",published],
+  ["Brouillons",drafts],
+  ["Planches",panels],
+  ["Vues",remote.views??"—"],
+  ["J’aime",remote.likes??"—"],
+  ["Commentaires",remote.comments??"—"]
+ ];
+ box.replaceChildren();
+ stats.forEach(([label,value])=>{const card=make("div","webtoon-stat");card.append(make("strong","",Number.isFinite(value)?Number(value).toLocaleString("fr-FR"):String(value)),make("span","",label));box.append(card);});
+}
+async function loadWebtoonRemoteStats(storyId,chapterIds){
+ if(!navigator.onLine||!storyId){renderWebtoonStats();return;}
+ const requests=[
+  supabase.from("stories").select("view_count").eq("id",storyId).maybeSingle(),
+  supabase.from("story_likes").select("story_id",{count:"exact",head:true}).eq("story_id",storyId),
+  chapterIds.length?supabase.from("comments").select("id",{count:"exact",head:true}).in("chapter_id",chapterIds):Promise.resolve({count:0,error:null})
+ ];
+ const [views,likes,comments]=await Promise.all(requests);
+ renderWebtoonStats({views:views.error?null:views.data?.view_count??0,likes:likes.error?null:likes.count??0,comments:comments.error?null:comments.count??0});
+}
 function renderChapters() {
-  chapterList.replaceChildren();
-  if (!chaptersForSelectedStory.length) {
-    chapterList.appendChild(make("p", "empty", "Aucun chapitre enregistré. Utilise « Ajouter un chapitre » pour commencer."));
-    return;
+ chapterList.replaceChildren();
+ if(!chaptersForSelectedStory.length){
+  chapterList.appendChild(make("p","empty",isWebtoonEditor()?"Aucun épisode pour le moment. Appuie sur « Ajouter un épisode » pour importer tes premières planches.":"Aucun chapitre enregistré. Utilise « Ajouter un chapitre » pour commencer."));
+  renderWebtoonStats();return;
+ }
+ chaptersForSelectedStory.forEach(chapter=>{
+  const webtoon=isWebtoonEditor(),item=make("article",webtoon?"webtoon-episode-card":"chapter-item");
+  const details=make("div",webtoon?"webtoon-episode-copy":"chapter-name");
+  if(webtoon){
+   const urls=getWebtoonPanelUrls(chapter),thumb=make("img","webtoon-episode-thumb");
+   if(urls[0]){thumb.src=urls[0];thumb.alt="Aperçu de la première planche";thumb.loading="lazy";thumb.onerror=()=>thumb.remove();}
+   else{thumb.alt="Aucune planche";thumb.src="";thumb.style.visibility="hidden";}
+   const copy=make("div","");
+   copy.append(make("strong","","Épisode "+chapter.chapter_number+" — "+chapter.title));
+   copy.append(make("span","webtoon-episode-state",chapter.is_published?"Publié":"Brouillon"));
+   copy.append(make("div","webtoon-episode-meta",urls.length+" planche(s) · "+(chapter.is_premium?"Premium":"Gratuit")));
+   details.append(copy);item.append(thumb,details);
+   const actions=make("div","webtoon-episode-actions");
+   const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter));
+   actions.append(edit);item.append(actions);
+  }else{
+   details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
+   const preview=(chapter.content||"").replace(/\s+/g," ").trim();
+   details.appendChild(make("span","story-meta",(chapter.is_published?"Publié · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
+   const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter));
+   item.append(details,edit);
   }
-  chaptersForSelectedStory.forEach(chapter => {
-    const item = make("div", "chapter-item");
-    const details = make("div", "chapter-name");
-    details.appendChild(make("strong", "", "Chapitre " + chapter.chapter_number + " — " + chapter.title));
-    const preview = (chapter.content || "").replace(/\s+/g, " ").trim();
-    details.appendChild(make("span", "story-meta", (chapter.is_published ? "Publié · " : "Brouillon privé · ") + (chapter.is_premium ? "Premium · " + Number(chapter.price_xof||0).toLocaleString("fr-FR") + " XOF · " : "Gratuit · ") + (preview.length > 110 ? preview.slice(0, 110) + "…" : preview)));
-    const edit = make("button", "secondary small", "Modifier");
-    edit.type = "button";
-    edit.addEventListener("click", () => openChapterEditor(chapter));
-    item.append(details, edit);
-    chapterList.appendChild(item);
-  });
+  chapterList.appendChild(item);
+ });
+ renderWebtoonStats();
 }
 
 
