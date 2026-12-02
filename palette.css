@@ -1,18 +1,20 @@
-/* Novelia — palette Nuit Royale */
-:root{color-scheme:dark;--nv-bg:#17112B;--nv-bg-soft:#1D1633;--nv-panel:#211A35;--nv-panel-2:#292044;--nv-border:#40365A;--nv-text:#F8F6F1;--nv-muted:#B9B2C9;--nv-gold:#D6AD55;--nv-gold-soft:#F0DCA8;--nv-ink:#211832}
+/* Novelia — palette Crème, Bordeaux & Rose poudré */
+:root{color-scheme:light;--nv-bg:#F7F1E8;--nv-bg-soft:#FFF9F4;--nv-panel:#FFFCF8;--nv-panel-2:#F3E7E5;--nv-border:#E6D4D0;--nv-text:#38282D;--nv-muted:#806D70;--nv-gold:#702D43;--nv-gold-soft:#A65E70;--nv-ink:#FFF9F5;--nv-rose:#D9A6AD}
 html{background:var(--nv-bg)!important}body{background:var(--nv-bg)!important;color:var(--nv-text)!important}
 header,nav,footer,[role=navigation]{background-color:var(--nv-bg-soft)!important;color:var(--nv-text)!important;border-color:var(--nv-border)!important}
 main,.container,.page,.content,.wrapper{color:var(--nv-text)}
 section,article,.panel,.card,.book,.story-item,.stats-panel,.intro,.modal,.dropdown-menu,.menu-card,.quick-create,.discovery-filters,.book-card,.chapter,.comments-panel,.settings-card,.form-card{background-color:var(--nv-panel)!important;color:var(--nv-text)!important;border-color:var(--nv-border)!important}
 input,textarea,select{background:var(--nv-bg-soft)!important;color:var(--nv-text)!important;border-color:var(--nv-border)!important}input::placeholder,textarea::placeholder{color:var(--nv-muted)!important;opacity:1}
-button,.button,.btn,.primary,.read,.button-link,a[role=button]{background:linear-gradient(135deg,var(--nv-gold-soft),var(--nv-gold))!important;color:var(--nv-ink)!important;border-color:var(--nv-gold)!important;box-shadow:0 4px 14px #0003}
-button.secondary,.secondary,.btn.secondary,.favorite-button,.story-like-button{background:var(--nv-panel-2)!important;color:var(--nv-gold-soft)!important;border:1px solid var(--nv-border)!important;box-shadow:none}
-a{color:var(--nv-gold-soft)}h1,h2,h3,h4,strong,.logo,.brand{color:var(--nv-gold-soft)}p,small,label,.muted,.note,.meta,.intro,.summary,.reading-info,footer{color:var(--nv-muted)}
-hr{border-color:var(--nv-border)!important}.tabs,.tab,.pill,.badge,.status,.tag{border-color:var(--nv-border)!important}.tabs button,.tab{color:var(--nv-muted)!important}.tabs button.active,.tab.active,.tab[aria-selected=true]{color:var(--nv-gold-soft)!important;border-color:var(--nv-gold)!important}
-img.cover,.cover,.placeholder,.no-cover{border-color:var(--nv-border)!important}::selection{background:var(--nv-gold);color:var(--nv-ink)}:focus-visible{outline:2px solid var(--nv-gold-soft)!important;outline-offset:2px}
+button,.button,.btn,.primary,.read,.button-link,a[role=button]{background:linear-gradient(135deg,var(--nv-gold-soft),var(--nv-gold))!important;color:var(--nv-ink)!important;border-color:var(--nv-gold)!important;box-shadow:0 4px 14px #38282D18}
+button.secondary,.secondary,.btn.secondary,.favorite-button,.story-like-button{background:var(--nv-panel-2)!important;color:var(--nv-gold)!important;border:1px solid var(--nv-border)!important;box-shadow:none}
+a{color:var(--nv-gold)}
+h1,h2,h3,h4,strong,.logo,.brand{color:var(--nv-gold)!important}
+p,small,label,.muted,.note,.meta,.intro,.summary,.reading-info,footer{color:var(--nv-muted)}
+hr{border-color:var(--nv-border)!important}.tabs,.tab,.pill,.badge,.status,.tag{border-color:var(--nv-border)!important}.tabs button,.tab{color:var(--nv-muted)!important}.tabs button.active,.tab.active,.tab[aria-selected=true]{color:var(--nv-gold)!important;border-color:var(--nv-gold)!important}
+img.cover,.cover,.placeholder,.no-cover{border-color:var(--nv-border)!important}::selection{background:var(--nv-rose);color:var(--nv-text)}:focus-visible{outline:2px solid var(--nv-gold-soft)!important;outline-offset:2px}
 /* Conserver les codes visuels des actions sensibles et des messages */
 button.danger,.danger,.delete-button,[data-action="delete"]{background:#8F3547!important;color:#fff!important;border-color:#B85A6B!important}
-.success{background:#183D32!important;color:#C5F1D8!important;border-color:#39765E!important}
-.error{background:#482331!important;color:#FFD9DF!important;border-color:#8F4558!important}
-.warning{background:#49391D!important;color:#F5D99B!important;border-color:#8A6A32!important}
+.success{background:#E2F1E8!important;color:#285B42!important;border-color:#9AC8AA!important}
+.error{background:#F8E5E8!important;color:#8B2E42!important;border-color:#D99AA6!important}
+.warning{background:#F8EFD9!important;color:#76551B!important;border-color:#D8BD79!important}
 [aria-disabled=true],:disabled{opacity:.62}
