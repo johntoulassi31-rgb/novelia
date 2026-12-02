@@ -166,7 +166,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
         <label for="culturalNotes">Précisions sur les sensibilités culturelles (facultatif)</label><textarea id="culturalNotes" maxlength="1500" placeholder="Précise les éléments importants pour comprendre le contexte de ton œuvre…"></textarea>
       </section>
       <section class="creation-section webtoon-only" id="webtoonAgreementSection"><h3>5. Accord</h3><label class="check-row"><input id="ageAcknowledgement" type="checkbox" required> Je confirme avoir effectué l’auto-évaluation de mon œuvre.</label><label class="check-row"><input id="policyAgreement" type="checkbox" required> Je confirme que mon œuvre respecte les règles de publication et les conditions d’utilisation de Novelia.</label></section>
-      <hr>
+      <section id="firstChapterFields"><hr>
       <h3>Premier chapitre (facultatif)</h3>
       <label for="chapterTitle">Titre du premier chapitre</label>
       <input id="chapterTitle" maxlength="200" placeholder="Ex. : Chapitre 1 — La rencontre">
@@ -176,7 +176,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
       <p id="autosaveStatus" class="note" role="status" aria-live="polite">La sauvegarde automatique démarrera dès que tu écriras.</p>
       <p class="note">Pour un Webtoon, crée d’abord l’épisode avec son titre. Après l’enregistrement, Novelia ouvrira directement son éditeur pour importer tes planches dans l’ordre.</p>
       <label for="status">Visibilité du premier chapitre</label>
-      <select id="status"><option value="published">Publier maintenant</option><option value="draft">Garder en brouillon</option></select>
+      <select id="status"><option value="published">Publier maintenant</option><option value="draft">Garder en brouillon</option></select></section>
       <button id="createButton" type="submit" style="width:100%;margin-top:20px">Créer mon histoire et ouvrir mon espace</button>
     </form>
   </section>
@@ -478,6 +478,8 @@ function refreshCreationMode(){
  $("category").required=webtoon;$("ageRating").required=webtoon;
  $("ageAcknowledgement").required=webtoon;$("policyAgreement").required=webtoon;
  $("squareCoverCard").querySelector("strong").textContent=webtoon?"Miniature carrée *":"Miniature carrée (facultative)";
+ $("firstChapterFields").classList.toggle("hidden",webtoon);
+ $("createPanel").querySelector("h2").textContent=webtoon?"Créer une série Webtoon":"Nouvelle histoire";
  $("createButton").textContent=webtoon?"Créer ma série Webtoon et ouvrir mon espace":"Créer mon histoire et ouvrir mon espace";
 }
 $("type").addEventListener("change",refreshCreationMode);refreshCreationMode();
@@ -1065,6 +1067,7 @@ createForm.addEventListener("submit", async event => {
         : "Brouillon enregistré avec son premier chapitre. Tu peux maintenant poursuivre ton écriture.", "success");
     clearCreateDraft();
     createForm.reset();
+    refreshCreationMode();
     showCoverPreview(null, "");
     showCoverPreview(null,"square");$("coverSquareFile").value="";
     await loadOwnStories();
