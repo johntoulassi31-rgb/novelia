@@ -10,3 +10,9 @@ button.secondary,.secondary,.btn.secondary,.favorite-button,.story-like-button{b
 a{color:var(--nv-gold-soft)}h1,h2,h3,h4,strong,.logo,.brand{color:var(--nv-gold-soft)}p,small,label,.muted,.note,.meta,.intro,.summary,.reading-info,footer{color:var(--nv-muted)}
 hr{border-color:var(--nv-border)!important}.tabs,.tab,.pill,.badge,.status,.tag{border-color:var(--nv-border)!important}.tabs button,.tab{color:var(--nv-muted)!important}.tabs button.active,.tab.active,.tab[aria-selected=true]{color:var(--nv-gold-soft)!important;border-color:var(--nv-gold)!important}
 img.cover,.cover,.placeholder,.no-cover{border-color:var(--nv-border)!important}::selection{background:var(--nv-gold);color:var(--nv-ink)}:focus-visible{outline:2px solid var(--nv-gold-soft)!important;outline-offset:2px}
+/* Conserver les codes visuels des actions sensibles et des messages */
+button.danger,.danger,.delete-button,[data-action="delete"]{background:#8F3547!important;color:#fff!important;border-color:#B85A6B!important}
+.success{background:#183D32!important;color:#C5F1D8!important;border-color:#39765E!important}
+.error{background:#482331!important;color:#FFD9DF!important;border-color:#8F4558!important}
+.warning{background:#49391D!important;color:#F5D99B!important;border-color:#8A6A32!important}
+[aria-disabled=true],:disabled{opacity:.62}
