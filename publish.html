@@ -65,6 +65,9 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
  .story-editor-mode #editStoryPanel>h2{font-size:23px}
 }
 /* Vue autonome de modification d’un chapitre, sur toutes les tailles d’écran */
+.chapter-editor-mode #workspace,.chapter-editor-mode #managePanel,.chapter-editor-mode #editStoryPanel{display:block!important;visibility:visible!important}
+.chapter-editor-mode #workspace.hidden,.chapter-editor-mode #managePanel.hidden,.chapter-editor-mode #editStoryPanel.hidden{display:block!important}
+
 .chapter-editor-mode main>header,
 .chapter-editor-mode #workspace>.tabs,
 .chapter-editor-mode #managePanel>.panel,
@@ -1206,7 +1209,7 @@ async function flushChapterDraftBeforeContextChange(){
 
 let editPanelHistoryActive=false;
 async function closeEditStoryPanel(){await flushChapterDraftBeforeContextChange();$("editStoryPanel").classList.add("hidden");document.body.classList.remove("story-editor-mode");selectedStory=null;chaptersForSelectedStory=[];showMessage("");}
-window.addEventListener("popstate",()=>{if(!$("editStoryPanel").classList.contains("hidden")){editPanelHistoryActive=false;closeEditStoryPanel().catch(error=>console.warn("Fermeture de l’éditeur impossible :",error));}});
+window.addEventListener("popstate",()=>{if(!$("chapterForm").classList.contains("hidden")){toggleFocusMode(false);$("chapterForm").classList.add("hidden");document.body.classList.remove("chapter-editor-mode");return;}if(!$("editStoryPanel").classList.contains("hidden")){editPanelHistoryActive=false;closeEditStoryPanel().catch(error=>console.warn("Fermeture de l’éditeur impossible :",error));}});
 async function openStoryEditor(storyId) {
   await flushChapterDraftBeforeContextChange();
   showMessage("");
@@ -1744,6 +1747,9 @@ async function openChapterEditor(chapter = null) {
     ?"Numéro actuel : chapitre "+chapter.chapter_number+". Le numéro reste inchangé lors de la modification."
     :"Le nouveau chapitre sera enregistré sous le numéro "+nextNumber+".";
   setBusy(saveChapterButton,false,"Enregistrement…",chapter?"Enregistrer les modifications":"Enregistrer le chapitre");
+  $("workspace").classList.remove("hidden");
+  $("managePanel").classList.remove("hidden");
+  $("editStoryPanel").classList.remove("hidden");
   chapterForm.classList.remove("hidden");
   document.body.classList.add("chapter-editor-mode");
   setChapterAutosaveStatus("Éditeur prêt. Vérification des brouillons…");
