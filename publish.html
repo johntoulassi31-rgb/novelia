@@ -42,6 +42,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .version-list{display:grid;gap:8px;margin-top:10px}.version-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbf7ed}
 @media(max-width:540px){.version-item{align-items:flex-start;flex-direction:column}}
 
+.creation-section{padding:18px;margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px}.creation-section h3{margin:0 0 14px;font-size:19px}.cover-upload-card{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fffdf8;min-width:0}.cover-upload-card .cover-preview{display:flex;flex-direction:column;align-items:flex-start}.cover-upload-card .cover-preview img{width:100%;max-width:170px;height:150px;object-fit:contain;background:#eee}.rating-grid{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(0,1.4fr);gap:10px;align-items:center;margin-top:14px}.rating-grid label{margin:5px 0}.topic-group{padding:12px 0;border-bottom:1px solid var(--line)}.topic-group strong{display:block;margin-bottom:8px}.topic-group label,.check-row{display:flex;gap:9px;align-items:flex-start;margin:9px 0;font-weight:normal}.topic-group input[type=checkbox],.check-row input[type=checkbox]{width:auto;flex:0 0 auto;margin:2px 0}@media(max-width:540px){.rating-grid{grid-template-columns:1fr;gap:4px}.rating-grid label{margin-top:12px}}
 /* Vue dédiée à la modification d’une histoire */
 .story-editor-mode{padding:0}
 .story-editor-mode main{max-width:850px;margin:0 auto;padding:18px}
@@ -116,51 +117,39 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
     <h2>Nouvelle histoire</h2>
     <p class="note">Commence par présenter ton histoire. Tu peux enregistrer le roman sans chapitre, puis ajouter tes chapitres dans son espace de gestion. Tous les champs du premier chapitre sont facultatifs.</p>
     <form id="createForm">
-      <label for="title">Titre de l'histoire *</label>
-      <input id="title" maxlength="150" required placeholder="Ex. : Les Roses de minuit">
-
-      <label for="description">Résumé *</label>
-      <textarea id="description" maxlength="5000" required placeholder="Présente ton histoire aux lecteurs…"></textarea>
-
-      <div class="field-row">
-        <div>
-          <label for="type">Format *</label>
-          <select id="type" required>
-            <option value="roman">Roman</option>
-            <option value="webtoon">Webtoon</option>
-          </select>
+      <section class="creation-section">
+        <h3>1. Informations de la série</h3>
+        <label for="language">Langue d’origine *</label>
+        <select id="language" required><option value="fr">Français</option><option value="en">Anglais</option><option value="es">Espagnol</option><option value="pt">Portugais</option><option value="de">Allemand</option><option value="it">Italien</option><option value="ko">Coréen</option><option value="ja">Japonais</option><option value="zh">Chinois</option><option value="ar">Arabe</option><option value="other">Autre</option></select>
+        <label for="title">Titre de l'histoire *</label><input id="title" maxlength="150" required placeholder="Ex. : Les Roses de minuit"><p class="note" id="titleCounter">0 / 150 caractères</p>
+        <label for="description">Résumé *</label><textarea id="description" maxlength="5000" required placeholder="Présente ton histoire aux lecteurs…"></textarea><p class="note" id="descriptionCounter">0 / 5 000 caractères</p>
+        <div class="field-row"><div><label for="type">Format *</label><select id="type" required><option value="roman">Roman</option><option value="webtoon">Webtoon</option></select></div><div><label for="genre">Genre principal *</label><select id="genre"><option>Romance</option><option>New Romance</option><option>Romance contemporaine</option><option>Dark romance</option><option>Fantasy</option><option>Romantasy</option><option>Paranormal</option><option>Mystère</option><option>Thriller</option><option>Policier</option><option>Science-fiction</option><option>Dystopie</option><option>Drame</option><option>Historique</option><option>Aventure</option><option>Horreur</option><option>Jeunesse</option><option>LGBTQ+</option><option>Autre</option></select></div></div>
+        <div class="field-row"><div><label for="category">Catégorie *</label><select id="category" required><option value="">Sélectionner</option><option>Romance</option><option>Fantastique</option><option>Drame</option><option>Action</option><option>Comédie</option><option>Thriller</option><option>Science-fiction</option><option>Tranche de vie</option><option>Historique</option><option>Horreur</option><option>Jeunesse</option><option>Autre</option></select></div><div><label for="subcategory">Sous-catégorie (facultatif)</label><select id="subcategory"><option value="">Sélectionner (optionnel)</option><option>Amour et relations</option><option>Romance scolaire</option><option>New Adult</option><option>Dark Romance</option><option>Fantasy romantique</option><option>Paranormal</option><option>Action et aventure</option><option>Mystère et suspense</option><option>Comédie romantique</option><option>Drame familial</option><option>Autre</option></select></div></div>
+      </section>
+      <section class="creation-section"><h3>2. Miniatures et couvertures</h3><p class="note">Prépare une image carrée et une image verticale. Pour un roman, la couverture verticale est prioritaire ; pour un Webtoon, les deux formats sont recommandés.</p>
+        <div class="field-row"><div class="cover-upload-card"><strong>Miniature carrée</strong><span class="note">Format conseillé : 1080 × 1080 px</span><input id="coverSquareFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="coverSquarePreviewWrap" class="cover-preview hidden"><img id="coverSquarePreview" alt="Aperçu carré"><span id="coverSquarePreviewName" class="note"></span></div></div>
+        <div class="cover-upload-card"><strong>Couverture verticale *</strong><span class="note">Format conseillé : 1080 × 1920 px · 5 Mo maximum</span><input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="coverPreviewWrap" class="cover-preview hidden"><img id="coverPreview" alt="Aperçu vertical"><span id="coverPreviewName" class="note"></span></div></div></div>
+        <label for="cover">Ou URL de couverture verticale (facultatif)</label><input id="cover" type="url" maxlength="2000" placeholder="https://exemple.com/couverture.jpg">
+        <div class="story-preview" aria-live="polite"><div class="story-preview-cover" id="storyPreviewCover">NOVELIA</div><div class="story-preview-copy"><span class="note">APERÇU LECTEUR</span><strong id="storyPreviewTitle">Le titre de ton histoire</strong><span id="storyPreviewMeta" class="note">Roman · Romance</span><p id="storyPreviewDescription" class="note">Ton résumé apparaîtra ici.</p></div></div>
+      </section>
+      <section class="creation-section"><h3>3. Auto-évaluation de la classification d’âge</h3><p>Réponds selon le contenu réel de ton œuvre. Cette déclaration aide à présenter ton histoire aux lecteurs de manière adaptée ; elle ne remplace pas la modération de Novelia.</p>
+        <label for="ageRating">Classification d’âge proposée *</label><select id="ageRating" required><option value="all">Tous publics</option><option value="13">13 ans et plus</option><option value="16">16 ans et plus</option><option value="18">18 ans et plus</option></select>
+        <div class="rating-grid">
+          <label for="ratingViolence">Violence</label><select id="ratingViolence"><option value="none">Aucune</option><option value="mild">Légère</option><option value="moderate">Modérée</option><option value="strong">Forte / graphique</option></select>
+          <label for="ratingSexual">Contenu sexuel</label><select id="ratingSexual"><option value="none">Aucun</option><option value="mild">Allusions / léger</option><option value="moderate">Suggestif</option><option value="strong">Explicite</option></select>
+          <label for="ratingNudity">Nudité</label><select id="ratingNudity"><option value="none">Aucune</option><option value="mild">Partielle / non explicite</option><option value="moderate">Fréquente</option><option value="strong">Explicite</option></select>
+          <label for="ratingLanguage">Grossièretés</label><select id="ratingLanguage"><option value="none">Aucune</option><option value="mild">Rares / légères</option><option value="moderate">Régulières</option><option value="strong">Fréquentes / fortes</option></select>
+          <label for="ratingSubstances">Alcool, drogues ou tabac</label><select id="ratingSubstances"><option value="none">Aucun</option><option value="mild">Mention / présence légère</option><option value="moderate">Consommation représentée</option><option value="strong">Usage important / valorisé</option></select>
         </div>
-        <div>
-          <label for="genre">Genre principal</label>
-          <select id="genre">
-            <option>Romance</option><option>New Romance</option><option>Romance contemporaine</option>
-            <option>Dark romance</option><option>Fantasy</option><option>Romantasy</option>
-            <option>Paranormal</option><option>Mystère</option><option>Thriller</option>
-            <option>Policier</option><option>Science-fiction</option><option>Dystopie</option>
-            <option>Drame</option><option>Historique</option><option>Aventure</option>
-            <option>Horreur</option><option>Jeunesse</option><option>LGBTQ+</option><option>Autre</option>
-          </select>
-        </div>
-      </div>
-      <div class="story-preview" aria-live="polite">
-        <div class="story-preview-cover" id="storyPreviewCover">NOVELIA</div>
-        <div class="story-preview-copy">
-          <span class="note">APERÇU LECTEUR</span>
-          <strong id="storyPreviewTitle">Le titre de ton histoire</strong>
-          <span id="storyPreviewMeta" class="note">Roman · Romance</span>
-          <p id="storyPreviewDescription" class="note">Ton résumé apparaîtra ici, comme il sera présenté aux lecteurs.</p>
-        </div>
-      </div>
-      <p class="note" id="titleCounter">0 / 150 caractères</p>
-      <p class="note" id="descriptionCounter">0 / 5 000 caractères</p>
-
-      <label for="coverFile">Choisir une couverture depuis ton appareil</label>
-      <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp">
-      <p class="note">JPG, PNG ou WebP — 5 Mo maximum. L’image sera envoyée dans Supabase Storage.</p>
-      <div id="coverPreviewWrap" class="cover-preview hidden"><img id="coverPreview" alt="Aperçu de la couverture"><span id="coverPreviewName" class="note"></span></div>
-      <label for="cover">Ou coller une URL de couverture (facultatif)</label>
-      <input id="cover" type="url" maxlength="2000" placeholder="https://exemple.com/couverture.jpg">
-      <p class="note">Utilise une image dont tu as le droit de te servir. Si tu sélectionnes un fichier, il sera prioritaire sur l’URL.</p>
+      </section>
+      <section class="creation-section"><h3>4. Sensibilités culturelles et thèmes abordés</h3><p class="note">Coche uniquement les thèmes réellement présents dans ton œuvre.</p>
+        <div class="topic-group"><strong>Exploitation ou abus envers les personnes, mineurs ou animaux</strong><label><input type="checkbox" name="storyTopic" value="animal_cruelty"> Cruauté animale</label><label><input type="checkbox" name="storyTopic" value="child_abuse"> Abus sur mineur</label><label><input type="checkbox" name="storyTopic" value="domestic_violence"> Violences domestiques</label><label><input type="checkbox" name="storyTopic" value="sexual_abuse"> Abus sexuels</label></div>
+        <div class="topic-group"><strong>Santé mentale et automutilation</strong><label><input type="checkbox" name="storyTopic" value="eating_disorders"> Troubles alimentaires</label><label><input type="checkbox" name="storyTopic" value="mental_health"> Santé mentale</label><label><input type="checkbox" name="storyTopic" value="self_harm"> Automutilation</label><label><input type="checkbox" name="storyTopic" value="suicide"> Suicide</label></div>
+        <div class="topic-group"><strong>Extrémisme, politique et crime organisé</strong><label><input type="checkbox" name="storyTopic" value="extremism"> Extrémisme</label><label><input type="checkbox" name="storyTopic" value="organized_crime"> Crime organisé</label><label><input type="checkbox" name="storyTopic" value="political_violence"> Contenu politique / violence politique</label><label><input type="checkbox" name="storyTopic" value="terrorism"> Terrorisme</label></div>
+        <div class="topic-group"><strong>Autres thèmes sensibles</strong><label><input type="checkbox" name="storyTopic" value="harassment"> Harcèlement</label><label><input type="checkbox" name="storyTopic" value="gambling"> Jeux d’argent</label><label><input type="checkbox" name="storyTopic" value="substance_abuse"> Abus de substances</label><label><input type="checkbox" name="storyTopic" value="drug_trafficking"> Trafic de drogue</label></div>
+        <label for="culturalNotes">Précisions sur les sensibilités culturelles (facultatif)</label><textarea id="culturalNotes" maxlength="1500" placeholder="Précise les éléments importants pour comprendre le contexte de ton œuvre…"></textarea>
+      </section>
+      <section class="creation-section"><h3>5. Accord</h3><label class="check-row"><input id="ageAcknowledgement" type="checkbox" required> Je confirme avoir effectué l’auto-évaluation de mon œuvre.</label><label class="check-row"><input id="policyAgreement" type="checkbox" required> Je confirme que mon œuvre respecte les règles de publication et les conditions d’utilisation de Novelia.</label></section>
       <hr>
       <h3>Premier chapitre (facultatif)</h3>
       <label for="chapterTitle">Titre du premier chapitre</label>
