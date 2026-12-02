@@ -1830,6 +1830,7 @@ chapterForm.addEventListener("submit", async event => {
     }
     await flushChapterDraftBeforeContextChange();
     if (!navigator.onLine) {
+      if($("chapterScheduledAt").value)throw new Error("La programmation d’un épisode nécessite une connexion Internet. Ton brouillon reste disponible sur cet appareil.");
       const title = $("chapterEditTitle").value.trim();
       const content = $("chapterEditContent").value.trim();
       if (!title || !content) throw new Error("Le titre et le contenu du chapitre sont obligatoires.");
@@ -1885,7 +1886,7 @@ chapterForm.addEventListener("submit", async event => {
       if (!data) throw new Error("Le chapitre n’a pas été modifié. Vérifie les autorisations de la base de données.");
       savedChapter = data;
       chaptersForSelectedStory = chaptersForSelectedStory.map(item => item.id === data.id ? data : item);
-      showMessage("Chapitre modifié avec succès.", "success");
+      showMessage(scheduledDate?"Épisode programmé pour le "+scheduledDate.toLocaleString("fr-FR")+".":chapterValues.is_published?"Chapitre publié avec succès.":"Modifications du chapitre enregistrées en brouillon.", "success");
     } else {
       const nextNumber = chaptersForSelectedStory.reduce((max, item) => Math.max(max, Number(item.chapter_number) || 0), 0) + 1;
       const { data, error } = await supabase.from("chapters")
@@ -1896,7 +1897,7 @@ chapterForm.addEventListener("submit", async event => {
       savedChapter = data;
       chaptersForSelectedStory.push(data);
       chaptersForSelectedStory.sort((a, b) => Number(a.chapter_number) - Number(b.chapter_number));
-      showMessage("Chapitre " + nextNumber + " enregistré avec succès.", "success");
+      showMessage(scheduledDate?"Épisode "+nextNumber+" programmé pour le "+scheduledDate.toLocaleString("fr-FR")+".":chapterValues.is_published?"Chapitre "+nextNumber+" publié avec succès.":"Chapitre "+nextNumber+" enregistré en brouillon.", "success");
     }
     await saveChapterPoll(savedChapter?.id);
     const mediaFile=$("chapterMediaInput").files?.[0] || null;
