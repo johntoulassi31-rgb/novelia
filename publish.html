@@ -124,8 +124,8 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 @media(max-width:600px){.webtoon-saved-panel{grid-template-columns:46px minmax(0,1fr)}.webtoon-saved-panel img{width:46px;height:62px}.webtoon-saved-panel-actions{grid-column:1/-1;justify-content:flex-end}}
 .chapter-editor-mode #chapterForm>label[for="chapterEditTitle"],.chapter-editor-mode #chapterContentLabel{display:none!important}
 .chapter-editor-mode #chapterForm>.form-actions:last-child{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:10}
-.chapter-editor-mode #chapterForm>.form-actions:last-child #saveChapterButton{display:none}
-.chapter-editor-mode #chapterForm>.form-actions:last-child #cancelChapter{width:100%}
+.chapter-editor-mode #chapterForm>.form-actions:last-child #saveChapterButton{display:inline-flex!important;visibility:visible!important;opacity:1!important;width:auto;flex:1}
+.chapter-editor-mode #chapterForm>.form-actions:last-child #cancelChapter{width:auto;flex:0 0 auto}
 .chapter-editor-mode #chapterPublish{width:auto}
 @media(max-width:600px){.chapter-editor-mode{padding:0}.chapter-editor-mode main{max-width:none}.chapter-editor-mode #workspace>.tabs,.chapter-editor-mode main>header,.chapter-editor-mode #managePanel>.panel{display:none!important}.chapter-editor-mode #managePanel{display:block!important}.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:8px;border:0}.chapter-editor-mode #editStoryForm,.chapter-editor-mode #chapterList,.chapter-editor-mode #editStoryPanel>hr,.chapter-editor-mode #editStoryPanel>.section-heading{display:none!important}.chapter-editor-mode #chapterForm{margin:0!important}.chapter-editor-mode .chapter-editor-topbar{margin:0 -8px;padding:10px 12px}.chapter-editor-mode .chapter-media-trigger{min-height:145px}.chapter-editor-mode .chapter-editor-title{font-size:25px!important}.chapter-editor-mode .chapter-editor-body{font-size:18px!important;min-height:55vh!important}}
 
@@ -1944,7 +1944,12 @@ chapterForm.addEventListener("submit", async event => {
       chaptersForSelectedStory.sort((a, b) => Number(a.chapter_number) - Number(b.chapter_number));
       showMessage(scheduledDate?"Épisode "+nextNumber+" programmé pour le "+scheduledDate.toLocaleString("fr-FR")+".":chapterValues.is_published?"Chapitre "+nextNumber+" publié avec succès.":"Chapitre "+nextNumber+" enregistré en brouillon.", "success");
     }
-    await saveChapterPoll(savedChapter?.id);
+    let pollSaveWarning = "";
+    try { await saveChapterPoll(savedChapter?.id); }
+    catch (pollError) {
+      pollSaveWarning = " Le chapitre est enregistré, mais le sondage n’a pas pu être enregistré : " + (pollError?.message || String(pollError));
+      console.warn("Sondage non enregistré après sauvegarde du chapitre :", pollError);
+    }
     const mediaFile=$("chapterMediaInput").files?.[0] || null;
     if(mediaFile && savedChapter?.id){
       setChapterAutosaveStatus("Téléversement du média dans Supabase Storage…");
@@ -1965,6 +1970,7 @@ chapterForm.addEventListener("submit", async event => {
     await loadOwnStories();
     await clearChapterDraft();
     renderChapters();
+    if (pollSaveWarning) showMessage("Chapitre enregistré. " + pollSaveWarning, "error");
     toggleFocusMode(false);
     chapterForm.reset();
     chapterForm.classList.add("hidden");
