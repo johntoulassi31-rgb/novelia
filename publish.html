@@ -87,7 +87,8 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .chapter-poll-box input{margin:6px 0}
 .chapter-editor-mode #chapterForm{padding:0 8px 90px;border:0;background:var(--bg);border-radius:0;box-shadow:none}
 .chapter-editor-mode #chapterFormTitle,.chapter-editor-mode #chapterNumberHint,.chapter-editor-mode .writing-tools,.chapter-editor-mode #focusModeButton,.chapter-editor-mode #refreshVersionsButton,.chapter-editor-mode #versionHistory,.chapter-editor-mode .premium-chapter-settings,.chapter-editor-mode #chapterAudioComposer{display:none!important}
-.chapter-editor-mode #webtoonComposer{display:block!important;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.chapter-editor-mode #webtoonComposer:not(.hidden){display:block!important;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.chapter-editor-mode #webtoonComposer.hidden{display:none!important}
 .webtoon-saved-panel-list{display:grid;gap:8px;margin:12px 0}
 .webtoon-saved-panel{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px}
 .webtoon-saved-panel img{width:56px;height:74px;object-fit:cover;border-radius:6px}
