@@ -45,6 +45,10 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .creation-section{padding:18px;margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px}.creation-section h3{margin:0 0 14px;font-size:19px}.cover-upload-card{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fffdf8;min-width:0}.cover-upload-card .cover-preview{display:flex;flex-direction:column;align-items:flex-start}.cover-upload-card .cover-preview img{width:100%;max-width:170px;height:150px;object-fit:contain;background:#eee}.rating-grid{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(0,1.4fr);gap:10px;align-items:center;margin-top:14px}.rating-grid label{margin:5px 0}.topic-group{padding:12px 0;border-bottom:1px solid var(--line)}.topic-group strong{display:block;margin-bottom:8px}.topic-group label,.check-row{display:flex;gap:9px;align-items:flex-start;margin:9px 0;font-weight:normal}.topic-group input[type=checkbox],.check-row input[type=checkbox]{width:auto;flex:0 0 auto;margin:2px 0}@media(max-width:540px){.rating-grid{grid-template-columns:1fr;gap:4px}.rating-grid label{margin-top:12px}}
 /* Vue dédiée à la modification d’une histoire */
 .story-editor-mode{padding:0}
+.story-editor-mode main{position:relative;z-index:1}
+.story-editor-mode .christmas-greeting,.chapter-editor-mode .christmas-greeting{display:none!important}
+.story-editor-mode .christmas-snow,.chapter-editor-mode .christmas-snow{z-index:0!important}
+.story-editor-mode .christmas-lights,.chapter-editor-mode .christmas-lights{z-index:2!important;pointer-events:none}
 .story-editor-mode main{max-width:850px;margin:0 auto;padding:18px}
 .story-editor-mode main>header,
 .story-editor-mode #workspace>.tabs,
@@ -1211,6 +1215,12 @@ let editPanelHistoryActive=false;
 async function closeEditStoryPanel(){await flushChapterDraftBeforeContextChange();$("editStoryPanel").classList.add("hidden");document.body.classList.remove("story-editor-mode");selectedStory=null;chaptersForSelectedStory=[];showMessage("");}
 window.addEventListener("popstate",()=>{if(!$("chapterForm").classList.contains("hidden")){toggleFocusMode(false);$("chapterForm").classList.add("hidden");document.body.classList.remove("chapter-editor-mode");return;}if(!$("editStoryPanel").classList.contains("hidden")){editPanelHistoryActive=false;closeEditStoryPanel().catch(error=>console.warn("Fermeture de l’éditeur impossible :",error));}});
 async function openStoryEditor(storyId) {
+  // Réinitialise les anciens états d’affichage avant d’ouvrir une histoire.
+  document.body.classList.remove("chapter-editor-mode","focus-mode");
+  $("workspace").classList.remove("hidden");
+  $("managePanel").classList.remove("hidden");
+  $("createPanel").classList.add("hidden");
+  $("editStoryPanel").classList.remove("hidden");
   await flushChapterDraftBeforeContextChange();
   showMessage("");
   const story = ownedStories.find(item => item.id === storyId);
@@ -1749,8 +1759,10 @@ async function openChapterEditor(chapter = null) {
   setBusy(saveChapterButton,false,"Enregistrement…",chapter?"Enregistrer les modifications":"Enregistrer le chapitre");
   $("workspace").classList.remove("hidden");
   $("managePanel").classList.remove("hidden");
+  $("createPanel").classList.add("hidden");
   $("editStoryPanel").classList.remove("hidden");
   chapterForm.classList.remove("hidden");
+  document.body.classList.remove("story-editor-mode","focus-mode");
   document.body.classList.add("chapter-editor-mode");
   setChapterAutosaveStatus("Éditeur prêt. Vérification des brouillons…");
   chapterForm.scrollIntoView({behavior:"smooth",block:"start"});
