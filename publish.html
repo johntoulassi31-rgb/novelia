@@ -106,6 +106,19 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .chapter-editor-mode #chapterPublish{width:auto}
 @media(max-width:600px){.chapter-editor-mode{padding:0}.chapter-editor-mode main{max-width:none}.chapter-editor-mode #workspace>.tabs,.chapter-editor-mode main>header,.chapter-editor-mode #managePanel>.panel{display:none!important}.chapter-editor-mode #managePanel{display:block!important}.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:8px;border:0}.chapter-editor-mode #editStoryForm,.chapter-editor-mode #chapterList,.chapter-editor-mode #editStoryPanel>hr,.chapter-editor-mode #editStoryPanel>.section-heading{display:none!important}.chapter-editor-mode #chapterForm{margin:0!important}.chapter-editor-mode .chapter-editor-topbar{margin:0 -8px;padding:10px 12px}.chapter-editor-mode .chapter-media-trigger{min-height:145px}.chapter-editor-mode .chapter-editor-title{font-size:25px!important}.chapter-editor-mode .chapter-editor-body{font-size:18px!important;min-height:55vh!important}}
 
+.chapter-schedule-box{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.chapter-schedule-box input{width:100%;max-width:100%}
+.chapter-preview-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+.chapter-preview-overlay.hidden{display:none!important}
+.chapter-preview-sheet{width:min(760px,100%);min-height:70vh;background:var(--bg);color:var(--text);border-radius:16px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.chapter-preview-top{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--bg);padding:6px 0 12px;z-index:2;border-bottom:1px solid var(--line)}
+.chapter-preview-top h2{font-size:18px;margin:0}
+.chapter-preview-content{max-width:620px;margin:18px auto;line-height:1.8;overflow-wrap:anywhere}
+.chapter-preview-content h3{line-height:1.3}
+.chapter-preview-content p{white-space:pre-wrap}
+.chapter-preview-content img,.chapter-preview-content canvas{display:block;width:100%;height:auto;margin:0 auto 12px}
+.chapter-preview-note{font-size:12px;color:var(--muted);text-align:center}
+@media(max-width:600px){.chapter-preview-overlay{padding:0}.chapter-preview-sheet{min-height:100vh;border-radius:0;padding:12px}.chapter-preview-content{margin:14px auto}}
 .webtoon-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 20px}
 .webtoon-stat{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
 .webtoon-stat strong{display:block;font-size:22px;line-height:1.2}
@@ -270,7 +283,12 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
           <button type="button" id="chapterPollInsert" class="small">Vérifier le sondage</button>
           <p id="chapterPollStatus" class="note">Le sondage sera publié avec le chapitre. Les lecteurs pourront voter une seule fois.</p>
         </div>
-        <label class="premium-toggle" for="chapterPublish"><input id="chapterPublish" type="checkbox"> Publier ce chapitre maintenant</label><p class="note">Si cette case n’est pas cochée, le chapitre reste privé, même si l’œuvre possède déjà des chapitres publiés.</p>
+        <label class="premium-toggle" for="chapterPublish"><input id="chapterPublish" type="checkbox"> Publier ce chapitre maintenant</label>
+        <div id="chapterScheduleBox" class="chapter-schedule-box">
+          <label for="chapterScheduledAt">Ou programmer sa publication</label>
+          <input id="chapterScheduledAt" type="datetime-local">
+          <p class="note">Laisse ce champ vide pour conserver le chapitre en brouillon. À l’heure choisie, Novelia le publiera automatiquement si la série est déjà publiée.</p>
+        </div>
         <section class="premium-chapter-settings">
           <h3>Monétisation du chapitre</h3>
           <label class="premium-toggle" for="chapterPremium"><input id="chapterPremium" type="checkbox"> Proposer ce chapitre à l’achat</label>
@@ -311,12 +329,18 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
         <div><h3>Historique des versions</h3><p class="note">Jusqu’à 20 versions par chapitre. Création automatique au maximum toutes les 5 minutes lorsque le texte change.</p><div id="versionHistory" class="version-list"><p class="muted">Ouvre un chapitre pour consulter son historique.</p></div></div>
         <p id="chapterAutosaveStatus" class="note" role="status" aria-live="polite">La sauvegarde automatique démarrera dès que tu écriras.</p>
         <p id="chapterNumberHint" class="note"></p>
-        <div class="form-actions"><button id="saveChapterButton" type="submit">Enregistrer le chapitre</button><button type="button" id="cancelChapter" class="secondary">Annuler</button></div>
+        <div class="form-actions"><button type="button" id="previewChapterButton" class="secondary">Aperçu lecteur</button><button id="saveChapterButton" type="submit">Enregistrer le chapitre</button><button type="button" id="cancelChapter" class="secondary">Annuler</button></div>
       </form>
     </section>
   </section>
 
-  <div id="message" role="status" aria-live="polite"></div>
+  <div id="chapterPreviewOverlay" class="chapter-preview-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chapterPreviewHeading">
+  <div class="chapter-preview-sheet">
+    <div class="chapter-preview-top"><h2 id="chapterPreviewHeading">Aperçu du lecteur</h2><button type="button" id="closeChapterPreview" class="secondary" aria-label="Fermer l’aperçu">Fermer</button></div>
+    <div id="chapterPreviewContent" class="chapter-preview-content"></div>
+  </div>
+</div>
+<div id="message" role="status" aria-live="polite"></div>
 </div>
 </main>
 
@@ -1297,7 +1321,7 @@ async function loadChapters(storyId) {
     return;
   }
   const { data, error } = await supabase.from("chapters")
-    .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published")
+    .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at")
     .eq("story_id", storyId)
     .order("chapter_number", { ascending: true });
   if (error) {
@@ -1358,8 +1382,8 @@ function renderChapters() {
    else{thumb.alt="Aucune planche";thumb.style.visibility="hidden";}
    const copy=make("div","");
    copy.append(make("strong","","Épisode "+chapter.chapter_number+" — "+chapter.title));
-   copy.append(make("span","webtoon-episode-state",chapter.is_published?"Publié":"Brouillon"));
-   copy.append(make("div","webtoon-episode-meta",urls.length+" planche(s) · "+(chapter.is_premium?"Premium":"Gratuit")));
+   copy.append(make("span","webtoon-episode-state",chapter.is_published?"Publié":chapter.scheduled_at?"Programmé":"Brouillon"));
+   copy.append(make("div","webtoon-episode-meta",urls.length+" planche(s) · "+(chapter.is_premium?"Premium":"Gratuit")+(chapter.scheduled_at?" · "+new Date(chapter.scheduled_at).toLocaleString("fr-FR"):"")));
    details.append(copy);item.append(thumb,details);
    const actions=make("div","webtoon-episode-actions");
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter));
@@ -1377,6 +1401,28 @@ function renderChapters() {
 }
 
 
+function openChapterPreview(){
+ const overlay=$("chapterPreviewOverlay"),box=$("chapterPreviewContent");box.replaceChildren();
+ const title=$("chapterEditTitle").value.trim()||"Sans titre";
+ const heading=make("h3","",title);box.append(heading);
+ if(isWebtoonEditor()){
+  const saved=getWebtoonPanelUrls({content:$("chapterEditContent").value});
+  saved.forEach(url=>{const img=make("img");img.src=url;img.alt="Planche Webtoon";img.loading="lazy";box.append(img);});
+  webtoonEditorPanels.forEach((panel,index)=>{const canvas=document.createElement("canvas");canvas.width=panel.canvas.width;canvas.height=panel.canvas.height;canvas.getContext("2d").drawImage(panel.canvas,0,0);canvas.setAttribute("aria-label","Nouvelle planche "+(index+1));box.append(canvas);});
+  if(!saved.length&&!webtoonEditorPanels.length)box.append(make("p","chapter-preview-note","Aucune planche enregistrée ou sélectionnée."));
+ }else{
+  const body=make("p","", $("chapterEditContent").value.trim()||"Le contenu du chapitre apparaîtra ici.");
+  box.append(body);
+ }
+ box.append(make("p","chapter-preview-note","Aperçu indicatif : vérifie le rendu final après publication."));
+ overlay.classList.remove("hidden");document.body.style.overflow="hidden";
+ $("closeChapterPreview").focus();
+}
+$("previewChapterButton").addEventListener("click",openChapterPreview);
+function closeChapterPreview(){ $("chapterPreviewOverlay").classList.add("hidden");document.body.style.overflow="";$("previewChapterButton").focus(); }
+$("closeChapterPreview").addEventListener("click",closeChapterPreview);
+$("chapterPreviewOverlay").addEventListener("click",event=>{if(event.target===$("chapterPreviewOverlay"))closeChapterPreview();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("chapterPreviewOverlay").classList.contains("hidden"))closeChapterPreview();});
 function countWords(value) { const t=String(value||"").trim(); return t ? (t.match(/\S+/g)||[]).length : 0; }
 function renderWritingMetrics(textarea,targetId) {
   const words=countWords(textarea.value), minutes=Math.max(1,Math.ceil(words/200)), node=$(targetId);
@@ -1653,6 +1699,7 @@ async function openChapterEditor(chapter = null) {
   chapterRemoteDraftId = null;
   $("chapterId").value = chapter?.id || "";
   $("chapterPublish").checked = chapter ? Boolean(chapter.is_published) : false;
+  $("chapterScheduledAt").value = chapter?.scheduled_at ? new Date(chapter.scheduled_at).toISOString().slice(0,16) : "";
   $("chapterFormTitle").textContent = chapter ? "Modifier le chapitre" : "Ajouter un chapitre";
   refreshWebtoonComposer();
   refreshChapterAudioComposer(chapter);
@@ -1713,7 +1760,7 @@ $("chapterPollInsert").addEventListener("click",()=>{
  if(!q||!a||!b)$("chapterPollQuestion").focus();
 });
 $("chapterQuickPublish").addEventListener("click",()=>{
- $("chapterPublish").checked=true;
+ $("chapterScheduledAt").value="";$("chapterPublish").checked=true;
  $("chapterForm").requestSubmit();
 });
 $("chapterEditorBack").addEventListener("click",async()=>{
@@ -1816,7 +1863,12 @@ chapterForm.addEventListener("submit", async event => {
       showMessage("Le prix est invalide ou la monétisation n’est pas activée.", "error");
       return;
     }
-    const chapterValues={title,content:isWebtoonEditor()?content.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).join("\n"):content,is_premium:isPremium,price_xof:chapterPrice,is_published:$("chapterPublish").checked};
+    const scheduledValue=$("chapterScheduledAt").value;
+    const scheduledDate=scheduledValue?new Date(scheduledValue):null;
+    if(scheduledValue&&(!scheduledDate||Number.isNaN(scheduledDate.getTime())||scheduledDate.getTime()<=Date.now()))throw new Error("Choisis une date et une heure futures pour programmer l’épisode.");
+    if(scheduledValue&&selectedStory.status!=="published")throw new Error("Publie d’abord la série avant de programmer un épisode.");
+    if(scheduledValue&&$("chapterPublish").checked)throw new Error("Choisis soit la publication immédiate, soit la programmation.");
+    const chapterValues={title,content:isWebtoonEditor()?content.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).join("\n"):content,is_premium:isPremium,price_xof:chapterPrice,is_published:$("chapterPublish").checked&&!scheduledValue,scheduled_at:scheduledDate?scheduledDate.toISOString():null};
     let savedChapter = null;
     if (chapterMode === "edit") {
       const chapterId = $("chapterId").value;
@@ -1824,7 +1876,7 @@ chapterForm.addEventListener("submit", async event => {
         .update(chapterValues)
         .eq("id", chapterId)
         .eq("story_id", selectedStory.id)
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published")
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at")
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Le chapitre n’a pas été modifié. Vérifie les autorisations de la base de données.");
@@ -1834,7 +1886,7 @@ chapterForm.addEventListener("submit", async event => {
     } else {
       const nextNumber = chaptersForSelectedStory.reduce((max, item) => Math.max(max, Number(item.chapter_number) || 0), 0) + 1;
       const { data, error } = await supabase.from("chapters")
-        .insert({ story_id: selectedStory.id, title, content, chapter_number: nextNumber, is_premium:isPremium, price_xof:chapterPrice, is_published:$("chapterPublish").checked })
+        .insert({ story_id: selectedStory.id, ...chapterValues, chapter_number: nextNumber })
         .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published")
         .single();
       if (error) throw error;
