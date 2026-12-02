@@ -1343,12 +1343,14 @@ function renderWebtoonStats(remote={}){
  const box=$("webtoonEpisodeStats");if(!box)return;
  const webtoon=isWebtoonEditor();box.classList.toggle("hidden",!webtoon);if(!webtoon)return;
  const published=chaptersForSelectedStory.filter(ch=>ch.is_published).length;
- const drafts=chaptersForSelectedStory.length-published;
+ const scheduled=chaptersForSelectedStory.filter(ch=>!ch.is_published&&ch.scheduled_at).length;
+ const drafts=chaptersForSelectedStory.length-published-scheduled;
  const panels=chaptersForSelectedStory.reduce((sum,ch)=>sum+getWebtoonPanelUrls(ch).length,0);
  const stats=[
   ["Épisodes",chaptersForSelectedStory.length],
   ["Publiés",published],
   ["Brouillons",drafts],
+  ["Programmés",scheduled],
   ["Planches",panels],
   ["Vues",remote.views??"—"],
   ["J’aime",remote.likes??"—"],
@@ -1391,7 +1393,7 @@ function renderChapters() {
   }else{
    details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
    const preview=(chapter.content||"").replace(/\s+/g," ").trim();
-   details.appendChild(make("span","story-meta",(chapter.is_published?"Publié · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
+   details.appendChild(make("span","story-meta",(chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter));
    item.append(details,edit);
   }
@@ -1700,6 +1702,7 @@ async function openChapterEditor(chapter = null) {
   $("chapterId").value = chapter?.id || "";
   $("chapterPublish").checked = chapter ? Boolean(chapter.is_published) : false;
   $("chapterScheduledAt").value = chapter?.scheduled_at ? new Date(chapter.scheduled_at).toISOString().slice(0,16) : "";
+  $("chapterScheduledAt").min = new Date(Date.now()+60000).toISOString().slice(0,16);
   $("chapterFormTitle").textContent = chapter ? "Modifier le chapitre" : "Ajouter un chapitre";
   refreshWebtoonComposer();
   refreshChapterAudioComposer(chapter);
@@ -1833,7 +1836,7 @@ chapterForm.addEventListener("submit", async event => {
       const chapterId = $("chapterId").value;
       const existing = chapterMode === "edit" ? chaptersForSelectedStory.find(ch => ch.id === chapterId) : null;
       const nextNumber = chaptersForSelectedStory.reduce((max,item)=>Math.max(max,Number(item.chapter_number)||0),0)+1;
-      const localChapter = {...(existing||{}), id:existing?.id || ("local-"+Date.now()), story_id:selectedStory.id, title, content, chapter_number:existing?.chapter_number || nextNumber, is_published:false, is_premium:false, price_xof:null, local_only:true};
+      const localChapter = {...(existing||{}), id:existing?.id || ("local-"+Date.now()), story_id:selectedStory.id, title, content, chapter_number:existing?.chapter_number || nextNumber, is_published:false, scheduled_at:null, is_premium:false, price_xof:null, local_only:true};
       chaptersForSelectedStory = existing
         ? chaptersForSelectedStory.map(ch => ch.id === chapterId ? localChapter : ch)
         : [...chaptersForSelectedStory, localChapter];
@@ -1887,7 +1890,7 @@ chapterForm.addEventListener("submit", async event => {
       const nextNumber = chaptersForSelectedStory.reduce((max, item) => Math.max(max, Number(item.chapter_number) || 0), 0) + 1;
       const { data, error } = await supabase.from("chapters")
         .insert({ story_id: selectedStory.id, ...chapterValues, chapter_number: nextNumber })
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published")
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at")
         .single();
       if (error) throw error;
       savedChapter = data;
