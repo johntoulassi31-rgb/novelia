@@ -64,6 +64,22 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
  .story-editor-mode #editStoryPanel{padding:12px 10px 90px}
  .story-editor-mode #editStoryPanel>h2{font-size:23px}
 }
+/* Vue autonome de modification d’un chapitre, sur toutes les tailles d’écran */
+.chapter-editor-mode main>header,
+.chapter-editor-mode #workspace>.tabs,
+.chapter-editor-mode #managePanel>.panel,
+.chapter-editor-mode #editStoryPanel>h2,
+.chapter-editor-mode #editStoryPanel>#editingStoryLabel,
+.chapter-editor-mode #editStoryForm,
+.chapter-editor-mode #editStoryPanel>hr,
+.chapter-editor-mode #editStoryPanel>.section-heading,
+.chapter-editor-mode #chapterList,
+.chapter-editor-mode #webtoonEpisodeStats,
+.chapter-editor-mode #chapterForm>hr,
+.chapter-editor-mode #chapterFormTitle{display:none!important}
+.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.chapter-editor-mode #chapterForm{display:block!important;min-height:100vh;margin:0;padding:0 12px 90px;border:0;border-radius:0;background:var(--bg)}
+.chapter-editor-mode #chapterForm.hidden{display:none!important}
 /* Éditeur de chapitre inspiré de la rédaction mobile */
 .chapter-editor-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:20;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .chapter-editor-topbar .editor-back{background:transparent;color:var(--text);padding:9px 4px}
@@ -1695,44 +1711,54 @@ $("removeChapterAudio").addEventListener("click", async () => {
 });
 
 async function openChapterEditor(chapter = null) {
-  if (!selectedStory) return showMessage("Sélectionne d’abord une histoire.", "error");
-  await flushChapterDraftBeforeContextChange();
-  chapterMode = chapter ? "edit" : "add";
-  chapterRemoteDraftId = null;
-  $("chapterId").value = chapter?.id || "";
-  $("chapterPublish").checked = chapter ? Boolean(chapter.is_published) : false;
-  $("chapterScheduledAt").value = chapter?.scheduled_at ? new Date(chapter.scheduled_at).toISOString().slice(0,16) : "";
-  $("chapterScheduledAt").min = new Date(Date.now()+60000).toISOString().slice(0,16);
-  $("chapterFormTitle").textContent = chapter ? "Modifier le chapitre" : "Ajouter un chapitre";
-  refreshWebtoonComposer();
-  refreshChapterAudioComposer(chapter);
-  $("chapterEditTitle").value = chapter?.title || "";
-  $("chapterEditContent").value = chapter?.content || "";
-  $("chapterMediaInput").value = "";
+  if (!selectedStory) { showMessage("Sélectionne d’abord une histoire.", "error"); return; }
+  try { await flushChapterDraftBeforeContextChange(); }
+  catch(error) { console.warn("Brouillon précédent non synchronisé :",error); showMessage("Le brouillon précédent n’a pas pu être synchronisé. Vérifie ta connexion avant de continuer.","error"); return; }
+
+  chapterMode=chapter?"edit":"add";
+  chapterRemoteDraftId=null;
+  $("chapterId").value=chapter?.id||"";
+  $("chapterPublish").checked=chapter?Boolean(chapter.is_published):false;
+  const scheduledDate=chapter?.scheduled_at?new Date(chapter.scheduled_at):null;
+  $("chapterScheduledAt").value=scheduledDate&&!Number.isNaN(scheduledDate.getTime())
+    ?new Date(scheduledDate.getTime()-scheduledDate.getTimezoneOffset()*60000).toISOString().slice(0,16):"";
+  $("chapterScheduledAt").min=new Date(Date.now()+60000).toISOString().slice(0,16);
+  $("chapterFormTitle").textContent=chapter?"Modifier le chapitre":"Ajouter un chapitre";
+  refreshWebtoonComposer(); refreshChapterAudioComposer(chapter);
+  $("chapterEditTitle").value=chapter?.title||"";
+  $("chapterEditContent").value=chapter?.content||"";
+  $("chapterMediaInput").value="";
   renderChapterMedia(chapter?.media_url,chapter?.media_type);
   renderSavedWebtoonPanels(chapter);
-  $("chapterPremium").checked = Boolean(chapter?.is_premium);
-  $("chapterPremium").disabled = !monetizationConfig.enabled && !chapter?.is_premium;
-  $("chapterPrice").value = chapter?.price_xof ?? "";
-  $("chapterPrice").min = String(monetizationConfig.minimum_chapter_price_xof || 100);
-  $("chapterPrice").max = String(monetizationConfig.maximum_chapter_price_xof || 50000);
-  $("chapterPrice").disabled = !monetizationConfig.enabled || !chapter?.is_premium;
-  $("premiumChapterStatus").textContent = monetizationConfig.enabled
-    ? "Part auteur : " + (Number(monetizationConfig.author_share_bps || 7000)/100) + " %. Prix autorisé : " + monetizationConfig.minimum_chapter_price_xof + " à " + monetizationConfig.maximum_chapter_price_xof + " XOF."
-    : "Programme désactivé : les nouveaux chapitres restent gratuits. Un ancien chapitre payant peut être rendu gratuit.";
-  const nextNumber = chaptersForSelectedStory.reduce((max, item) => Math.max(max, Number(item.chapter_number) || 0), 0) + 1;
-  $("chapterNumberHint").textContent = chapter
-    ? "Numéro actuel : chapitre " + chapter.chapter_number + ". Le numéro reste inchangé lors de la modification."
-    : "Le nouveau chapitre sera enregistré sous le numéro " + nextNumber + ".";
-  setBusy(saveChapterButton, false, "Enregistrement…", chapter ? "Enregistrer les modifications" : "Enregistrer le chapitre");
+  $("chapterPremium").checked=Boolean(chapter?.is_premium);
+  $("chapterPremium").disabled=!monetizationConfig.enabled&&!chapter?.is_premium;
+  $("chapterPrice").value=chapter?.price_xof??"";
+  $("chapterPrice").min=String(monetizationConfig.minimum_chapter_price_xof||100);
+  $("chapterPrice").max=String(monetizationConfig.maximum_chapter_price_xof||50000);
+  $("chapterPrice").disabled=!monetizationConfig.enabled||!chapter?.is_premium;
+  $("premiumChapterStatus").textContent=monetizationConfig.enabled
+    ?"Part auteur : "+(Number(monetizationConfig.author_share_bps||7000)/100)+" %. Prix autorisé : "+monetizationConfig.minimum_chapter_price_xof+" à "+monetizationConfig.maximum_chapter_price_xof+" XOF."
+    :"Programme désactivé : les nouveaux chapitres restent gratuits. Un ancien chapitre payant peut être rendu gratuit.";
+  const nextNumber=chaptersForSelectedStory.reduce((max,item)=>Math.max(max,Number(item.chapter_number)||0),0)+1;
+  $("chapterNumberHint").textContent=chapter
+    ?"Numéro actuel : chapitre "+chapter.chapter_number+". Le numéro reste inchangé lors de la modification."
+    :"Le nouveau chapitre sera enregistré sous le numéro "+nextNumber+".";
+  setBusy(saveChapterButton,false,"Enregistrement…",chapter?"Enregistrer les modifications":"Enregistrer le chapitre");
   chapterForm.classList.remove("hidden");
   document.body.classList.add("chapter-editor-mode");
-  setChapterAutosaveStatus("Recherche d’un brouillon…");
-  await restoreChapterDraft(chapter);
-  await loadChapterPoll(chapter?.id);
+  setChapterAutosaveStatus("Éditeur prêt. Vérification des brouillons…");
+  chapterForm.scrollIntoView({behavior:"smooth",block:"start"});
   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
-  await loadChapterVersions();
-  chapterForm.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // La page reste utilisable même si un service secondaire (brouillons,
+  // sondages ou historique) ne répond pas.
+  try { await restoreChapterDraft(chapter); }
+  catch(error) { console.warn("Restauration du brouillon ignorée :",error); setChapterAutosaveStatus("Éditeur ouvert. Brouillon distant indisponible ; le texte actuel est conservé.","error"); }
+  try { await loadChapterPoll(chapter?.id); }
+  catch(error) { console.warn("Chargement du sondage ignoré :",error); }
+  try { await loadChapterVersions(); }
+  catch(error) { console.warn("Historique indisponible :",error); $("versionHistory").replaceChildren(make("p","muted","Historique temporairement indisponible. Tu peux tout de même modifier et enregistrer ce chapitre.")); }
+  renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
 }
 
 $("chapterPremium").addEventListener("change",()=>{
