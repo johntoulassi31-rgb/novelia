@@ -53,7 +53,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .story-editor-mode main>header,
 .story-editor-mode #workspace>.tabs,
 .story-editor-mode #createPanel,
-.story-editor-mode #managePanel>.panel{display:none!important}
+.story-editor-mode #managePanel>.panel:not(#editStoryPanel){display:none!important}
 .story-editor-mode #workspace,
 .story-editor-mode #managePanel,
 .story-editor-mode #editStoryPanel{display:block!important}
@@ -74,7 +74,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 
 .chapter-editor-mode main>header,
 .chapter-editor-mode #workspace>.tabs,
-.chapter-editor-mode #managePanel>.panel,
+.chapter-editor-mode #managePanel>.panel:not(#editStoryPanel),
 .chapter-editor-mode #editStoryPanel>h2,
 .chapter-editor-mode #editStoryPanel>#editingStoryLabel,
 .chapter-editor-mode #editStoryForm,
