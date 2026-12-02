@@ -351,29 +351,19 @@ const MAX_WEBTOON_UPLOAD_BYTES = 30 * 1024 * 1024;
 const MAX_WEBTOON_FILES = 20;
 
 
+let createSquareCoverPreviewUrl=null;
 function showCoverPreview(file, prefix) {
   const ids = prefix === "edit"
     ? { wrap: "editCoverPreviewWrap", img: "editCoverPreview", name: "editCoverPreviewName" }
-    : { wrap: "coverPreviewWrap", img: "coverPreview", name: "coverPreviewName" };
-  const wrap = $(ids.wrap);
-  const img = $(ids.img);
-  const name = $(ids.name);
-  const oldUrl = prefix === "" ? createCoverPreviewUrl : editCoverPreviewUrl;
-  if (oldUrl) URL.revokeObjectURL(oldUrl);
-  if (!file) {
-    wrap.classList.add("hidden");
-    if (prefix === "") createCoverPreviewUrl = null;
-    else editCoverPreviewUrl = null;
-    img.removeAttribute("src");
-    name.textContent = "";
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  if (prefix === "") createCoverPreviewUrl = url;
-  else editCoverPreviewUrl = url;
-  img.src = url;
-  name.textContent = file.name;
-  wrap.classList.remove("hidden");
+    : prefix === "square"
+      ? { wrap: "coverSquarePreviewWrap", img: "coverSquarePreview", name: "coverSquarePreviewName" }
+      : { wrap: "coverPreviewWrap", img: "coverPreview", name: "coverPreviewName" };
+  const wrap=$(ids.wrap),img=$(ids.img),name=$(ids.name);
+  const getOld=()=>prefix==="edit"?editCoverPreviewUrl:prefix==="square"?createSquareCoverPreviewUrl:createCoverPreviewUrl;
+  const setUrl=value=>{if(prefix==="edit")editCoverPreviewUrl=value;else if(prefix==="square")createSquareCoverPreviewUrl=value;else createCoverPreviewUrl=value;};
+  const oldUrl=getOld();if(oldUrl)URL.revokeObjectURL(oldUrl);
+  if(!file){wrap.classList.add("hidden");setUrl(null);img.removeAttribute("src");name.textContent="";return;}
+  const url=URL.createObjectURL(file);setUrl(url);img.src=url;name.textContent=file.name;wrap.classList.remove("hidden");
 }
 
 async function uploadChapterMedia(file, chapterId) {
