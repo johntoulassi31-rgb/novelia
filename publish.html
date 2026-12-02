@@ -1304,7 +1304,7 @@ function renderChapters() {
   if(webtoon){
    const urls=getWebtoonPanelUrls(chapter),thumb=make("img","webtoon-episode-thumb");
    if(urls[0]){thumb.src=urls[0];thumb.alt="Aperçu de la première planche";thumb.loading="lazy";thumb.onerror=()=>thumb.remove();}
-   else{thumb.alt="Aucune planche";thumb.src="";thumb.style.visibility="hidden";}
+   else{thumb.alt="Aucune planche";thumb.style.visibility="hidden";}
    const copy=make("div","");
    copy.append(make("strong","","Épisode "+chapter.chapter_number+" — "+chapter.title));
    copy.append(make("span","webtoon-episode-state",chapter.is_published?"Publié":"Brouillon"));
