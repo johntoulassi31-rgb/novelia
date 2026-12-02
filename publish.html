@@ -86,7 +86,18 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .chapter-poll-box{border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0 18px;background:var(--panel)}
 .chapter-poll-box input{margin:6px 0}
 .chapter-editor-mode #chapterForm{padding:0 8px 90px;border:0;background:var(--bg);border-radius:0;box-shadow:none}
-.chapter-editor-mode #chapterFormTitle,.chapter-editor-mode #chapterNumberHint,.chapter-editor-mode .writing-tools,.chapter-editor-mode #focusModeButton,.chapter-editor-mode #refreshVersionsButton,.chapter-editor-mode #versionHistory,.chapter-editor-mode .premium-chapter-settings,.chapter-editor-mode #chapterAudioComposer,.chapter-editor-mode #webtoonComposer{display:none!important}
+.chapter-editor-mode #chapterFormTitle,.chapter-editor-mode #chapterNumberHint,.chapter-editor-mode .writing-tools,.chapter-editor-mode #focusModeButton,.chapter-editor-mode #refreshVersionsButton,.chapter-editor-mode #versionHistory,.chapter-editor-mode .premium-chapter-settings,.chapter-editor-mode #chapterAudioComposer{display:none!important}
+.chapter-editor-mode #webtoonComposer{display:block!important;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.webtoon-saved-panel-list{display:grid;gap:8px;margin:12px 0}
+.webtoon-saved-panel{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px}
+.webtoon-saved-panel img{width:56px;height:74px;object-fit:cover;border-radius:6px}
+.webtoon-saved-panel strong{font-size:13px;overflow-wrap:anywhere}
+.webtoon-saved-panel-actions{display:flex;gap:5px;flex-wrap:wrap}
+.webtoon-saved-panel-actions button{padding:6px 9px;font-size:12px}
+.webtoon-editor-card{position:relative}
+.webtoon-card-order{display:flex;gap:6px;margin:7px 0}
+.webtoon-card-order button{font-size:12px;padding:6px 9px}
+@media(max-width:600px){.webtoon-saved-panel{grid-template-columns:46px minmax(0,1fr)}.webtoon-saved-panel img{width:46px;height:62px}.webtoon-saved-panel-actions{grid-column:1/-1;justify-content:flex-end}}
 .chapter-editor-mode #chapterForm>label[for="chapterEditTitle"],.chapter-editor-mode #chapterContentLabel{display:none!important}
 .chapter-editor-mode #chapterForm>.form-actions:last-child{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:10}
 .chapter-editor-mode #chapterForm>.form-actions:last-child #saveChapterButton{display:none}
@@ -274,7 +285,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
           <p class="note">Maximum 20 planches · 20 Mo par image source · optimisation WebP · 30 Mo maximum par import.</p>
           <div class="form-actions"><button type="button" id="uploadWebtoonPanels">Enregistrer les planches finalisées</button><button type="button" id="clearWebtoonFiles" class="secondary">Vider la sélection</button></div>
           <p id="webtoonUploadStatus" class="note" role="status" aria-live="polite">Sélectionne tes planches pour ouvrir leur éditeur de dialogues.</p>
-          <div id="webtoonPanelPreview" class="webtoon-panel-preview"></div>
+          <h4>Planches déjà enregistrées</h4><p class="note">Réorganise ou retire une planche existante. Les changements sont appliqués lorsque tu enregistres l’épisode.</p><div id="webtoonSavedPanels" class="webtoon-saved-panel-list"></div><div id="webtoonPanelPreview" class="webtoon-panel-preview"></div>
         </section>
         <section id="chapterAudioComposer" class="chapter-audio-composer">
           <h3>Narration audio du chapitre</h3>
@@ -686,6 +697,36 @@ function refreshWebtoonComposer(){
 }
 let webtoonPreviewUrls=[];
 let webtoonEditorPanels=[];
+let savedWebtoonPanelUrls=[];
+function renderSavedWebtoonPanels(chapter=null){
+ const box=$("webtoonSavedPanels");if(!box)return;
+ savedWebtoonPanelUrls=getWebtoonPanelUrls(chapter||{content:$("chapterEditContent").value});
+ box.replaceChildren();
+ if(!savedWebtoonPanelUrls.length){box.append(make("p","note","Aucune planche déjà enregistrée."));return;}
+ savedWebtoonPanelUrls.forEach((url,index)=>{
+  const row=make("div","webtoon-saved-panel"),img=make("img");
+  img.src=url;img.alt="Planche "+(index+1);img.loading="lazy";img.onerror=()=>img.remove();
+  const title=make("strong","","Planche "+(index+1)),actions=make("div","webtoon-saved-panel-actions");
+  const up=make("button","secondary","↑"),down=make("button","secondary","↓"),remove=make("button","secondary","Retirer");
+  [up,down,remove].forEach(button=>button.type="button");
+  up.disabled=index===0;down.disabled=index===savedWebtoonPanelUrls.length-1;
+  up.addEventListener("click",()=>moveSavedWebtoonPanel(index,-1));
+  down.addEventListener("click",()=>moveSavedWebtoonPanel(index,1));
+  remove.addEventListener("click",()=>{savedWebtoonPanelUrls.splice(index,1);syncSavedWebtoonPanelUrls();});
+  actions.append(up,down,remove);row.append(img,title,actions);box.append(row);
+ });
+}
+function syncSavedWebtoonPanelUrls(){
+ const lines=String($("chapterEditContent").value||"").split(/\r?\n/).filter(line=>line.trim()&&!/^https?:\/\//i.test(line.trim()));
+ $("chapterEditContent").value=[...savedWebtoonPanelUrls,...lines].join("\n");
+ $("chapterEditContent").dispatchEvent(new Event("input",{bubbles:true}));
+ renderSavedWebtoonPanels({content:$("chapterEditContent").value});queueChapterAutosave();
+}
+function moveSavedWebtoonPanel(index,delta){
+ const next=index+delta;if(next<0||next>=savedWebtoonPanelUrls.length)return;
+ [savedWebtoonPanelUrls[index],savedWebtoonPanelUrls[next]]=[savedWebtoonPanelUrls[next],savedWebtoonPanelUrls[index]];
+ syncSavedWebtoonPanelUrls();
+}
 function loadImageForCompression(file){
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file),img=new Image();
@@ -722,6 +763,8 @@ function drawWebtoonEditorPanel(panel){
  const list=panel.card.querySelector(".webtoon-bubble-list");
  list.textContent=bubbles.length?bubbles.map((b,i)=>(i+1)+". "+(b.type==="narration"?"Cartouche":"Dialogue")+" : "+b.text.slice(0,55)).join(" · "):"Aucun texte ajouté. Appuie sur la planche pour déplacer une bulle après l’avoir créée.";
 }
+function moveNewWebtoonPanel(index,delta){const next=index+delta;if(next<0||next>=webtoonEditorPanels.length)return;[webtoonEditorPanels[index],webtoonEditorPanels[next]]=[webtoonEditorPanels[next],webtoonEditorPanels[index]];renderNewWebtoonPanels();}
+async function renderNewWebtoonPanels(){const files=webtoonEditorPanels.map(panel=>panel.file);$("webtoonPanelPreview").replaceChildren();webtoonEditorPanels=[];for(let i=0;i<files.length;i++)webtoonEditorPanels.push(await buildWebtoonEditorPanel(files[i],i));}
 async function buildWebtoonEditorPanel(file,index){
  const image=await loadImageForCompression(file),scale=Math.min(1,1800/image.naturalWidth,3000/image.naturalHeight);
  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
@@ -735,8 +778,15 @@ async function buildWebtoonEditorPanel(file,index){
  const addButton=document.createElement("button");addButton.type="button";addButton.className="small";addButton.textContent="＋ Ajouter le texte";
  const list=document.createElement("p");list.className="webtoon-bubble-list";
  const buttonWrap=document.createElement("div");buttonWrap.append(addButton);
+ const order=document.createElement("div");order.className="webtoon-card-order";
+ const up=document.createElement("button");up.type="button";up.className="secondary";up.textContent="↑ Monter";
+ const down=document.createElement("button");down.type="button";down.className="secondary";down.textContent="↓ Descendre";
+ const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Retirer";
+ up.addEventListener("click",()=>moveNewWebtoonPanel(index,-1));down.addEventListener("click",()=>moveNewWebtoonPanel(index,1));
+ remove.addEventListener("click",()=>{webtoonEditorPanels.splice(index,1);renderNewWebtoonPanels();});
+ order.append(up,down,remove);
  controls.append(textInput,typeSelect,buttonWrap);
- card.append(heading,preview,controls,list);$("webtoonPanelPreview").append(card);
+ card.append(heading,preview,controls,list,order);$("webtoonPanelPreview").append(card);
  const panel={file,image,canvas:preview,bubbles:[],card};
  addButton.addEventListener("click",()=>{
   const value=textInput.value.trim();if(!value){textInput.focus();return;}
@@ -802,7 +852,7 @@ $("uploadWebtoonPanels").addEventListener("click",async()=>{
   if(urls.length){
    const textarea=$("chapterEditContent"),existing=textarea.value.trim();
    const existingUrls=existing.split(/\n+/).map(v=>v.trim()).filter(v=>/^https?:\/\//i.test(v));
-   const newContent=[...existingUrls,...urls].join("\n");
+   const newContent=[...savedWebtoonPanelUrls,...existingUrls.filter(url=>!savedWebtoonPanelUrls.includes(url)),...urls].join("\n");
    textarea.value=newContent+"\n";textarea.dispatchEvent(new Event("input",{bubbles:true}));queueChapterAutosave();
   }
   $("webtoonUploadStatus").textContent=uploaded+" planche(s) finalisée(s) et enregistrée(s) · "+(total/1024/1024).toFixed(1)+" Mo."+(failed.length?" Erreur : "+failed.join(" | "):"");
@@ -1609,6 +1659,7 @@ async function openChapterEditor(chapter = null) {
   $("chapterEditContent").value = chapter?.content || "";
   $("chapterMediaInput").value = "";
   renderChapterMedia(chapter?.media_url,chapter?.media_type);
+  renderSavedWebtoonPanels(chapter);
   $("chapterPremium").checked = Boolean(chapter?.is_premium);
   $("chapterPremium").disabled = !monetizationConfig.enabled && !chapter?.is_premium;
   $("chapterPrice").value = chapter?.price_xof ?? "";
@@ -1764,7 +1815,7 @@ chapterForm.addEventListener("submit", async event => {
       showMessage("Le prix est invalide ou la monétisation n’est pas activée.", "error");
       return;
     }
-    const chapterValues={title,content,is_premium:isPremium,price_xof:chapterPrice,is_published:$("chapterPublish").checked};
+    const chapterValues={title,content:isWebtoonEditor()?content.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).join("\n"):content,is_premium:isPremium,price_xof:chapterPrice,is_published:$("chapterPublish").checked};
     let savedChapter = null;
     if (chapterMode === "edit") {
       const chapterId = $("chapterId").value;
