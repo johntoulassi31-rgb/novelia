@@ -51,7 +51,7 @@
       <button type="button" class="social-btn facebook" id="facebookSignup">Créer un compte avec Facebook</button>
     </form>
     <p id="message" role="status" aria-live="polite"></p>
-    <p><a href="./index.html">Retour à l’accueil</a></p>
+    <p style="text-align:center;font-size:13px">Inscris-toi ou connecte-toi pour accéder à Novelia.</p>
   </main>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
@@ -70,6 +70,32 @@
     const socialButtons = ["googleLogin","facebookLogin","googleSignup","facebookSignup"].map(id => document.getElementById(id));
 
     function showMessage(text) { message.textContent = text; }
+    function getNextUrl() {
+      const fallback = new URL("./index.html", window.location.href);
+      try {
+        const candidate = new URL(new URLSearchParams(window.location.search).get("next") || fallback.href, window.location.href);
+        if (candidate.origin === window.location.origin && candidate.pathname.startsWith("/novelia/") && !candidate.pathname.endsWith("/login.html")) return candidate.href;
+      } catch (_) {}
+      return fallback.href;
+    }
+    async function continueIfAuthenticated() {
+      showMessage("Vérification de ta session...");
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error || !data.session) { showMessage("Connecte-toi ou crée ton compte pour continuer."); return; }
+        const userId = data.session.user && data.session.user.id;
+        if (!userId) { showMessage("Connecte-toi ou crée ton compte pour continuer."); return; }
+        const { data: profile } = await supabase.from("profiles").select("username").eq("id", userId).maybeSingle();
+        if (!profile?.username) {
+          window.location.replace("./profile.html?complete_signup=1");
+          return;
+        }
+        window.location.replace(getNextUrl());
+      } catch (_) {
+        showMessage("Connexion requise. Vérifie ta connexion Internet puis réessaie.");
+      }
+    }
+    continueIfAuthenticated();
     async function usernameAlreadyUsed(username) {
       const { data, error } = await supabase.from("profiles").select("id").ilike("username", username).limit(1);
       if (error) return false;
@@ -97,7 +123,7 @@
         const { data: profile } = await supabase.from("profiles").select("username").eq("id", (await supabase.auth.getUser()).data.user.id).maybeSingle();
         if (!profile?.username) { window.location.href = "./profile.html?complete_signup=1"; return; }
         showMessage("Connexion réussie !");
-        window.location.href = "./index.html";
+        window.location.href = getNextUrl();
       } catch {
         showMessage("Une erreur réseau est survenue. Réessaie.");
       } finally { setLoading(false); }
