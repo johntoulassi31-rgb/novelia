@@ -32,32 +32,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Restore Firebase Android configuration
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          test -n "$GOOGLE_SERVICES_JSON" || (echo "Missing GOOGLE_SERVICES_JSON secret" && exit 1)
-          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          python3 -m json.tool android/app/google-services.json > /dev/null
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          p = json.loads(Path("android/app/google-services.json").read_text())
-          info = p.get("project_info")
-          if not isinstance(info, dict) or not info.get("project_number"):
-              raise SystemExit("Invalid Android Firebase config: project_info.project_number is missing. Check the GitHub secret GOOGLE_SERVICES_JSON.")
-          clients = p.get("client")
-          if not isinstance(clients, list):
-              raise SystemExit("Invalid Android Firebase config: client[] is missing. Download google-services.json for the Android app.")
-          packages = [
-              c.get("client_info", {}).get("android_client_info", {}).get("package_name")
-              for c in clients if isinstance(c, dict)
-          ]
-          print("Firebase project number:", info["project_number"])
-          print("Firebase Android package names:", ", ".join(x for x in packages if x) or "(none)")
-          if "app.novelia.reader" not in packages:
-              raise SystemExit("Firebase config does not contain Android package app.novelia.reader.")
-          PY
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
         working-directory: android
