@@ -12,7 +12,8 @@
   document.head.appendChild(style);
 
   var target = window.location.href;
-  var loginUrl = new URL("./login.html", window.location.href);
+  var appRoot = new URL("/novelia/", window.location.origin);
+  var loginUrl = new URL("login.html", appRoot);
   loginUrl.searchParams.set("next", target);
 
   import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm")
