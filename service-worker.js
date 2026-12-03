@@ -1,35 +1,3 @@
-importScripts(
-  "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
-  "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"
-);
-
-const NOVELIA_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDMcjZ_8ltVkM0ZqBEQ-PMsKyoEjYSfwpQ",
-  authDomain: "novelia-5af05.firebaseapp.com",
-  projectId: "novelia-5af05",
-  storageBucket: "novelia-5af05.firebasestorage.app",
-  messagingSenderId: "74999457319",
-  appId: "1:74999457319:web:9f26c0ba7c8de067531002",
-  measurementId: "G-SCR515YG95"
-};
-firebase.initializeApp(NOVELIA_FIREBASE_CONFIG);
-const firebaseMessaging = firebase.messaging();
-
-firebaseMessaging.onBackgroundMessage(payload => {
-  const data = payload.data || {};
-  const notification = payload.notification || {};
-  const title = notification.title || data.title || "Novelia";
-  const options = {
-    body: notification.body || data.body || "Tu as une nouvelle notification.",
-    icon: "./icons/icon-192.png",
-    badge: "./icons/icon-192.png",
-    data: { url: data.url || "./notifications.html" },
-    tag: data.notification_id || undefined,
-    renotify: false
-  };
-  return self.registration.showNotification(title, options);
-});
-
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || "./notifications.html", self.location.href).href;
@@ -82,7 +50,6 @@ const APP_FILES = [
   "./offline.html",
   "./bottom-nav.js",
   "./analytics.js",
-  "./push-client.js",
   "./theme-gold.css",
   "./home-banners.css",
   "./christmas.css",
