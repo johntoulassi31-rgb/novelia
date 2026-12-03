@@ -33,14 +33,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore Firebase Android configuration
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          test -n "$GOOGLE_SERVICES_JSON" || (echo "Missing GOOGLE_SERVICES_JSON secret" && exit 1)
-          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          python3 -m json.tool android/app/google-services.json > /dev/null
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
