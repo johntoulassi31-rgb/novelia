@@ -7,7 +7,7 @@
   if (publicPages.indexOf(file) !== -1) return;
 
   var style = document.createElement("style");
-  style.textContent = "html.novelia-auth-pending body{visibility:hidden!important}html.novelia-auth-error body{visibility:visible!important}";
+  style.textContent = "html.novelia-auth-pending body{visibility:hidden!important}";
   document.documentElement.classList.add("novelia-auth-pending");
   document.head.appendChild(style);
 
@@ -32,12 +32,26 @@
       document.documentElement.classList.remove("novelia-auth-pending");
     })
     .catch(function () {
-      document.documentElement.classList.remove("novelia-auth-pending");
-      document.documentElement.classList.add("novelia-auth-error");
-      var notice = document.createElement("div");
-      notice.setAttribute("role", "alert");
-      notice.style.cssText = "position:fixed;z-index:99999;inset:0 0 auto;padding:16px;background:#702d43;color:#fff;text-align:center;font:14px Arial,sans-serif";
-      notice.textContent = "Impossible de vérifier ta connexion. Vérifie Internet puis actualise la page ou connecte-toi.";
-      document.body.insertBefore(notice, document.body.firstChild);
+      var blocker = document.createElement("div");
+      blocker.setAttribute("role", "alert");
+      blocker.style.cssText = "position:fixed;z-index:2147483647;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;background:#f7f1e8;color:#38282d;text-align:center;font:16px Arial,sans-serif";
+      var title = document.createElement("strong");
+      title.textContent = "Connexion non vérifiée";
+      var message = document.createElement("p");
+      message.textContent = "Novelia ne peut pas vérifier ta session. Vérifie ta connexion Internet puis réessaie.";
+      var retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Réessayer";
+      retry.style.cssText = "padding:12px 22px;border:0;border-radius:8px;background:#702d43;color:#fff;font-weight:bold";
+      retry.addEventListener("click", function () { window.location.reload(); });
+      var login = document.createElement("a");
+      login.href = loginUrl.href;
+      login.textContent = "Aller à la connexion";
+      login.style.color = "#702d43";
+      blocker.appendChild(title);
+      blocker.appendChild(message);
+      blocker.appendChild(retry);
+      blocker.appendChild(login);
+      document.documentElement.appendChild(blocker);
     });
 })();
