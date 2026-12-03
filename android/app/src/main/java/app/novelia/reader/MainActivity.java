@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private boolean resumeAfterFocusGain = false;
     private boolean pauseWasCausedByFocus = false;
     private static final String HOME = "https://johntoulassi31-rgb.github.io/novelia/";
+    private static final String LOGIN = "https://johntoulassi31-rgb.github.io/novelia/login.html";
     private static final long EXIT_BACK_INTERVAL_MS = 2000;
     private long lastBackPressedAt = 0;
 
@@ -130,10 +131,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        if (savedInstanceState == null) {
-            String launchUrl = getNotificationUrl(getIntent());
-            webView.loadUrl(launchUrl == null ? HOME : launchUrl);
-        } else webView.restoreState(savedInstanceState);
+        String launchUrl = getNotificationUrl(getIntent());
+        webView.loadUrl(buildLoginUrl(launchUrl == null ? HOME : launchUrl));
         requestPushToken();
     }
 
@@ -179,6 +178,10 @@ public class MainActivity extends Activity {
         webView.evaluateJavascript("(function(){if(window.NoveliaPush)window.NoveliaPush.registerNativeToken(" + quoted + ");})();", null);
     }
 
+    private String buildLoginUrl(String destination) {
+        return LOGIN + "?next=" + Uri.encode(destination == null ? HOME : destination);
+    }
+
     private String getNotificationUrl(Intent intent) {
         if (intent == null) return null;
         String url = intent.getStringExtra("notification_url");
@@ -196,7 +199,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         String url = getNotificationUrl(intent);
-        if (url != null && webView != null) webView.loadUrl(url);
+        if (webView != null) webView.loadUrl(buildLoginUrl(url == null ? HOME : url));
     }
 
     private View createSplashOverlay() {
