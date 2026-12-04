@@ -70,8 +70,9 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 }
 /* Vue autonome de modification d’un chapitre, sur toutes les tailles d’écran */
 .chapter-editor-mode #workspace,.chapter-editor-mode #managePanel,.chapter-editor-mode #editStoryPanel{display:block!important;visibility:visible!important}
-.chapter-editor-mode #managePanel>.panel{display:block!important;visibility:visible!important}
-.chapter-editor-mode #managePanel>.panel>:not(#editStoryPanel){display:none!important}
+.chapter-editor-mode #managePanel>#editStoryPanel{display:block!important;visibility:visible!important}
+.chapter-editor-mode #managePanel>.panel:not(#editStoryPanel){display:none!important;visibility:hidden!important}
+
 .chapter-editor-mode #workspace.hidden,.chapter-editor-mode #managePanel.hidden,.chapter-editor-mode #editStoryPanel.hidden{display:block!important}
 
 .chapter-editor-mode main>header,
@@ -128,7 +129,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .chapter-editor-mode #chapterForm>.form-actions:last-child #saveChapterButton{display:inline-flex!important;visibility:visible!important;opacity:1!important;width:auto;flex:1}
 .chapter-editor-mode #chapterForm>.form-actions:last-child #cancelChapter{width:auto;flex:0 0 auto}
 .chapter-editor-mode #chapterPublish{width:auto}
-@media(max-width:600px){.chapter-editor-mode{padding:0}.chapter-editor-mode main{max-width:none}.chapter-editor-mode #workspace>.tabs,.chapter-editor-mode main>header,.chapter-editor-mode #managePanel>.panel{display:block!important;visibility:visible!important}.chapter-editor-mode #managePanel>.panel>:not(#editStoryPanel){display:none!important}.chapter-editor-mode #managePanel{display:block!important}.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:8px;border:0}.chapter-editor-mode #editStoryForm,.chapter-editor-mode #chapterList,.chapter-editor-mode #editStoryPanel>hr,.chapter-editor-mode #editStoryPanel>.section-heading{display:none!important}.chapter-editor-mode #chapterForm{margin:0!important}.chapter-editor-mode .chapter-editor-topbar{margin:0 -8px;padding:10px 12px}.chapter-editor-mode .chapter-media-trigger{min-height:145px}.chapter-editor-mode .chapter-editor-title{font-size:25px!important}.chapter-editor-mode .chapter-editor-body{font-size:18px!important;min-height:55vh!important}}
+@media(max-width:600px){.chapter-editor-mode{padding:0}.chapter-editor-mode main{max-width:none}.chapter-editor-mode #workspace>.tabs,.chapter-editor-mode main>header,.chapter-editor-mode #managePanel>.panel:not(#editStoryPanel){display:none!important;visibility:hidden!important}.chapter-editor-mode #managePanel{display:block!important}.chapter-editor-mode #editStoryPanel{display:block!important;margin:0;padding:8px;border:0}.chapter-editor-mode #editStoryForm,.chapter-editor-mode #chapterList,.chapter-editor-mode #editStoryPanel>hr,.chapter-editor-mode #editStoryPanel>.section-heading{display:none!important}.chapter-editor-mode #chapterForm{margin:0!important}.chapter-editor-mode .chapter-editor-topbar{margin:0 -8px;padding:10px 12px}.chapter-editor-mode .chapter-media-trigger{min-height:145px}.chapter-editor-mode .chapter-editor-title{font-size:25px!important}.chapter-editor-mode .chapter-editor-body{font-size:18px!important;min-height:55vh!important}}
 
 .chapter-schedule-box{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .chapter-schedule-box input{width:100%;max-width:100%}
