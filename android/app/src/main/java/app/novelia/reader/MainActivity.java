@@ -35,8 +35,8 @@ public class MainActivity extends Activity {
     private View splashOverlay;
     private MediaSession mediaSession;
     private static MainActivity instance;
-    private String currentMediaTitle = "Novelia";
-    private String currentMediaAuthor = "Novelia";
+    private String currentMediaTitle = "Stelloria";
+    private String currentMediaAuthor = "Stelloria";
     private final AudioManager.OnAudioFocusChangeListener audioFocusListener = this::handleAudioFocusChange;
     private boolean hasAudioFocus = false;
     private boolean resumeAfterFocusGain = false;
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
         screen.addView(content, contentParams);
 
         TextView brand = new TextView(this);
-        brand.setText("Novelia");
+        brand.setText("Stelloria");
         brand.setTextColor(Color.rgb(255, 207, 91));
         brand.setTextSize(58);
         brand.setTypeface(Typeface.SERIF, Typeface.ITALIC);
@@ -261,12 +261,12 @@ public class MainActivity extends Activity {
             sendPlayerCommand("pause");
             return;
         }
-        currentMediaTitle = title == null ? "Novelia" : title;
-        currentMediaAuthor = author == null ? "Novelia" : author;
+        currentMediaTitle = title == null ? "Stelloria" : title;
+        currentMediaAuthor = author == null ? "Stelloria" : author;
         mediaSession.setMetadata(new MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, title == null ? "Novelia" : title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, author == null ? "Novelia" : author)
-            .putString(MediaMetadata.METADATA_KEY_ALBUM, "Novelia · Lecture audio")
+            .putString(MediaMetadata.METADATA_KEY_TITLE, title == null ? "Stelloria" : title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, author == null ? "Stelloria" : author)
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, "Stelloria · Lecture audio")
             .build());
         long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
             | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP;
@@ -390,6 +390,6 @@ public class MainActivity extends Activity {
             return;
         }
         lastBackPressedAt = now;
-        Toast.makeText(this, "Appuyez encore sur Retour pour quitter Novelia", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Appuyez encore sur Retour pour quitter Stelloria", Toast.LENGTH_SHORT).show();
     }
 }
