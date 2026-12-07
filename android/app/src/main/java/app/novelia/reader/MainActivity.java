@@ -42,7 +42,6 @@ public class MainActivity extends Activity {
     private boolean resumeAfterFocusGain = false;
     private boolean pauseWasCausedByFocus = false;
     private static final String HOME = "https://johntoulassi31-rgb.github.io/novelia/";
-    private static final String LOGIN = "https://johntoulassi31-rgb.github.io/novelia/login.html";
     private static final long EXIT_BACK_INTERVAL_MS = 2000;
     private long lastBackPressedAt = 0;
 
