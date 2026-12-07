@@ -1,4 +1,4 @@
-// Génère une page HTML indexable par histoire publiée + met à jour sitemap.xml.
+// Génère les fiches publiques Stelloria et met à jour le sitemap XML.
 // Usage : node scripts/generate-stories.mjs   (Node 18+)
 // Test hors-ligne : node scripts/generate-stories.mjs --input mock.json
 import { readFile, writeFile, mkdir, readdir, rm } from "node:fs/promises";
