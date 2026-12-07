@@ -30,7 +30,7 @@
         window.location.replace(loginUrl.href);
         return;
       }
-      document.documentElement.classList.remove("novelia-auth-pending");
+      document.documentElement.classList.remove("stelloria-auth-pending");
     })
     .catch(function () {
       var blocker = document.createElement("div");
