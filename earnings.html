@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#fbf8f1"><meta name="robots" content="noindex,nofollow">
-<title>Mes revenus | Novelia</title><link rel="stylesheet" href="theme-gold.css">
+<title>Mes revenus | Stelloria</title><link rel="stylesheet" href="theme-gold.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#392b08;font:15px/1.55 Arial,sans-serif}
 header{padding:14px 18px;background:#f9f4ea;border-bottom:1px solid #eee3c9;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -17,8 +17,9 @@ button.secondary{background:#e9dfc8}button:disabled{opacity:.5;cursor:not-allowe
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e8dcc2}
 .row:last-child{border-bottom:0}.amount{font-weight:bold;white-space:nowrap}.positive{color:#286b3d}.negative{color:#9a342d}.notice{padding:12px;border-radius:9px;background:#fffaf0;border:1px solid #e8dcc2}
 small{color:#756746}@media(max-width:540px){main{padding:15px 12px 45px}.balance{font-size:28px}}
-</style><link rel="stylesheet" href="palette.css?v=1">
+</style><link rel="stylesheet" href="palette.css?v=3">
 <script src="./auth-gate.js?v=1" defer></script>
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
 </head>
 <body>
 <header><a href="profile.html">← Mon profil</a><nav><a href="publish.html">Studio d’écriture</a> · <a id="adminLink" href="earnings-admin.html" hidden>Administration des revenus</a></nav></header>
@@ -43,7 +44,7 @@ small{color:#756746}@media(max-width:540px){main{padding:15px 12px 45px}.balance
 </form>
 <div id="destinations"></div>
 </section>
-<h2>Demander un retrait</h2><p class="muted">Les plafonds journaliers, hebdomadaires et mensuels sont communs à tous les auteurs de Novelia.</p>
+<h2>Demander un retrait</h2><p class="muted">Les plafonds journaliers, hebdomadaires et mensuels sont communs à tous les auteurs de Stelloria.</p>
 <section class="card">
 <form id="payoutForm"><div class="field"><label for="destination">Moyen de retrait</label><select id="destination" required><option value="">Choisir un numéro…</option></select></div>
 <div class="field"><label for="amount">Montant à retirer (XOF)</label><input id="amount" type="number" min="1" step="1" required></div>
@@ -52,7 +53,7 @@ small{color:#756746}@media(max-width:540px){main{padding:15px 12px 45px}.balance
 </section>
 <h2>Historique des gains</h2><section class="card"><div id="ledger"><p class="muted">Chargement…</p></div></section>
 <h2>Demandes de retrait</h2><section class="card"><div id="payoutHistory"><p class="muted">Chargement…</p></div></section>
-<p><a href="index.html">Retour à l’accueil Novelia</a></p>
+<p><a href="index.html">Retour à l’accueil Stelloria</a></p>
 </main>
 <script type="module">
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
