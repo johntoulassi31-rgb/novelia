@@ -1,12 +1,3 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#171044" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#F4C96B" android:pathData="M54,15a2.2,2.2 0,1 0,0 4.4a2.2,2.2 0,1 0,0 -4.4M27,29a1.5,1.5 0,1 0,0 3a1.5,1.5 0,1 0,0 -3M81,29a1.5,1.5 0,1 0,0 3a1.5,1.5 0,1 0,0 -3"/>
-    <path android:strokeColor="#F4C96B" android:strokeWidth="1.2" android:fillColor="#00000000" android:pathData="M27,31L43,23L54,18L67,24L81,31"/>
-    <path android:fillColor="#E9B84F" android:pathData="M50,25c-10,4 -16,14 -16,24c0,13 9,22 21,28c-5,-7 -6,-14 -4,-20c2,-8 9,-14 17,-18c-9,1 -16,5 -21,12c-3,-9 -1,-18 3,-26z"/>
-    <path android:fillColor="#C78BFF" android:pathData="M60,68c8,-17 17,-30 29,-41c-3,18 -12,33 -26,46c-2,2 -5,0 -3,-5z"/>
-    <path android:strokeColor="#F4C96B" android:strokeWidth="1.5" android:fillColor="#00000000" android:pathData="M54,71C40,59 25,62 15,77C29,72 41,75 54,88C67,75 79,72 93,77C83,62 68,59 54,71z"/>
-    <path android:strokeColor="#F4C96B" android:strokeWidth="1.4" android:fillColor="#00000000" android:pathData="M54,71L54,88"/>
-    <path android:fillColor="#FFF0B5" android:pathData="M54,55l2.5,6.5L63,64l-6.5,2.5L54,73l-2.5,-6.5L45,64l6.5,-2.5z"/>
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/stelloria_launcher"
+    android:gravity="fill" />
