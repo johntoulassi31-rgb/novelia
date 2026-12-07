@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Connexion | Novelia</title>
+  <title>Connexion | Stelloria</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #fbf8f1; color: #3b2c08; font-family: Arial, sans-serif; }
@@ -23,14 +23,15 @@
     .social-btn{background:#fff;border:1px solid #d8cba9;color:#302716}.social-btn.facebook{background:#eef3ff;border-color:#cbd8f0}.social-btn:disabled{opacity:.55}
   </style>
   <link rel="stylesheet" href="theme-gold.css">
-<link rel="stylesheet" href="palette.css?v=1">
+<link rel="stylesheet" href="palette.css?v=3">
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
 </head>
 <body>
   <main class="panel">
-    <h1>Novelia</h1>
+    <h1>Stelloria</h1>
     <p>Connecte-toi pour retrouver ton univers de lecture.</p>
     <form id="authForm">
-      <label for="username">Pseudonyme Novelia</label>
+      <label for="username">Pseudonyme Stelloria</label>
       <input id="username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username" placeholder="Ex. PlumeObsidienne">
       <p style="font-size:13px;margin:6px 0 0">Obligatoire pour créer un compte : 3 à 24 caractères, lettres, chiffres ou _.</p>
       <label for="email">Adresse e-mail</label>
@@ -51,7 +52,7 @@
       <button type="button" class="social-btn facebook" id="facebookSignup">Créer un compte avec Facebook</button>
     </form>
     <p id="message" role="status" aria-live="polite"></p>
-    <p style="text-align:center;font-size:13px">Inscris-toi ou connecte-toi pour accéder à Novelia.</p>
+    <p style="text-align:center;font-size:13px">Inscris-toi ou connecte-toi pour accéder à Stelloria.</p>
   </main>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
