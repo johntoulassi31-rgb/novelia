@@ -1,2 +1,2 @@
-# novelia
-Novelia — plateforme de lecture de romans et webtoons
+# stelloria
+Stelloria — plateforme de lecture de romans et webtoons
