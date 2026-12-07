@@ -1,15 +1,15 @@
-/* Garde d'accès global Novelia : toute page applicative exige une session Supabase. */
+/* Garde d'accès global Stelloria : toute page applicative exige une session Supabase. */
 (function () {
   "use strict";
   var path = window.location.pathname;
   var file = path.split("/").pop() || "index.html";
   var publicPages = ["index.html", "discovery.html", "authors.html", "public-profile.html", "ambassadeur.html", "palmares.html", "login.html", "reset-password.html", "confidentialite.html", "copyright.html", "offline.html"];
-  var isPublicStory = path.indexOf("/novelia/histoire/") !== -1 && /\\.html$/i.test(file);
+  var isPublicStory = path.indexOf("/novelia/histoire/") !== -1 && /\.html$/i.test(file);
   if (publicPages.indexOf(file) !== -1 || isPublicStory) return;
 
   var style = document.createElement("style");
   style.textContent = "html.stelloria-auth-pending body{visibility:hidden!important}";
-  document.documentElement.classList.add("novelia-auth-pending");
+  document.documentElement.classList.add("stelloria-auth-pending");
   document.head.appendChild(style);
 
   var target = window.location.href;
