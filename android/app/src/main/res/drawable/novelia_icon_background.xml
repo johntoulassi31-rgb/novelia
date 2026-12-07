@@ -1,3 +1,4 @@
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/stelloria_launcher"
-    android:gravity="fill" />
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#10082E" />
+</shape>
