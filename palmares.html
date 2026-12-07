@@ -42,7 +42,7 @@ async function load(){
    const entry=r.novelia_contest_entries||{},story=entry.stories||{},profile=profiles.get(entry.author_id)||{},row=el("article","entry");
    row.append(el("span","rank","#"+(i+1)));
    if(story.cover_url){const img=el("img","cover");img.src=story.cover_url;img.alt="Couverture de "+(story.title||"l’œuvre");img.loading="lazy";row.append(img);}
-   const body=el("div","");body.append(el("strong","",story.title||"Œuvre participante"),el("p","muted",(profile.display_name||profile.username||"Auteur Novelia")+(profile.username?" · @"+profile.username:"")),el("p","muted","Score final : "+Number(r.final_score||0).toFixed(2)+"/10 · Jury : "+Number(r.jury_score||0).toFixed(2)+"/10 · Votes : "+Number(r.vote_count||0)));
+   const body=el("div","");body.append(el("strong","",story.title||"Œuvre participante"),el("p","muted",(profile.display_name||profile.username||"Auteur Stelloria")+(profile.username?" · @"+profile.username:"")),el("p","muted","Score final : "+Number(r.final_score||0).toFixed(2)+"/10 · Jury : "+Number(r.jury_score||0).toFixed(2)+"/10 · Votes : "+Number(r.vote_count||0)));
    const awards=awardByEntry.get(r.entry_id)||[];for(const a of awards){const badge=el("span","award",labels[a.award_type]||"Distinction");badge.title=a.prize_description||"";body.append(badge);}
    row.append(body);card.append(row);
   });
