@@ -20,13 +20,13 @@ public class NoveliaPlaybackService extends Service {
     private static final String CHANNEL_ID = "novelia_audio";
     private static final int NOTIFICATION_ID = 4102;
     private MediaSession.Token sessionToken;
-    private String currentTitle = "Novelia";
+    private String currentTitle = "Stelloria";
     private boolean playing = true;
 
     @Override public void onCreate() {
         super.onCreate();
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Lecture audio Novelia", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Lecture audio Stelloria", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Commandes de lecture audio");
             channel.setShowBadge(false);
             getSystemService(NotificationManager.class).createNotificationChannel(channel);
