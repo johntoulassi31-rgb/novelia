@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#faf6ec">
 <meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://johntoulassi31-rgb.github.io/novelia/copyright.html">
-<title>Signaler une atteinte aux droits d’auteur — Novelia</title>
-<meta name="description" content="Déposer et suivre une réclamation concernant les droits d’auteur sur Novelia.">
+<title>Signaler une atteinte aux droits d’auteur — Stelloria</title>
+<meta name="description" content="Déposer et suivre une réclamation concernant les droits d’auteur sur Stelloria.">
 <link rel="stylesheet" href="theme-gold.css">
 <style>
 :root{--bg:#fbf9f2;--panel:#f9f4e9;--text:#362b0f;--muted:#7a6b44;--line:#f1e7d0;--accent:#856513;--gold:#c79d31}
@@ -21,15 +21,16 @@ button,.button{border:0;border-radius:10px;padding:11px 16px;background:var(--go
 button:disabled{opacity:.6;cursor:wait}.message{display:none;padding:12px;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}.message.show{display:block}.message.error{background:#f6e7e7;color:#7d1111}.message.success{background:#eaf3e9;color:#245c2d}.claim{padding:14px;border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fffdf8}.claim h3{margin:0 0 6px;font-size:1rem}.status{font-size:.8rem;font-weight:700;color:#72530d}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.panel{padding:15px}}
 </style>
-<link rel="stylesheet" href="palette.css?v=1">
+<link rel="stylesheet" href="palette.css?v=3">
 <script src="./auth-gate.js?v=1" defer></script>
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
 </head>
 <body>
 <header><a href="index.html">✦ NOVELIA</a></header>
 <main>
 <section class="panel">
 <h1>Réclamation relative aux droits d’auteur</h1>
-<p class="muted">Ce formulaire est réservé aux personnes qui estiment détenir des droits sur une œuvre publiée sur Novelia, ou être habilitées à agir pour leur titulaire. Fournis des informations exactes et suffisamment précises pour permettre un examen sérieux.</p>
+<p class="muted">Ce formulaire est réservé aux personnes qui estiment détenir des droits sur une œuvre publiée sur Stelloria, ou être habilitées à agir pour leur titulaire. Fournis des informations exactes et suffisamment précises pour permettre un examen sérieux.</p>
 <p class="note">Une réclamation n’entraîne pas automatiquement le retrait d’une œuvre. L’équipe examine les éléments communiqués et peut demander des précisions aux parties concernées.</p>
 <div id="authMessage" class="message"></div>
 <form id="claimForm">
@@ -43,12 +44,12 @@ button:disabled{opacity:.6;cursor:wait}.message{display:none;padding:12px;border
 <option value="representative">Je représente le titulaire des droits</option>
 <option value="exclusive_licensee">Je détiens une licence exclusive</option>
 </select>
-<label for="targetType">Type de contenu concerné sur Novelia *</label>
+<label for="targetType">Type de contenu concerné sur Stelloria *</label>
 <select id="targetType" required><option value="story">Roman / Webtoon</option><option value="chapter">Chapitre</option></select>
-<label for="targetId">Identifiant du contenu Novelia (UUID) *</label>
+<label for="targetId">Identifiant du contenu Stelloria (UUID) *</label>
 <input id="targetId" required maxlength="36" placeholder="Identifiant de l’œuvre ou du chapitre">
 <label for="targetTitle">Titre du contenu concerné *</label>
-<input id="targetTitle" required maxlength="300" placeholder="Titre visible sur Novelia">
+<input id="targetTitle" required maxlength="300" placeholder="Titre visible sur Stelloria">
 <label for="originalUrl">Lien vers l’œuvre originale (si disponible)</label>
 <input id="originalUrl" type="url" maxlength="2048" placeholder="https://…">
 <label for="evidenceUrl">Lien vers une preuve ou un document utile (facultatif)</label>
@@ -58,7 +59,7 @@ button:disabled{opacity:.6;cursor:wait}.message{display:none;padding:12px;border
 <label class="check"><input id="authorized" type="checkbox" required><span>Je déclare être titulaire des droits concernés ou être autorisé(e) à agir pour leur titulaire.</span></label>
 <label class="check"><input id="goodFaith" type="checkbox" required><span>Je déclare que les informations fournies sont exactes et que ma réclamation est faite de bonne foi.</span></label>
 <p class="note">Les informations de contact et les pièces communiquées sont réservées au traitement de la réclamation et ne sont pas affichées publiquement.</p>
-<div class="actions"><button id="submitClaim" type="submit">Envoyer la réclamation</button><a class="button" href="index.html">Retour à Novelia</a></div>
+<div class="actions"><button id="submitClaim" type="submit">Envoyer la réclamation</button><a class="button" href="index.html">Retour à Stelloria</a></div>
 </form>
 <div id="formMessage" class="message" role="status" aria-live="polite"></div>
 </section>
