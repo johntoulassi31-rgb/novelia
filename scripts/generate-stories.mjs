@@ -14,7 +14,7 @@ const STATIC_PAGES = [
   ["", 1.0],
   ["discovery.html", 0.8],
   ["authors.html", 0.7],
-  ["novelia-plus.html", 0.6],
+  ["palmares.html", 0.6],
   ["ambassadeur.html", 0.5],
 ];
 
@@ -63,9 +63,9 @@ function page(s, author) {
   const type = s.story_type === "webtoon" ? "Webtoon" : "Roman";
   const url = `${BASE}histoire/${encodeURIComponent(s.id)}.html`;
   const read = `${BASE}reader.html?db_story=${encodeURIComponent(s.id)}`;
-  const desc = clip(s.description, 155) || `${type} publié sur Novelia.`;
+  const desc = clip(s.description, 155) || `${type} publié sur Stelloria.`;
   const cover = safeUrl(s.cover_url);
-  const title = `${s.title} – ${type} de ${author} | Novelia`;
+  const title = `${s.title} – ${type} de ${author} | Stelloria`;
   const ld = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
@@ -85,10 +85,10 @@ function page(s, author) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="robots" content="index,follow,max-image-preview:large">\n<script src="${BASE}auth-gate.js?v=1" defer></script>
+<meta name="robots" content="index,follow,max-image-preview:large">\n
 <link rel="canonical" href="${esc(url)}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="Novelia">
+<meta property="og:site_name" content="Stelloria Plumes">
 <meta property="og:title" content="${esc(s.title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
@@ -108,13 +108,13 @@ p{white-space:pre-line}
 </style>
 </head>
 <body>
-<header><a href="${BASE}">Novelia</a></header>
+<header><a href="${BASE}">Stelloria</a></header>
 <main>
 ${cover ? `<img src="${esc(cover)}" alt="Couverture de ${esc(s.title)}" loading="eager">\n` : ""}<div class="info">
 <h1>${esc(s.title)}</h1>
 <div class="meta">${esc(type)} · par ${esc(author)}${s.genre ? " · " + esc(s.genre) : ""}</div>
 <p>${esc(s.description || "")}</p>
-<a class="btn" href="${esc(read)}">Lire sur Novelia</a>
+<a class="btn" href="${esc(read)}">Lire sur Stelloria</a>
 <button class="btn alt" id="share" type="button" data-title="${esc(s.title)}" data-url="${esc(url)}">Partager</button>
 <p class="muted" id="shareMsg" role="status"></p>
 </div>
@@ -122,7 +122,7 @@ ${cover ? `<img src="${esc(cover)}" alt="Couverture de ${esc(s.title)}" loading=
 <script>
 (function(){var b=document.getElementById("share");if(!b)return;
 b.addEventListener("click",function(){
-var d={title:b.dataset.title,text:"Lis « "+b.dataset.title+" » sur Novelia",url:b.dataset.url};
+var d={title:b.dataset.title,text:"Lis « "+b.dataset.title+" » sur Stelloria",url:b.dataset.url};
 if(navigator.share){navigator.share(d).catch(function(){});return;}
 var m=document.getElementById("shareMsg");
 if(navigator.clipboard){navigator.clipboard.writeText(d.url).then(function(){m.textContent="Lien copié.";},function(){m.textContent=d.url;});}else{m.textContent=d.url;}
@@ -135,7 +135,7 @@ if(navigator.clipboard){navigator.clipboard.writeText(d.url).then(function(){m.t
 
 async function main() {
   const data = await loadData();
-  const names = new Map(data.profiles.map((p) => [String(p.id), p.display_name || p.username || "Auteur Novelia"]));
+  const names = new Map(data.profiles.map((p) => [String(p.id), p.display_name || p.username || "Auteur Stelloria"]));
   const ok = data.chapters ? new Set(data.chapters.map(String)) : null;
   const stories = data.stories.filter((s) => s.id && s.title && (!ok || ok.has(String(s.id))));
 
