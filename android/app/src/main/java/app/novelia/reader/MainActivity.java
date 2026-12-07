@@ -174,9 +174,9 @@ public class MainActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView tagline = new TextView(this);
-        tagline.setText("Lire sans limites");
+        tagline.setText("Chaque histoire est une étoile.\nChaque lecteur, un univers.");
         tagline.setTextColor(Color.rgb(239, 205, 143));
-        tagline.setTextSize(15);
+        tagline.setTextSize(14);
         tagline.setTypeface(Typeface.SERIF, Typeface.ITALIC);
         tagline.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams taglineParams = new LinearLayout.LayoutParams(
