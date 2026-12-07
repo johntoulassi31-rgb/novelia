@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Novelia — Lire sans limites",
-  "short_name": "Novelia",
-  "description": "Découvre des romans, des histoires et des webtoons sur Novelia.",
+  "name": "Stelloria — Lire sans limites",
+  "short_name": "Stelloria",
+  "description": "Chaque histoire est une étoile. Explore des romans et des webtoons dans Stelloria.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
