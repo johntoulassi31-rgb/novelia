@@ -1,4 +1,4 @@
-name: Build Novelia Android APK
+name: Build Stelloria Android APK
 
 on:
   push:
