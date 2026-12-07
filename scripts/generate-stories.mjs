@@ -144,7 +144,7 @@ async function main() {
   for (const s of stories) {
     const file = `${s.id}.html`;
     wanted.add(file);
-    await writeFile(path.join(OUT_DIR, file), page(s, names.get(String(s.author_id)) || "Auteur Novelia"));
+    await writeFile(path.join(OUT_DIR, file), page(s, names.get(String(s.author_id)) || "Auteur Stelloria"));
   }
   for (const f of await readdir(OUT_DIR)) {
     if (f.endsWith(".html") && !wanted.has(f)) await rm(path.join(OUT_DIR, f));
