@@ -119,14 +119,10 @@ public class MainActivity extends Activity {
             }
         });
         String launchUrl = getNotificationUrl(getIntent());
-        webView.loadUrl(buildLoginUrl(launchUrl == null ? HOME : launchUrl));
+        webView.loadUrl(launchUrl == null ? HOME : launchUrl);
     }
 
 
-
-    private String buildLoginUrl(String destination) {
-        return LOGIN + "?next=" + Uri.encode(destination == null ? HOME : destination);
-    }
 
     private String getNotificationUrl(Intent intent) {
         if (intent == null) return null;
@@ -145,7 +141,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         String url = getNotificationUrl(intent);
-        if (webView != null) webView.loadUrl(buildLoginUrl(url == null ? HOME : url));
+        if (webView != null) webView.loadUrl(url == null ? HOME : url);
     }
 
     private View createSplashOverlay() {
