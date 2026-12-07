@@ -5,7 +5,7 @@
 <script src="./auth-gate.js?v=1" defer></script>
 <link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
 </head><body>
-<header><a class="logo" href="index.html">✦ NOVELIA</a><nav><a href="index.html">Accueil</a><a href="discovery.html">Découverte</a><a href="community.html">Communauté</a><a href="contests.html">Concours</a><a href="palmares.html" aria-current="page">Palmarès</a><a href="profile.html">Mon profil</a></nav></header>
+<header><a class="logo" href="index.html">✦ STELLORIA</a><nav><a href="index.html">Accueil</a><a href="discovery.html">Découverte</a><a href="community.html">Communauté</a><a href="contests.html">Concours</a><a href="palmares.html" aria-current="page">Palmarès</a><a href="profile.html">Mon profil</a></nav></header>
 <main><section class="hero"><h1>Le palmarès Stelloria</h1><p class="muted">Les classements officiels, les distinctions et les auteurs qui ont marqué les concours littéraires de la communauté.</p><p id="status" role="status">Chargement du palmarès…</p></section>
 <section class="stats" aria-label="Statistiques du palmarès"><div class="stat"><strong id="contestCount">—</strong>Concours publiés</div><div class="stat"><strong id="authorCount">—</strong>Auteurs récompensés</div><div class="stat"><strong id="entryCount">—</strong>Œuvres classées</div><div class="stat"><strong id="awardCount">—</strong>Distinctions attribuées</div></section>
 <h2>Concours et classements officiels</h2><div id="archive" class="grid"><p class="empty">Chargement…</p></div></main><footer>© Stelloria — Les histoires méritent d’être célébrées.</footer>
@@ -13,7 +13,7 @@
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
-const labels={grand_prix:"🏆 Grand Prix Novelia",prix_jury:"⚖️ Prix du jury",prix_public:"❤️ Prix du public",coup_de_coeur:"✨ Coup de cœur du jury"};
+const labels={grand_prix:"🏆 Grand Prix Stelloria",prix_jury:"⚖️ Prix du jury",prix_public:"❤️ Prix du public",coup_de_coeur:"✨ Coup de cœur du jury"};
 const fmt=v=>v?new Intl.DateTimeFormat("fr-FR",{year:"numeric",month:"long",day:"numeric"}).format(new Date(v)):"Date non précisée";
 async function load(){
  const archive=$("archive");
