@@ -3,11 +3,12 @@
   "use strict";
   var path = window.location.pathname;
   var file = path.split("/").pop() || "index.html";
-  var publicPages = ["login.html", "reset-password.html", "confidentialite.html", "offline.html"];
-  if (publicPages.indexOf(file) !== -1) return;
+  var publicPages = ["index.html", "discovery.html", "authors.html", "public-profile.html", "ambassadeur.html", "palmares.html", "login.html", "reset-password.html", "confidentialite.html", "copyright.html", "offline.html"];
+  var isPublicStory = path.indexOf("/novelia/histoire/") !== -1 && /\\.html$/i.test(file);
+  if (publicPages.indexOf(file) !== -1 || isPublicStory) return;
 
   var style = document.createElement("style");
-  style.textContent = "html.novelia-auth-pending body{visibility:hidden!important}";
+  style.textContent = "html.stelloria-auth-pending body{visibility:hidden!important}";
   document.documentElement.classList.add("novelia-auth-pending");
   document.head.appendChild(style);
 
@@ -38,7 +39,7 @@
       var title = document.createElement("strong");
       title.textContent = "Connexion non vérifiée";
       var message = document.createElement("p");
-      message.textContent = "Novelia ne peut pas vérifier ta session. Vérifie ta connexion Internet puis réessaie.";
+      message.textContent = "Stelloria ne peut pas vérifier ta session. Vérifie ta connexion Internet puis réessaie.";
       var retry = document.createElement("button");
       retry.type = "button";
       retry.textContent = "Réessayer";
