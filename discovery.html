@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fbf8f1">
 <meta name="description" content="Explore les romans, webtoons et nouvelles histoires publiés sur Stelloria. Trouve ta prochaine lecture selon tes envies.">
-<title>Découvrir des romans et webtoons | Stelloria</title>
+<title>Découvrir des romans et webtoons | Stelloria Plumes</title>
 <style>
 :root{color-scheme:light;--bg:#fbf8f1;--panel:#f8f3e6;--border:#f0e6cd;--text:#392b08;--muted:#675937;--accent:#7d5f12;--button:#c3941c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;line-height:1.5}
@@ -30,7 +30,7 @@ h1,h2{line-height:1.2}h1{margin:0 0 8px;font-size:clamp(26px,5vw,38px)}h2{font-s
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:site_name" content="Stelloria">
+<meta property="og:site_name" content="Stelloria Plumes">
 <meta property="og:title" content="Découvrir des romans et webtoons | Stelloria">
 <meta property="og:description" content="Explore les romans, webtoons et nouvelles histoires publiés sur Stelloria. Trouve ta prochaine lecture selon tes envies.">
 <meta property="og:url" content="https://johntoulassi31-rgb.github.io/novelia/discovery.html">
@@ -42,7 +42,7 @@ h1,h2{line-height:1.2}h1{margin:0 0 8px;font-size:clamp(26px,5vw,38px)}h2{font-s
 </head>
 <body>
 <header>
-  <a class="logo" href="index.html">✦ NOVELIA</a>
+  <a class="logo" href="index.html">✦ STELLORIA</a>
   <nav aria-label="Navigation principale">
     <a href="index.html">Accueil</a>
     <a href="community.html">Communauté</a>\n    <a href="contests.html">Concours</a>
@@ -109,7 +109,7 @@ async function trackDiscoveryEvent(storyId, eventType, sourceSection) {
     event_type: eventType,
     source_section: sourceSection
   });
-  if (error && error.code !== "23505") console.debug("Novelia discovery tracking:", error.message);
+  if (error && error.code !== "23505") console.debug("Stelloria discovery tracking:", error.message);
 }
 const impressionObserver = typeof IntersectionObserver !== "undefined"
   ? new IntersectionObserver(entries => {
@@ -135,9 +135,9 @@ function renderCards(targetId, stories, emptyText) {
     if (story.cover_url) {
       const img = document.createElement("img"); img.className = "cover"; img.src = story.cover_url;
       img.alt = "Couverture de " + safeText(story.title, "cette histoire"); img.loading = "lazy";
-      img.onerror = () => { const fallback = document.createElement("div"); fallback.className = "no-cover"; fallback.textContent = safeText(story.title, "Novelia"); img.replaceWith(fallback); };
+      img.onerror = () => { const fallback = document.createElement("div"); fallback.className = "no-cover"; fallback.textContent = safeText(story.title, "Stelloria"); img.replaceWith(fallback); };
       card.append(img);
-    } else { const cover = document.createElement("div"); cover.className = "no-cover"; cover.textContent = safeText(story.title, "Novelia"); card.append(cover); }
+    } else { const cover = document.createElement("div"); cover.className = "no-cover"; cover.textContent = safeText(story.title, "Stelloria"); card.append(cover); }
     const info = document.createElement("div"); info.className = "info";
     const title = document.createElement("h3"); title.textContent = safeText(story.title, "Histoire sans titre");
     const details = document.createElement("p"); details.textContent = (story.story_type === "webtoon" ? "Webtoon" : "Roman") + " · " + safeText(story.genre, "Autre");
@@ -337,7 +337,7 @@ async function loadDiscovery() {
     latestStories=[...items].sort((a,b)=>(Date.parse(b.created_at||"")||0)-(Date.parse(a.created_at||"")||0)).slice(0,12);
     applyDiscoveryFilters();
   } catch (err) {
-    console.error("Novelia découverte:", err);
+    console.error("Stelloria découverte:", err);
     $("status").textContent = "Impossible de charger la découverte : " + (err?.message || "erreur inconnue");
     ["recommended","trending","latest"].forEach(id => renderCards(id, [], "Erreur de chargement. Vérifie ta connexion puis recharge la page."));
   }
