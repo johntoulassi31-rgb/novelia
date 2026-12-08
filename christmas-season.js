@@ -14,7 +14,7 @@
   if (!document.getElementById("christmasRibbon") && !document.querySelector(".christmas-greeting")) {
     var ribbon = document.createElement("div");
     ribbon.className = "christmas-greeting";
-    ribbon.innerHTML = '<span aria-hidden="true">✦</span><strong>Joyeuses fêtes chez Novelia</strong><span>Des histoires à partager, de la magie à chaque page.</span><span aria-hidden="true">✦</span>';
+    ribbon.innerHTML = '<span aria-hidden="true">✦</span><strong>Joyeuses fêtes chez Stelloria</strong><span>Des histoires à partager, de la magie à chaque page.</span><span aria-hidden="true">✦</span>';
     var header = document.querySelector("header");
     if (header && header.parentNode) header.parentNode.insertBefore(ribbon, header.nextSibling);
     else document.body.insertBefore(ribbon, document.body.firstChild);
