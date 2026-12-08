@@ -1,9 +1,9 @@
 {
-  "versionCode": 12,
-  "versionName": "1.1.1",
-  "downloadUrl": "https://github.com/johntoulassi31-rgb/novelia/releases/download/v1.1.1/app-release.apk",
+  "versionCode": 16,
+  "versionName": "1.2.3",
+  "downloadUrl": "https://github.com/johntoulassi31-rgb/novelia/releases/download/v1.2.3/app-release.apk",
   "releaseNotes": [
-    "Ajout des notifications de mise à jour",
+    "Mise à jour de l’icône Stelloria",
     "Améliorations de stabilité"
   ]
 }
