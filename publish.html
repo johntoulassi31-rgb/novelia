@@ -1030,20 +1030,21 @@ async function syncPendingOfflineChapters(storyId = null) {
     // Une interruption après l'insertion distante ne doit pas créer un doublon
     // lors de la prochaine tentative de synchronisation.
     if (!saved) {
-      const existing = await supabase.from("chapters").select("id,title")
+      const existing = await supabase.from("chapters").select(chapterSelect)
         .eq("story_id", localChapter.story_id)
         .eq("chapter_number", values.chapter_number)
         .maybeSingle();
       if (existing.error) throw existing.error;
       if (existing.data) {
-        if (String(existing.data.title || "") !== values.title) {
-          throw new Error("Le numéro " + values.chapter_number + " est déjà utilisé dans cette histoire. Le brouillon local est conservé.");
+        // Un chapitre local nouvellement créé ne doit jamais écraser un chapitre distant
+        // simplement parce que son numéro et son titre correspondent.
+        const sameContent = String(existing.data.title || "") === values.title
+          && String(existing.data.content || "") === values.content;
+        if (!sameContent) {
+          throw new Error("Le chapitre " + values.chapter_number + " existe déjà en ligne avec un contenu différent. Ton brouillon hors connexion est conservé ; compare les deux versions avant de choisir.");
         }
-        const updated = await supabase.from("chapters").update(values)
-          .eq("id", existing.data.id).eq("story_id", localChapter.story_id)
-          .select(chapterSelect).single();
-        if (updated.error) throw updated.error;
-        saved = updated.data;
+        // Cas d'une interruption après l'insertion distante : on reconnaît le doublon exact.
+        saved = existing.data;
       } else {
         const inserted = await supabase.from("chapters").insert({ story_id: localChapter.story_id, ...values })
           .select(chapterSelect).single();
