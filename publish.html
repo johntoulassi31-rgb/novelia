@@ -1965,16 +1965,30 @@ chapterForm.addEventListener("submit", async event => {
       if (!title || !content) throw new Error("Le titre et le contenu du chapitre sont obligatoires.");
       const chapterId = $("chapterId").value;
       const existing = chapterMode === "edit" ? chaptersForSelectedStory.find(ch => ch.id === chapterId) : null;
+      // Une modification hors ligne d’un chapitre déjà distant reste un brouillon privé.
+      // Elle ne doit jamais dépublier ni modifier automatiquement un chapitre déjà visible.
+      if (existing && !existing.local_only && !String(existing.id).startsWith("local-")) {
+        queueChapterAutosave();
+        setChapterAutosaveStatus("Modification conservée comme brouillon privé sur cet appareil. Reconnecte-toi pour l’appliquer au chapitre.", "success");
+        showMessage("Brouillon local enregistré. Le chapitre en ligne n’a pas été modifié.", "success");
+        toggleFocusMode(false);
+        chapterForm.classList.add("hidden");
+        return;
+      }
       const nextNumber = chaptersForSelectedStory.reduce((max,item)=>Math.max(max,Number(item.chapter_number)||0),0)+1;
       const localChapter = {...(existing||{}), id:existing?.id || ("local-"+Date.now()), story_id:selectedStory.id, title, content, chapter_number:existing?.chapter_number || nextNumber, is_published:false, scheduled_at:null, is_premium:false, price_xof:null, local_only:true};
+      const allCached = readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch => ch.id !== localChapter.id);
+      if (!writeOfflineCache(OFFLINE_CHAPTERS_KEY, [...allCached, localChapter])) {
+        setChapterAutosaveStatus("Espace de stockage insuffisant : le chapitre n’a pas pu être ajouté à la liste hors ligne. Copie ton texte avant de quitter.", "error");
+        showMessage("Échec de l’enregistrement local. Copie ton texte avant de fermer l’éditeur.", "error");
+        return;
+      }
       chaptersForSelectedStory = existing
         ? chaptersForSelectedStory.map(ch => ch.id === chapterId ? localChapter : ch)
         : [...chaptersForSelectedStory, localChapter];
-      const allCached = readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch => ch.id !== localChapter.id);
-      writeOfflineCache(OFFLINE_CHAPTERS_KEY, [...allCached, localChapter]);
       queueChapterAutosave();
       renderChapters();
-      setChapterAutosaveStatus("Chapitre conservé sur cet appareil. Il reste privé et sera à enregistrer dans ton compte après reconnexion.", "success");
+      setChapterAutosaveStatus("Chapitre conservé sur cet appareil. Il reste privé et sera synchronisé comme brouillon après reconnexion.", "success");
       showMessage("Chapitre enregistré localement. Il n’est pas encore synchronisé avec ton compte.", "success");
       toggleFocusMode(false);
       chapterForm.classList.add("hidden");
