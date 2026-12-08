@@ -14,7 +14,7 @@ self.addEventListener("notificationclick", event => {
 });
 
 
-const CACHE_NAME = "novelia-shell-v108";
+const CACHE_NAME = "novelia-shell-v109";
 const CACHE_PREFIX = "novelia-shell-";
 const CDN_CACHE = "novelia-cdn-v2";
 const CDN_ORIGIN = "https://cdn.jsdelivr.net";
@@ -100,6 +100,8 @@ const APP_FILES = [
   "./roses.png",
   "./manifest.webmanifest",
   "./palette.css",
+  "./palette.css?v=3",
+  "./palette.css?v=4",
   "./service-worker.js",
   "./suspension-banner.js",
   "./theme-gold.css",
