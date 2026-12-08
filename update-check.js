@@ -1,7 +1,7 @@
 (() => {
   "use strict";
-  if (window.__noveliaUpdateCheckStarted || !window.NoveliaNativeApp ||
-      typeof window.NoveliaNativeApp.getVersionCode !== "function") return;
+  if (window.__noveliaUpdateCheckStarted || !window.StelloriaNativeApp ||
+      typeof window.StelloriaNativeApp.getVersionCode !== "function") return;
   window.__noveliaUpdateCheckStarted = true;
 
   const manifestUrl = "./updates.json?check=" + Date.now();
@@ -11,7 +11,7 @@
       return response.json();
     })
     .then(update => {
-      const installedCode = Number(window.NoveliaNativeApp.getVersionCode());
+      const installedCode = Number(window.StelloriaNativeApp.getVersionCode());
       const latestCode = Number(update.versionCode);
       if (!Number.isFinite(latestCode) || latestCode <= installedCode ||
           !update.downloadUrl || document.getElementById("novelia-update-banner")) return;
@@ -32,11 +32,11 @@
       const banner = document.createElement("section");
       banner.id = "novelia-update-banner";
       banner.setAttribute("role", "dialog");
-      banner.setAttribute("aria-label", "Mise à jour de Novelia disponible");
+      banner.setAttribute("aria-label", "Mise à jour de Stelloria disponible");
       const notes = Array.isArray(update.releaseNotes) ? update.releaseNotes.slice(0, 3).join(" · ") : "";
       banner.innerHTML = `
         <button class="novelia-update-close" type="button" aria-label="Fermer">×</button>
-        <h3>Une nouvelle version de Novelia est disponible</h3>
+        <h3>Une nouvelle version de Stelloria est disponible</h3>
         <p>Version ${String(update.versionName || latestCode)}.${notes ? " " + notes : ""}</p>
         <div class="novelia-update-actions">
           <a href="${String(update.downloadUrl).replace(/"/g, "%22")}" rel="noopener">Télécharger la mise à jour</a>
@@ -46,5 +46,5 @@
       banner.querySelector(".novelia-update-close").addEventListener("click", () => banner.remove());
       banner.querySelector(".novelia-update-later").addEventListener("click", () => banner.remove());
     })
-    .catch(error => console.info("Novelia : vérification des mises à jour ignorée.", error));
+    .catch(error => console.info("Stelloria : vérification des mises à jour ignorée.", error));
 })();
