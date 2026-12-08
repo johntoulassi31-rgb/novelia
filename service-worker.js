@@ -14,7 +14,7 @@ self.addEventListener("notificationclick", event => {
 });
 
 
-const CACHE_NAME = "novelia-shell-v114";
+const CACHE_NAME = "novelia-shell-v115";
 const CACHE_PREFIX = "novelia-shell-";
 const CDN_CACHE = "novelia-cdn-v2";
 const CDN_ORIGIN = "https://cdn.jsdelivr.net";
@@ -83,7 +83,6 @@ const APP_FILES = [
   "./icons/icon-maskable-512.png",
   "./icons/stelloria-icon.svg",
   "./icons/stelloria-logo-original.png",
-  "./automne.png",
   "./icon-192.png",
   "./icon-512.png",
   "./images/automne.png",
@@ -96,8 +95,6 @@ const APP_FILES = [
   "./images/lune.png",
   "./images/roses.png",
   "./images/ville.png",
-  "./lune.png",
-  "./roses.png",
   "./manifest.webmanifest",
   "./palette.css",
   "./palette.css?v=3",
