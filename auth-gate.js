@@ -19,6 +19,8 @@
 
   function showVerificationProblem(offline) {
     document.documentElement.classList.remove("stelloria-auth-pending");
+    // Hors ligne, afficher la page mise en cache ; les fonctions serveur resteront indisponibles.
+    if (offline) return;
     var blocker = document.createElement("div");
     blocker.setAttribute("role", "alert");
     blocker.style.cssText = "position:fixed;z-index:2147483647;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;background:#10082e;color:#f6f0ff;text-align:center;font:16px Arial,sans-serif";
