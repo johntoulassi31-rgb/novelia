@@ -1,19 +1,15 @@
-/* Stelloria — thème clair bleu ciel et blanc, interface de lecture */
-:root{color-scheme:light;--nv-bg:#F4FAFE;--nv-bg-soft:#EAF6FD;--nv-panel:#FFFFFF;--nv-panel-2:#E5F3FC;--nv-border:#D5EAF7;--nv-text:#18364A;--nv-muted:#647D8E;--nv-gold:#49AEE8;--nv-gold-soft:#78C8F3;--nv-ink:#FFFFFF;--nv-rose:#8CCFF4;--nv-violet:#B7E2FA}
-html{background:var(--nv-bg)!important;color-scheme:light}body{background:var(--nv-bg)!important;color:var(--nv-text)!important}
-header,nav,footer,[role=navigation]{background-color:#FFFFFF!important;color:var(--nv-text)!important;border-color:var(--nv-border)!important}
-main,.container,.page,.content,.wrapper{color:var(--nv-text)}
-section,article,.panel,.card,.book,.story-item,.stats-panel,.intro,.modal,.dropdown-menu,.menu-card,.quick-create,.discovery-filters,.book-card,.chapter,.comments-panel,.settings-card,.form-card{background-color:var(--nv-panel)!important;color:var(--nv-text)!important;border-color:var(--nv-border)!important}
-input,textarea,select{background:#FFFFFF!important;color:var(--nv-text)!important;border-color:var(--nv-border)!important}input::placeholder,textarea::placeholder{color:var(--nv-muted)!important;opacity:1}
-button,.button,.btn,.primary,.read,.button-link,a[role=button]{background:linear-gradient(135deg,#72C7F2,#3D9FD9)!important;color:#FFFFFF!important;border-color:#49AEE8!important;box-shadow:0 4px 14px #368FC326}
-button.secondary,.secondary,.btn.secondary,.favorite-button,.story-like-button{background:var(--nv-panel-2)!important;color:#247FB5!important;border:1px solid var(--nv-border)!important;box-shadow:none}
-a{color:#258BCB}
-h1,h2,h3,h4,strong,.logo,.brand{color:#247FB5!important}
-p,small,label,.muted,.note,.meta,.intro,.summary,.reading-info,footer{color:var(--nv-muted)}
-hr{border-color:var(--nv-border)!important}.tabs,.tab,.pill,.badge,.status,.tag{border-color:var(--nv-border)!important}.tabs button,.tab{color:var(--nv-muted)!important}.tabs button.active,.tab.active,.tab[aria-selected=true]{color:#258BCB!important;border-color:#49AEE8!important}
-img.cover,.cover,.placeholder,.no-cover{border-color:var(--nv-border)!important}::selection{background:#B7E2FA;color:#18364A}:focus-visible{outline:2px solid #49AEE8!important;outline-offset:2px}
-button.danger,.danger,.delete-button,[data-action="delete"]{background:#C84F63!important;color:#FFFFFF!important;border-color:#E58A99!important}
-.success{background:#E6F7EE!important;color:#216B47!important;border-color:#A9DEC2!important}
-.error{background:#FFF0F2!important;color:#9D3045!important;border-color:#E7A8B3!important}
-.warning{background:#FFF7E5!important;color:#805B14!important;border-color:#E8D29A!important}
+/* Stelloria — palette strictement blanc, bleu ciel et bleu très pâle */
+:root{color-scheme:light;--nv-bg:#F4FAFE;--nv-bg-soft:#EAF6FD;--nv-panel:#FFFFFF;--nv-panel-2:#EAF6FD;--nv-border:#CDE8F7;--nv-text:#176B96;--nv-muted:#4B91B8;--nv-gold:#49B5E8;--nv-gold-soft:#83D2F5;--nv-ink:#FFFFFF;--nv-rose:#B9E5FA;--nv-violet:#DDF2FC}
+html{background:#F4FAFE!important;color-scheme:light!important}body{background:#F4FAFE!important;color:#176B96!important}
+header,nav,footer,[role=navigation],.topbar,.bottom-nav{background:#FFFFFF!important;color:#176B96!important;border-color:#CDE8F7!important}
+main,.container,.page,.content,.wrapper{color:#176B96!important}
+section,article,.panel,.card,.book,.story-item,.stats-panel,.intro,.modal,.dropdown-menu,.menu-card,.quick-create,.discovery-filters,.book-card,.chapter,.comments-panel,.settings-card,.form-card,[class*="panel"],[class*="card"],[class*="modal"]{background:#FFFFFF!important;color:#176B96!important;border-color:#CDE8F7!important}
+input,textarea,select{background:#FFFFFF!important;color:#176B96!important;border-color:#B9DFF3!important}input::placeholder,textarea::placeholder{color:#4B91B8!important;opacity:1}
+button,.button,.btn,.primary,.read,.button-link,a[role=button]{background:linear-gradient(135deg,#83D2F5,#49B5E8)!important;color:#FFFFFF!important;border:1px solid #49B5E8!important;box-shadow:0 4px 14px rgba(73,181,232,.16)!important}
+button.secondary,.secondary,.btn.secondary,.favorite-button,.story-like-button{background:#EAF6FD!important;color:#247FAE!important;border:1px solid #CDE8F7!important;box-shadow:none!important}
+a{color:#258BCB!important}h1,h2,h3,h4,strong,.logo,.brand{color:#258BCB!important}
+p,small,label,.muted,.note,.meta,.summary,.reading-info,footer{color:#4B91B8}
+hr,.tabs,.tab,.pill,.badge,.status,.tag{border-color:#CDE8F7!important}.tabs button,.tab{color:#4B91B8!important}.tabs button.active,.tab.active,.tab[aria-selected=true]{color:#258BCB!important;border-color:#49B5E8!important}
+img.cover,.cover,.placeholder,.no-cover{border-color:#CDE8F7!important}::selection{background:#B9E5FA;color:#176B96}:focus-visible{outline:2px solid #49B5E8!important;outline-offset:2px}
+button.danger,.danger,.delete-button,[data-action="delete"],.success,.error,.warning{background:#EAF6FD!important;color:#176B96!important;border:1px solid #B9DFF3!important}
 [aria-disabled=true],:disabled{opacity:.62}
