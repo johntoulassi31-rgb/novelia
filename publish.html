@@ -2090,8 +2090,12 @@ chapterForm.addEventListener("submit", async event => {
       const previousMediaPath = chapterMediaStoragePath(previousMedia?.media_url,savedChapter.id);
       const uploaded=await uploadChapterMedia(mediaFile,savedChapter.id);
       const {data:mediaRow,error:mediaError}=await supabase.from("chapters").update({media_url:uploaded.url,media_type:uploaded.type}).eq("id",savedChapter.id).eq("story_id",selectedStory.id).select("id,media_url,media_type").maybeSingle();
-      if(mediaError)throw mediaError;
-      if(!mediaRow)throw new Error("Le média a été envoyé, mais son association au chapitre n’a pas été confirmée. L’ancien média est conservé.");
+      if(mediaError || !mediaRow){
+        const {error:rollbackError}=await supabase.storage.from(CHAPTER_MEDIA_BUCKET).remove([uploaded.path]);
+        if(rollbackError)console.warn("Nouveau média non associé conservé dans le stockage :",rollbackError.message);
+        if(mediaError)throw mediaError;
+        throw new Error("Le média a été envoyé, mais son association au chapitre n’a pas été confirmée. L’ancien média est conservé.");
+      }
       savedChapter={...savedChapter,...mediaRow};
       chaptersForSelectedStory=chaptersForSelectedStory.map(item=>item.id===savedChapter.id?savedChapter:item);
       $("chapterMediaInput").value="";
