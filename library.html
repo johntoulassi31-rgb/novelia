@@ -41,6 +41,7 @@ function storyIdFromKey(key){return String(key||"").startsWith("db_")?String(key
 function isDbKey(key){const id=storyIdFromKey(key);return /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)}
 function storyLink(key){return isDbKey(key)?"reader.html?db_story="+encodeURIComponent(storyIdFromKey(key)):"reader.html?story="+encodeURIComponent(key)}
 const OFFLINE_LIBRARY_DB="novelia-reader-offline";
+function getLocalReadingProgress(){try{const value=JSON.parse(localStorage.getItem("novelia_progress")||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return{}}}
 function getOfflineLibraryRecords(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){resolve([]);return;}const req=indexedDB.open(OFFLINE_LIBRARY_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("stories"))req.result.createObjectStore("stories",{keyPath:"id"});};req.onsuccess=()=>{const db=req.result;try{const tx=db.transaction("stories","readonly"),get=tx.objectStore("stories").getAll();get.onsuccess=()=>{resolve(get.result||[]);db.close();};get.onerror=()=>{reject(get.error);db.close();};}catch(error){db.close();reject(error);}};req.onerror=()=>reject(req.error||new Error("Stockage hors connexion inaccessible."));});}
 function titleFor(key){const id=storyIdFromKey(key);return storyMap.get(id)?.title||demoNames[key]||demoNames[id]||"Histoire Novelia"}
 function safe(tag,text,cls=""){const e=document.createElement(tag);e.textContent=text??"";if(cls)e.className=cls;return e}
@@ -100,6 +101,7 @@ async function load(){
     if(!chapterError)(chapters||[]).forEach(ch=>{const sid=String(ch.story_id);chapterCounts.set(sid,(chapterCounts.get(sid)||0)+1);if(!chapterDetails.has(sid))chapterDetails.set(sid,[]);chapterDetails.get(sid).push({title:ch.title,chapter_number:ch.chapter_number});if(ch.created_at){if(!chapterDates.has(sid))chapterDates.set(sid,[]);chapterDates.get(sid).push(ch.created_at);}});
    }
   }
+  const localProgress=getLocalReadingProgress();
   const knownKeys=new Set([...library,...historyRows].map(row=>String(row.story_key)));
   offlineRecords.forEach(record=>{
    if(!record?.id||!record.story||!Array.isArray(record.chapters)||!record.chapters.length)return;
@@ -108,7 +110,16 @@ async function load(){
    if(!storyMap.has(id))storyMap.set(id,{id,title:story.title||"Histoire téléchargée",description:story.description||"",cover_url:(record.media&&record.media[story.cover])||story.cover||"",genre:story.genre||"Autre",story_type:story.type==="Webtoon"?"webtoon":"roman",status:"published",author_id:story.authorId||null});
    chapterCounts.set(id,record.chapters.length);
    chapterDetails.set(id,record.chapters.map(ch=>({title:ch.title,chapter_number:ch.chapter_number||0})));
-   if(!knownKeys.has(key))historyRows.push({story_key:key,last_chapter:0,last_read_at:record.savedAt||new Date().toISOString(),offline_download:true});
+   const local=localProgress[key];
+   const localChapter=Number.isInteger(local?.chapter)&&local.chapter>=0?Math.min(local.chapter+1,record.chapters.length):0;
+   const localTime=Date.parse(local?.updatedAt||"")||0;
+   const existing=historyRows.find(row=>String(row.story_key)===key);
+   if(existing){
+    const cloudTime=Date.parse(existing.last_read_at||"")||0;
+    if(localChapter>0&&localTime>cloudTime){existing.last_chapter=localChapter;existing.last_read_at=local.updatedAt;existing.offline_download=true;}
+   }else{
+    historyRows.push({story_key:key,last_chapter:localChapter,last_read_at:localChapter&&localTime?local.updatedAt:(record.savedAt||new Date().toISOString()),offline_download:true});
+   }
   });
   renderBooks();renderLists();
   if(!navigator.onLine)setStatus(offlineRecords.length?"Mode hors connexion : "+offlineRecords.length+" histoire(s) téléchargée(s) disponibles dans ta bibliothèque.":"Hors connexion : aucune histoire téléchargée sur cet appareil.",offlineRecords.length?"success":"");
