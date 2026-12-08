@@ -1,4 +1,5 @@
-/* Finitions du thème bleu ciel et blanc de Stelloria */
+/* Stelloria — accents bleu ciel et blanc uniquement */
+:root{color-scheme:light;--gold:#49B5E8;--gold2:#83D2F5;--purple:#49B5E8;--accent:#49B5E8}
 [hidden]{display:none!important}
-.button,button.primary,.primary,.btn:not(.secondary){background-image:linear-gradient(135deg,#72C7F2 0%,#49AEE8 55%,#328FCB 100%);box-shadow:0 4px 14px rgba(54,143,195,.18)}
+.button,button.primary,.primary,.btn:not(.secondary){background-image:linear-gradient(135deg,#83D2F5 0%,#49B5E8 55%,#258BCB 100%)!important;color:#FFFFFF!important;border-color:#49B5E8!important;box-shadow:0 4px 14px rgba(73,181,232,.16)!important}
 .button:hover,button.primary:hover,.primary:hover,.btn:not(.secondary):hover{filter:brightness(1.04)}
