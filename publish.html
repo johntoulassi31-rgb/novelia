@@ -444,17 +444,28 @@ function showCoverPreview(file, prefix) {
   const url=URL.createObjectURL(file);setUrl(url);img.src=url;name.textContent=file.name;wrap.classList.remove("hidden");
 }
 
+function chapterMediaStoragePath(url, chapterId) {
+  const marker = "/storage/v1/object/public/" + CHAPTER_MEDIA_BUCKET + "/";
+  const value = String(url || "");
+  const index = value.indexOf(marker);
+  if (index < 0 || !currentUser || !selectedStory || !chapterId) return null;
+  try {
+    const path = decodeURIComponent(value.slice(index + marker.length).split(/[?#]/)[0]);
+    const expectedPrefix = currentUser.id + "/" + selectedStory.id + "/" + chapterId + "/";
+    return path.startsWith(expectedPrefix) ? path : null;
+  } catch { return null; }
+}
 async function uploadChapterMedia(file, chapterId) {
   if (!currentUser || !selectedStory || !chapterId) throw new Error("Enregistre d’abord le chapitre avant d’ajouter un média.");
   if (!ALLOWED_CHAPTER_MEDIA_TYPES.includes(file.type)) throw new Error("Format refusé. Choisis JPG, PNG, WebP, MP4 ou WebM.");
-  if (file.size > MAX_CHAPTER_MEDIA_BYTES) throw new Error("Le média dépasse la limite de 25 Mo.");
+  if (!Number.isFinite(file.size) || file.size < 1 || file.size > MAX_CHAPTER_MEDIA_BYTES) throw new Error("Le média est vide ou dépasse la limite de 25 Mo.");
   const extension = ({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/webm":"webm"})[file.type];
   const path = currentUser.id + "/" + selectedStory.id + "/" + chapterId + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,10) + "." + extension;
   const {error} = await supabase.storage.from(CHAPTER_MEDIA_BUCKET).upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:false});
   if(error) throw new Error("Échec de l’envoi du média : " + error.message);
   const {data} = supabase.storage.from(CHAPTER_MEDIA_BUCKET).getPublicUrl(path);
   if(!data?.publicUrl) throw new Error("Adresse publique du média introuvable.");
-  return {url:data.publicUrl,type:file.type.startsWith("video/")?"video":"image"};
+  return {url:data.publicUrl,type:file.type.startsWith("video/")?"video":"image",path};
 }
 function renderChapterMedia(url,type) {
   const preview=$("chapterMediaPreview"); preview.replaceChildren();
@@ -2075,13 +2086,19 @@ chapterForm.addEventListener("submit", async event => {
     const mediaFile=$("chapterMediaInput").files?.[0] || null;
     if(mediaFile && savedChapter?.id){
       setChapterAutosaveStatus("Téléversement du média dans Supabase Storage…");
+      const previousMedia = chaptersForSelectedStory.find(item=>item.id===savedChapter.id);
+      const previousMediaPath = chapterMediaStoragePath(previousMedia?.media_url,savedChapter.id);
       const uploaded=await uploadChapterMedia(mediaFile,savedChapter.id);
       const {data:mediaRow,error:mediaError}=await supabase.from("chapters").update({media_url:uploaded.url,media_type:uploaded.type}).eq("id",savedChapter.id).eq("story_id",selectedStory.id).select("id,media_url,media_type").maybeSingle();
       if(mediaError)throw mediaError;
-      if(!mediaRow)throw new Error("Le média a été envoyé, mais son association au chapitre n’a pas été confirmée.");
+      if(!mediaRow)throw new Error("Le média a été envoyé, mais son association au chapitre n’a pas été confirmée. L’ancien média est conservé.");
       savedChapter={...savedChapter,...mediaRow};
       chaptersForSelectedStory=chaptersForSelectedStory.map(item=>item.id===savedChapter.id?savedChapter:item);
       $("chapterMediaInput").value="";
+      if(previousMediaPath && previousMediaPath!==uploaded.path){
+        const {error:cleanupError}=await supabase.storage.from(CHAPTER_MEDIA_BUCKET).remove([previousMediaPath]);
+        if(cleanupError)console.warn("Ancien média conservé dans le stockage :",cleanupError.message);
+      }
     }
     const {data:publicationRows,error:publicationError}=await supabase.from("chapters").select("id").eq("story_id",selectedStory.id).eq("is_published",true).eq("moderation_hidden",false).limit(1);
     if(publicationError)throw publicationError;
