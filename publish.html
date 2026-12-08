@@ -999,6 +999,47 @@ function writeOfflineCache(key, value) {
   try { localStorage.setItem(key + currentUser.id, JSON.stringify(value)); return true; } catch { return false; }
 }
 
+// Envoie les chapitres créés ou modifiés hors connexion sans jamais publier automatiquement.
+async function syncPendingOfflineChapters(storyId = null) {
+  if (!currentUser || !navigator.onLine) return { synced: 0, pending: 0 };
+  const cached = readOfflineCache(OFFLINE_CHAPTERS_KEY);
+  const pending = cached.filter(ch => ch?.local_only && (!storyId || ch.story_id === storyId));
+  if (!pending.length) return { synced: 0, pending: 0 };
+  const remaining = [...cached];
+  let synced = 0;
+  for (const localChapter of pending) {
+    if (!ownedStories.some(story => story.id === localChapter.story_id)) continue;
+    const values = {
+      title: String(localChapter.title || "Chapitre sans titre"),
+      content: String(localChapter.content || ""),
+      chapter_number: Number(localChapter.chapter_number) || 1,
+      is_published: false,
+      scheduled_at: null,
+      is_premium: false,
+      price_xof: null
+    };
+    let saved = null;
+    if (localChapter.id && !String(localChapter.id).startsWith("local-")) {
+      const result = await supabase.from("chapters").update(values)
+        .eq("id", localChapter.id).eq("story_id", localChapter.story_id)
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at").maybeSingle();
+      if (result.error) throw result.error;
+      saved = result.data;
+    }
+    if (!saved) {
+      const result = await supabase.from("chapters").insert({ story_id: localChapter.story_id, ...values })
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at").single();
+      if (result.error) throw result.error;
+      saved = result.data;
+    }
+    const index = remaining.findIndex(ch => ch.id === localChapter.id && ch.story_id === localChapter.story_id);
+    if (index >= 0) remaining[index] = saved;
+    synced++;
+  }
+  if (synced) writeOfflineCache(OFFLINE_CHAPTERS_KEY, remaining);
+  return { synced, pending: pending.length - synced };
+}
+
 async function loadOwnStories() {
   if (!currentUser) return;
   if (!navigator.onLine) {
@@ -1354,16 +1395,23 @@ async function loadChapters(storyId) {
     renderChapters();
     return;
   }
+  try { await syncPendingOfflineChapters(storyId); }
+  catch (syncError) { console.warn("Synchronisation d’un chapitre hors ligne différée :", syncError); }
   const { data, error } = await supabase.from("chapters")
     .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at")
     .eq("story_id", storyId)
     .order("chapter_number", { ascending: true });
   if (error) {
-    chaptersForSelectedStory = [];
-    chapterList.replaceChildren(make("p", "empty", "Impossible de charger les chapitres : " + error.message));
+    const cached = readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch => ch.story_id === storyId);
+    chaptersForSelectedStory = cached;
+    renderChapters();
+    chapterList.prepend(make("p", "empty", "Connexion au serveur impossible. Les chapitres enregistrés sur cet appareil restent disponibles."));
     return;
   }
-  chaptersForSelectedStory = data || [];
+  const remoteChapters = data || [];
+  const localPending = readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch => ch.story_id === storyId && ch.local_only);
+  chaptersForSelectedStory = [...remoteChapters.filter(ch => !localPending.some(local => local.id === ch.id)), ...localPending]
+    .sort((a,b) => Number(a.chapter_number || 0) - Number(b.chapter_number || 0));
   const allCached = readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch => ch.story_id !== storyId);
   writeOfflineCache(OFFLINE_CHAPTERS_KEY, [...allCached, ...chaptersForSelectedStory]);
   renderChapters();
@@ -2016,11 +2064,18 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flushPendingDrafts();
 });
 window.addEventListener("pagehide", () => { flushPendingDrafts(); });
-window.addEventListener("online", () => {
+window.addEventListener("online", async () => {
   if (!currentUser) return;
-  showMessage("Connexion rétablie. Tes brouillons locaux sont prêts à être synchronisés ; vérifie-les avant de les enregistrer dans ton compte.", "success");
+  showMessage("Connexion rétablie. Synchronisation de tes brouillons locaux…", "success");
   flushPendingDrafts();
-  loadOwnStories();
+  try {
+    await loadOwnStories();
+    const result = await syncPendingOfflineChapters();
+    if (result.synced) showMessage(result.synced + " chapitre(s) hors ligne synchronisé(s) dans tes brouillons. Ils restent privés jusqu’à publication.", "success");
+    if (selectedStory) await loadChapters(selectedStory.id);
+  } catch (error) {
+    showMessage("Synchronisation différée : ton texte reste conservé sur cet appareil. " + (error?.message || ""), "error");
+  }
 });
 window.addEventListener("offline", () => {
   account.textContent = "Connecté : " + (currentUser?.email || "compte Novelia") + " · hors ligne";
