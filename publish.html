@@ -1986,7 +1986,12 @@ chapterForm.addEventListener("submit", async event => {
       chaptersForSelectedStory = existing
         ? chaptersForSelectedStory.map(ch => ch.id === chapterId ? localChapter : ch)
         : [...chaptersForSelectedStory, localChapter];
-      queueChapterAutosave();
+      // Le cache des chapitres est la source locale de vérité pour cette création.
+      // Évite de générer en parallèle un brouillon distant sans chapter_id.
+      clearTimeout(chapterAutosaveTimer);
+      chapterAutosaveTimer = null;
+      chapterAutosavePending = false;
+      try { localStorage.removeItem(chapterDraftKey()); } catch {}
       renderChapters();
       setChapterAutosaveStatus("Chapitre conservé sur cet appareil. Il reste privé et sera synchronisé comme brouillon après reconnexion.", "success");
       showMessage("Chapitre enregistré localement. Il n’est pas encore synchronisé avec ton compte.", "success");
