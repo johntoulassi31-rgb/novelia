@@ -664,7 +664,13 @@ async function saveCreateDraftToCloud() {
         description: snapshot.description,
         type: snapshot.type,
         genre: snapshot.genre,
-        language: snapshot.language,category: snapshot.category,subcategory: snapshot.subcategory,ageRating: snapshot.ageRating,rating: snapshot.rating,topics: snapshot.topics,culturalNotes: snapshot.culturalNotes,
+        language: snapshot.language,
+        category: snapshot.category,
+        subcategory: snapshot.subcategory,
+        ageRating: snapshot.ageRating,
+        rating: snapshot.rating,
+        topics: snapshot.topics,
+        culturalNotes: snapshot.culturalNotes,
         cover: snapshot.cover,
         chapterTitle: snapshot.chapterTitle,
         status: snapshot.status,
@@ -962,6 +968,13 @@ async function initialize() {
       description: metadata.description || "",
       type: metadata.type || "roman",
       genre: metadata.genre || "Romance",
+      language: metadata.language || "fr",
+      category: metadata.category || "",
+      subcategory: metadata.subcategory || "",
+      ageRating: metadata.ageRating || "all",
+      rating: metadata.rating || null,
+      topics: Array.isArray(metadata.topics) ? metadata.topics : [],
+      culturalNotes: metadata.culturalNotes || "",
       cover: metadata.cover || "",
       chapterTitle: metadata.chapterTitle || "",
       status: metadata.status || "draft"
@@ -977,9 +990,14 @@ async function initialize() {
     if (cloudError) autosavePending = true;
     else queueAutosave();
   }
-  ["title","description","type","genre","cover","chapterTitle","content","status"].forEach(id => {
-    $(id).addEventListener("input", queueAutosave);
-    $(id).addEventListener("change", queueAutosave);
+  ["title","description","type","genre","language","category","subcategory","ageRating","ratingViolence","ratingSexual","ratingNudity","ratingLanguage","ratingSubstances","culturalNotes","cover","chapterTitle","content","status"].forEach(id => {
+    const field = $(id);
+    if (!field) return;
+    field.addEventListener("input", queueAutosave);
+    field.addEventListener("change", queueAutosave);
+  });
+  document.querySelectorAll('input[name="storyTopic"],#ageAcknowledgement,#policyAgreement').forEach(field => {
+    field.addEventListener("change", queueAutosave);
   });
   await loadOwnStories();
   const requestedStoryId = new URLSearchParams(location.search).get("edit_story");
