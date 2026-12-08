@@ -472,7 +472,8 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const supabase = createClient(
   "https://czwaokqpqgrghxeeyguq.supabase.co",
-  "sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"
+  "sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg",
+  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
 );
 
 const grid = document.getElementById("storiesGrid");
@@ -1370,12 +1371,19 @@ logoutButton.addEventListener("click", async () => {
   message.textContent = "Tu es déconnecté de Stelloria.";
 });
 
-const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-if (sessionError) {
+try {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    accountStatus.textContent = "Connexion indisponible";
+    message.textContent = navigator.onLine
+      ? "Impossible de vérifier la session pour le moment. Elle n'a pas été supprimée."
+      : "Mode hors connexion : les fonctions du compte seront disponibles au retour d'Internet.";
+  } else {
+    await handleSession(sessionData.session);
+  }
+} catch (sessionError) {
   accountStatus.textContent = "Connexion indisponible";
-  message.textContent = "Impossible de vérifier la session : " + sessionError.message;
-} else {
-  await handleSession(sessionData.session);
+  message.textContent = "La session n'a pas pu être vérifiée. Réessaie lorsque la connexion sera rétablie.";
 }
 
 // Le traitement est différé hors du callback d'authentification pour éviter de bloquer Supabase.
