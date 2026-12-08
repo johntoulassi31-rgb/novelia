@@ -48,13 +48,24 @@
 
   import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm")
     .then(function (module) {
-      // La garde vérifie la session mais ne lance pas un second processus de rafraîchissement.
+      // Active le rafraîchissement et renouvelle un jeton expiré avant d'ouvrir une page privée.
       var client = module.createClient(
         "https://czwaokqpqgrghxeeyguq.supabase.co",
         "sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg",
-        { auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: true } }
+        { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
       );
-      return client.auth.getSession();
+      return client.auth.getSession().then(function (result) {
+        if (!result || result.error || !result.data || !result.data.session) return result;
+        var session = result.data.session;
+        var expiresAt = Number(session.expires_at || 0);
+        if (expiresAt && expiresAt <= Math.floor(Date.now() / 1000) + 90) {
+          return client.auth.refreshSession().then(function (refreshed) {
+            if (refreshed.error) throw refreshed.error;
+            return refreshed;
+          });
+        }
+        return result;
+      });
     })
     .then(function (result) {
       if (!result || result.error) {
