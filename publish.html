@@ -1019,24 +1019,50 @@ async function syncPendingOfflineChapters(storyId = null) {
       price_xof: null
     };
     let saved = null;
+    const chapterSelect = "id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at";
     if (localChapter.id && !String(localChapter.id).startsWith("local-")) {
       const result = await supabase.from("chapters").update(values)
         .eq("id", localChapter.id).eq("story_id", localChapter.story_id)
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at").maybeSingle();
+        .select(chapterSelect).maybeSingle();
       if (result.error) throw result.error;
       saved = result.data;
     }
+    // Une interruption après l'insertion distante ne doit pas créer un doublon
+    // lors de la prochaine tentative de synchronisation.
     if (!saved) {
-      const result = await supabase.from("chapters").insert({ story_id: localChapter.story_id, ...values })
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at").single();
-      if (result.error) throw result.error;
-      saved = result.data;
+      const existing = await supabase.from("chapters").select("id,title")
+        .eq("story_id", localChapter.story_id)
+        .eq("chapter_number", values.chapter_number)
+        .maybeSingle();
+      if (existing.error) throw existing.error;
+      if (existing.data) {
+        if (String(existing.data.title || "") !== values.title) {
+          throw new Error("Le numéro " + values.chapter_number + " est déjà utilisé dans cette histoire. Le brouillon local est conservé.");
+        }
+        const updated = await supabase.from("chapters").update(values)
+          .eq("id", existing.data.id).eq("story_id", localChapter.story_id)
+          .select(chapterSelect).single();
+        if (updated.error) throw updated.error;
+        saved = updated.data;
+      } else {
+        const inserted = await supabase.from("chapters").insert({ story_id: localChapter.story_id, ...values })
+          .select(chapterSelect).single();
+        if (inserted.error) throw inserted.error;
+        saved = inserted.data;
+      }
     }
     const index = remaining.findIndex(ch => ch.id === localChapter.id && ch.story_id === localChapter.story_id);
     if (index >= 0) remaining[index] = saved;
+    if (!writeOfflineCache(OFFLINE_CHAPTERS_KEY, remaining)) {
+      throw new Error("Le chapitre est synchronisé, mais la mise à jour du cache local a échoué. Garde cet appareil et réessaie la synchronisation.");
+    }
+    // Nettoie les instantanés locaux associés à l'ancien identifiant temporaire.
+    try {
+      localStorage.removeItem("novelia_chapter_draft_v1_" + currentUser.id + "_" + localChapter.story_id + "_new");
+      if (localChapter.id) localStorage.removeItem("novelia_chapter_draft_v1_" + currentUser.id + "_" + localChapter.story_id + "_" + localChapter.id);
+    } catch {}
     synced++;
   }
-  if (synced) writeOfflineCache(OFFLINE_CHAPTERS_KEY, remaining);
   return { synced, pending: pending.length - synced };
 }
 
