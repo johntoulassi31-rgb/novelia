@@ -521,7 +521,7 @@ async function saveChapterPoll(chapterId) {
 async function uploadCover(file) {
   if (!currentUser) throw new Error("Connecte-toi avant d’envoyer une couverture.");
   if (!ALLOWED_COVER_TYPES.includes(file.type)) throw new Error("Format non accepté. Choisis une image JPG, PNG ou WebP.");
-  if (file.size > MAX_COVER_SIZE) throw new Error("L’image dépasse 5 Mo. Choisis un fichier plus léger.");
+  if (!Number.isFinite(file.size) || file.size < 1 || file.size > MAX_COVER_SIZE) throw new Error("L’image est vide ou dépasse 5 Mo. Choisis un fichier valide.");
   const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
   const uniqueName = Date.now() + "-" + Math.random().toString(36).slice(2, 10) + "." + extension;
   const path = currentUser.id + "/" + uniqueName;
@@ -1764,7 +1764,7 @@ $("uploadChapterAudio").addEventListener("click", async () => {
     $("chapterAudioStatus").textContent = "Choisis un fichier audio.";
     return;
   }
-  if (!ALLOWED_CHAPTER_AUDIO_TYPES.includes(file.type) || file.size > MAX_CHAPTER_AUDIO_BYTES) {
+  if (!ALLOWED_CHAPTER_AUDIO_TYPES.includes(file.type) || !Number.isFinite(file.size) || file.size < 1 || file.size > MAX_CHAPTER_AUDIO_BYTES) {
     $("chapterAudioStatus").textContent = "Format non accepté ou fichier supérieur à 15 Mo.";
     return;
   }
