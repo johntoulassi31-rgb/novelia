@@ -1,10 +1,10 @@
-name: Build and publish Novelia Android Release
+name: Build and publish Stelloria Android Release
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Version tag to publish (for example v1.0.6)"
+        description: "Version tag to publish (for example v1.2.1)"
         required: true
         type: string
   push:
@@ -64,7 +64,7 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/novelia-release.jks" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" >/dev/null
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/novelia-release.jks" >> "$GITHUB_ENV"
 
-      - name: Build signed release APK
+      - name: Build signed Stelloria release APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -78,15 +78,15 @@ jobs:
           zipalign -c -v 4 android/app/build/outputs/apk/release/app-release.apk
           apksigner verify --verbose android/app/build/outputs/apk/release/app-release.apk
 
-      - name: Upload release APK artifact
+      - name: Upload Stelloria release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: novelia-android-release
+          name: stelloria-android-release
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish GitHub Release
+      - name: Publish Stelloria GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
