@@ -14,7 +14,7 @@ self.addEventListener("notificationclick", event => {
 });
 
 
-const CACHE_NAME = "novelia-shell-v107";
+const CACHE_NAME = "novelia-shell-v108";
 const CACHE_PREFIX = "novelia-shell-";
 const CDN_CACHE = "novelia-cdn-v2";
 const CDN_ORIGIN = "https://cdn.jsdelivr.net";
@@ -83,6 +83,21 @@ const APP_FILES = [
   "./icons/icon-maskable-512.png",
   "./icons/stelloria-icon.svg",
   "./icons/stelloria-logo-original.png",
+  "./automne.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./images/automne.png",
+  "./images/badge-ambassadeur.png",
+  "./images/badge-ambassadeur.svg",
+  "./images/banner-accueil.svg",
+  "./images/banner-ambassadeur.svg",
+  "./images/banner-auteurs.svg",
+  "./images/banner-communaute.svg",
+  "./images/lune.png",
+  "./images/roses.png",
+  "./images/ville.png",
+  "./lune.png",
+  "./roses.png",
   "./manifest.webmanifest",
   "./palette.css",
   "./service-worker.js",
@@ -99,8 +114,14 @@ const EDITOR_MODULES = [
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Précharge les pages de rédaction, même si l'auteur ne les a jamais ouvertes.
-    await cache.addAll(APP_FILES);
+    // Précharge chaque ressource séparément : un fichier manquant ne bloque pas toute l'installation.
+    const precacheResults = await Promise.allSettled(APP_FILES.map(async path => {
+      const response = await fetch(path, { cache: "reload" });
+      if (!response.ok) throw new Error("Préchargement impossible : " + path);
+      await cache.put(path, response);
+    }));
+    const failedPrecache = precacheResults.filter(result => result.status === "rejected");
+    if (failedPrecache.length) console.warn("Stelloria : certaines ressources n'ont pas été mises en cache.", failedPrecache.length);
     // Précharge les points d'entrée Supabase utilisés par les pages d'écriture.
     // Les dépendances secondaires seront mises en cache au premier chargement en ligne.
     const cdnCache = await caches.open(CDN_CACHE);
