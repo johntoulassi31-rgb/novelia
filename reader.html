@@ -1142,14 +1142,16 @@ function renderNovel(chapter) {
 async function renderChapterPoll(chapter,container) {
   container.querySelector(".chapter-poll")?.remove();
   if(!isDatabaseStory||isOfflineMode||!chapter?.id)return;
+  const chapterId=chapter.id;
   try {
-    const {data:poll,error}=await supabase.from("chapter_polls").select("id,question").eq("chapter_id",chapter.id).maybeSingle();
-    if(error||!poll)return;
+    const {data:poll,error}=await supabase.from("chapter_polls").select("id,question").eq("chapter_id",chapterId).maybeSingle();
+    if(chapters[currentChapter]?.id!==chapterId||error||!poll)return;
     const {data:options,error:optionsError}=await supabase.from("chapter_poll_options").select("id,option_text,position,vote_count").eq("poll_id",poll.id).order("position");
-    if(optionsError||!options?.length)return;
+    if(chapters[currentChapter]?.id!==chapterId||optionsError||!options?.length)return;
     let myVote=null;
     if(currentUser){
       const {data:vote}=await supabase.from("chapter_poll_votes").select("option_id").eq("poll_id",poll.id).eq("user_id",currentUser.id).maybeSingle();
+      if(chapters[currentChapter]?.id!==chapterId)return;
       myVote=vote?.option_id||null;
     }
     const section=document.createElement("section");section.className="chapter-poll";
@@ -2026,6 +2028,7 @@ async function loadComments() {
     .eq("moderation_hidden", false)
     .order("created_at", {ascending:true});
 
+  if (chapters[currentChapter]?.id !== chapterId) return;
   if (error) {
     $("commentsStatus").textContent = "Impossible de charger les commentaires : " + error.message;
     return;
