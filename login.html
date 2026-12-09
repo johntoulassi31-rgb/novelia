@@ -45,6 +45,7 @@
       </label>
       <button type="submit" id="loginBtn">Se connecter</button>
       <button type="button" class="secondary" id="signupBtn">Créer un compte</button>
+      <button type="button" class="secondary" id="resendConfirmation" hidden>Renvoyer l’e-mail de confirmation</button>
       <div class="social-divider">OU AVEC UN RÉSEAU SOCIAL</div>
       <button type="button" class="social-btn" id="googleLogin">Continuer avec Google</button>
       <button type="button" class="social-btn facebook" id="facebookLogin">Continuer avec Facebook</button>
@@ -67,6 +68,7 @@
     const usernameInput = document.getElementById("username");
     const loginBtn = document.getElementById("loginBtn");
     const signupBtn = document.getElementById("signupBtn");
+    const resendBtn = document.getElementById("resendConfirmation");
     const forgotBtn = document.getElementById("forgotPassword");
     const message = document.getElementById("message");
     const socialButtons = ["googleLogin","facebookLogin","googleSignup","facebookSignup"].map(id => document.getElementById(id));
@@ -106,6 +108,7 @@
     function setLoading(loading) {
       loginBtn.disabled = loading;
       signupBtn.disabled = loading;
+      resendBtn.disabled = loading;
       socialButtons.forEach(button => button.disabled = loading);
       forgotBtn.style.pointerEvents = loading ? "none" : "auto";
       forgotBtn.setAttribute("aria-disabled", String(loading));
@@ -119,7 +122,16 @@
       try {
         const { error } = await supabase.auth.signInWithPassword({ email, password: passwordInput.value });
         if (error) {
-          showMessage("Connexion impossible. Vérifie ton adresse e-mail et ton mot de passe.");
+          if (error.code === "email_not_confirmed" || String(error.message || "").toLowerCase().includes("email not confirmed")) {
+            resendBtn.hidden = false;
+            showMessage("Ton adresse e-mail n’est pas encore confirmée. Consulte ta boîte de réception ou demande un nouvel e-mail de confirmation.");
+          } else if (error.code === "invalid_credentials") {
+            showMessage("Adresse e-mail ou mot de passe incorrect. Vérifie tes informations puis réessaie.");
+          } else if (error.status === 429 || String(error.code || "").includes("rate_limit")) {
+            showMessage("Trop de tentatives. Patiente quelques minutes avant de réessayer.");
+          } else {
+            showMessage("Connexion impossible : " + (error.message || "erreur inconnue"));
+          }
           return;
         }
         const { data: profile } = await supabase.from("profiles").select("username").eq("id", (await supabase.auth.getUser()).data.user.id).maybeSingle();
@@ -163,10 +175,12 @@
           return;
         }
         if (data.session) {
+          resendBtn.hidden = true;
           showMessage("Compte créé. Redirection...");
           window.location.href = "./index.html";
         } else {
-          showMessage("Inscription enregistrée. Consulte tes e-mails pour confirmer ton compte, puis connecte-toi.");
+          resendBtn.hidden = false;
+          showMessage("Inscription enregistrée. Consulte tes e-mails pour confirmer ton compte. Si tu ne reçois rien, tu peux demander un nouvel e-mail ci-dessous.");
         }
       } catch { showMessage("Une erreur réseau est survenue. Réessaie."); }
       finally { setLoading(false); }
@@ -207,6 +221,33 @@
     document.getElementById("googleSignup").addEventListener("click", () => socialAuth("google", true));
     document.getElementById("facebookSignup").addEventListener("click", () => socialAuth("facebook", true));
 
+    resendBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim();
+      if (!email) {
+        showMessage("Entre l’adresse e-mail utilisée lors de l’inscription.");
+        emailInput.focus();
+        return;
+      }
+      setLoading(true);
+      showMessage("Demande d’un nouvel e-mail de confirmation…");
+      try {
+        const { error } = await supabase.auth.resend({ type: "signup", email });
+        if (error) {
+          if (error.status === 429 || error.code === "over_email_send_rate_limit" || String(error.message || "").toLowerCase().includes("rate limit")) {
+            showMessage("La limite d’envoi est temporairement atteinte. Attends avant de demander un nouvel e-mail.");
+          } else {
+            showMessage("Impossible de renvoyer l’e-mail : " + (error.message || "erreur inconnue"));
+          }
+        } else {
+          showMessage("Demande envoyée. Vérifie ta boîte de réception et tes courriers indésirables.");
+        }
+      } catch {
+        showMessage("Une erreur réseau est survenue. Réessaie lorsque ta connexion sera stable.");
+      } finally {
+        setLoading(false);
+      }
+    });
+
     forgotBtn.addEventListener("click", async event => {
       event.preventDefault();
       const email = emailInput.value.trim();
@@ -218,7 +259,11 @@
           redirectTo: "https://johntoulassi31-rgb.github.io/novelia/reset-password.html"
         });
         if (error) {
-          showMessage("Impossible d'envoyer le lien pour le moment. Vérifie l'adresse et réessaie.");
+          if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+            showMessage("Limite temporaire d’envoi atteinte. Réessaie plus tard ; ne multiplie pas les demandes.");
+          } else {
+            showMessage("Impossible d'envoyer le lien : " + (error.message || "erreur inconnue"));
+          }
         } else {
           showMessage("Si un compte correspond à cette adresse, un lien de réinitialisation vient d'être envoyé. Vérifie aussi tes courriers indésirables.");
         }
