@@ -26,7 +26,7 @@ button:disabled{opacity:.6;cursor:wait}.secondary{background:#f3ebd7;border:1px 
 .hidden{display:none!important}.muted{color:var(--muted)}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.form-actions button{flex:1}.section-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
 #message{margin-top:16px;padding:12px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}#message:empty{display:none}.success{background:#f5eede;color:#0f7335}.error{background:#f5eddc;color:#513e0c}.info-message{background:#f4ecda;color:#503c0b}
 .story-list{display:grid;gap:12px}.story-item{border:1px solid #eee1c3;border-radius:12px;padding:14px;background:#f9f5ec}.story-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.story-top h3{margin:0 0 6px;overflow-wrap:anywhere}.story-meta{font-size:13px;color:var(--muted);line-height:1.5}.status{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:bold;background:#f2e9d3;color:#5b450d;white-space:nowrap}.status.published{background:#f5eede;color:#0f7335}.story-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.story-actions button{flex:0 0 auto}
-.story-preview{display:flex;gap:14px;align-items:flex-start;margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#f9f5ec}.story-preview-cover{width:76px;height:108px;flex:0 0 76px;display:grid;place-items:center;text-align:center;padding:6px;background:#e9dfc9;color:#725715;border-radius:6px;font:700 12px Georgia,serif;overflow:hidden}.story-preview-cover img{width:100%;height:100%;object-fit:cover}.story-preview-copy{display:grid;gap:7px;min-width:0}.story-preview-copy strong{font:700 18px Georgia,serif;overflow-wrap:anywhere}.story-preview-copy p{margin:0;overflow-wrap:anywhere;white-space:pre-line}.story-preview-copy .note{font-size:12px}.story-item-cover{width:58px;height:82px;object-fit:cover;border-radius:6px;flex:0 0 58px}.story-item-main{display:flex;gap:12px;align-items:flex-start;min-width:0}.story-item-main>div{min-width:0}.chapter-item{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid #f0e5cc;padding:12px 0}.chapter-item:last-child{border-bottom:0}.chapter-name{min-width:0;overflow-wrap:anywhere}.chapter-name strong{display:block;margin-bottom:5px}.empty{padding:16px;background:#f9f5ec;border:1px dashed #dad2bd;border-radius:10px;color:var(--muted);line-height:1.5}.cover-preview{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px;background:#f9f5ec;border:1px solid var(--line);border-radius:10px}.cover-preview img{width:76px;height:108px;object-fit:cover;border-radius:6px}.cover-preview .note{overflow-wrap:anywhere}
+.story-preview{display:flex;gap:14px;align-items:flex-start;margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#f9f5ec}.story-preview-cover{width:76px;height:108px;flex:0 0 76px;display:grid;place-items:center;text-align:center;padding:6px;background:#e9dfc9;color:#725715;border-radius:6px;font:700 12px Georgia,serif;overflow:hidden}.story-preview-cover img{width:100%;height:100%;object-fit:cover}.story-preview-copy{display:grid;gap:7px;min-width:0}.story-preview-copy strong{font:700 18px Georgia,serif;overflow-wrap:anywhere}.story-preview-copy p{margin:0;overflow-wrap:anywhere;white-space:pre-line}.story-preview-copy .note{font-size:12px}.story-item-cover{width:58px;height:82px;object-fit:cover;border-radius:6px;flex:0 0 58px}.story-item-main{display:flex;gap:12px;align-items:flex-start;min-width:0}.story-item-main>div{min-width:0}.chapter-item{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid #f0e5cc;padding:12px 0}.chapter-item:last-child{border-bottom:0}.chapter-item-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.chapter-order-controls{display:flex;gap:5px;flex-wrap:wrap}.chapter-order-controls button{min-width:34px}.chapter-order-controls button:disabled{opacity:.35;cursor:not-allowed}.chapter-name{min-width:0;overflow-wrap:anywhere}.chapter-name strong{display:block;margin-bottom:5px}.empty{padding:16px;background:#f9f5ec;border:1px dashed #dad2bd;border-radius:10px;color:var(--muted);line-height:1.5}.cover-preview{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px;background:#f9f5ec;border:1px solid var(--line);border-radius:10px}.cover-preview img{width:76px;height:108px;object-fit:cover;border-radius:6px}.cover-preview .note{overflow-wrap:anywhere}
 hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 @media(max-width:540px){body{padding:12px}.panel{padding:15px}h1{font-size:24px}.field-row{grid-template-columns:1fr}.story-top{display:block}.story-top .status{margin-top:8px}.chapter-item{align-items:flex-start}.chapter-item button{flex-shrink:0}}
 
@@ -1507,13 +1507,43 @@ async function loadWebtoonRemoteStats(storyId,chapterIds){
  const [views,likes,comments]=await Promise.all(requests);
  renderWebtoonStats({views:views.error?null:views.data?.view_count??0,likes:likes.error?null:likes.count??0,comments:comments.error?null:comments.count??0});
 }
+async function moveChapterOrder(chapterId,direction){
+ if(!navigator.onLine)throw new Error("La réorganisation nécessite une connexion Internet.");
+ if(chaptersForSelectedStory.some(ch=>ch.local_only))throw new Error("Synchronise d’abord les brouillons hors connexion avant de réorganiser les chapitres.");
+ await flushChapterDraftBeforeContextChange();
+ const ordered=[...chaptersForSelectedStory].sort((a,b)=>Number(a.chapter_number||0)-Number(b.chapter_number||0));
+ const index=ordered.findIndex(ch=>ch.id===chapterId);
+ const target=index+direction;
+ if(index<0||target<0||target>=ordered.length)return;
+ [ordered[index],ordered[target]]=[ordered[target],ordered[index]];
+ const {error}=await supabase.rpc("novelia_reorder_chapters",{
+  p_story_id:selectedStory.id,
+  p_chapter_ids:ordered.map(ch=>ch.id)
+ });
+ if(error)throw error;
+ await loadChapters(selectedStory.id);
+ showMessage("Ordre des chapitres mis à jour.","success");
+}
+function createChapterOrderControls(chapter,index){
+ const box=make("div","chapter-order-controls");
+ const unavailable=!navigator.onLine||chaptersForSelectedStory.some(ch=>ch.local_only);
+ const up=make("button","secondary small","Monter");
+ up.type="button";up.disabled=unavailable||index===0;up.setAttribute("aria-label","Déplacer "+(chapter.title||"ce chapitre")+" vers le haut");
+ up.addEventListener("click",async()=>{up.disabled=true;try{await moveChapterOrder(chapter.id,-1);}catch(error){showMessage("Réorganisation impossible : "+(error?.message||String(error)),"error");}finally{renderChapters();}});
+ const down=make("button","secondary small","Descendre");
+ down.type="button";down.disabled=unavailable||index===chaptersForSelectedStory.length-1;down.setAttribute("aria-label","Déplacer "+(chapter.title||"ce chapitre")+" vers le bas");
+ down.addEventListener("click",async()=>{down.disabled=true;try{await moveChapterOrder(chapter.id,1);}catch(error){showMessage("Réorganisation impossible : "+(error?.message||String(error)),"error");}finally{renderChapters();}});
+ box.append(up,down);
+ return box;
+}
 function renderChapters() {
  chapterList.replaceChildren();
  if(!chaptersForSelectedStory.length){
   chapterList.appendChild(make("p","empty",isWebtoonEditor()?"Aucun épisode pour le moment. Appuie sur « Ajouter un épisode » pour importer tes premières planches.":"Aucun chapitre enregistré. Utilise « Ajouter un chapitre » pour commencer."));
   renderWebtoonStats();return;
  }
- chaptersForSelectedStory.forEach(chapter=>{
+ const ordered=[...chaptersForSelectedStory].sort((a,b)=>Number(a.chapter_number||0)-Number(b.chapter_number||0));
+ ordered.forEach((chapter,index)=>{
   const webtoon=isWebtoonEditor(),item=make("article",webtoon?"webtoon-episode-card":"chapter-item");
   const details=make("div",webtoon?"webtoon-episode-copy":"chapter-name");
   if(webtoon){
@@ -1527,13 +1557,14 @@ function renderChapters() {
    details.append(copy);item.append(thumb,details);
    const actions=make("div","webtoon-episode-actions");
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
-   actions.append(edit);item.append(actions);
+   actions.append(createChapterOrderControls(chapter,index),edit);item.append(actions);
   }else{
    details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
    const preview=(chapter.content||"").replace(/\s+/g," ").trim();
    details.appendChild(make("span","story-meta",(chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
-   item.append(details,edit);
+   const actions=make("div","chapter-item-actions");actions.append(createChapterOrderControls(chapter,index),edit);
+   item.append(details,actions);
   }
   chapterList.appendChild(item);
  });
