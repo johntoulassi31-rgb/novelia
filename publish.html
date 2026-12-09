@@ -211,7 +211,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
         <div class="field-row"><div class="cover-upload-card" id="squareCoverCard"><strong>Miniature carrée *</strong><span class="note">Format conseillé : 1080 × 1080 px</span><input id="coverSquareFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="coverSquarePreviewWrap" class="cover-preview hidden"><img id="coverSquarePreview" alt="Aperçu carré"><span id="coverSquarePreviewName" class="note"></span></div></div>
         <div class="cover-upload-card"><strong>Couverture verticale *</strong><span class="note">Format conseillé : 1080 × 1920 px · 5 Mo maximum</span><input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="coverPreviewWrap" class="cover-preview hidden"><img id="coverPreview" alt="Aperçu vertical"><span id="coverPreviewName" class="note"></span></div></div></div>
         <label for="cover">Ou URL de couverture verticale (facultatif)</label><input id="cover" type="url" maxlength="2000" placeholder="https://exemple.com/couverture.jpg">
-        <div class="story-preview" aria-live="polite"><div class="story-preview-cover" id="storyPreviewCover">NOVELIA</div><div class="story-preview-copy"><span class="note">APERÇU LECTEUR</span><strong id="storyPreviewTitle">Le titre de ton histoire</strong><span id="storyPreviewMeta" class="note">Roman · Romance</span><p id="storyPreviewDescription" class="note">Ton résumé apparaîtra ici.</p></div></div>
+        <div class="story-preview" aria-live="polite"><div class="story-preview-cover" id="storyPreviewCover">STELLORIA</div><div class="story-preview-copy"><span class="note">APERÇU LECTEUR</span><strong id="storyPreviewTitle">Le titre de ton histoire</strong><span id="storyPreviewMeta" class="note">Roman · Romance</span><p id="storyPreviewDescription" class="note">Ton résumé apparaîtra ici.</p></div></div>
       </section>
       <section class="creation-section webtoon-only" id="webtoonRatingSection"><h3>3. Auto-évaluation de la classification d’âge</h3><p>Réponds selon le contenu réel de ton œuvre. Cette déclaration aide à présenter ton histoire aux lecteurs de manière adaptée ; elle ne remplace pas la modération de Stelloria.</p>
         <label for="ageRating">Classification d’âge proposée *</label><select id="ageRating" required><option value="all">Tous publics</option><option value="13">13 ans et plus</option><option value="16">16 ans et plus</option><option value="18">18 ans et plus</option></select>
@@ -556,8 +556,8 @@ function updateStoryPreview(){
   if(storyPreviewObjectUrl){URL.revokeObjectURL(storyPreviewObjectUrl);storyPreviewObjectUrl=null;}
   const url=file?(storyPreviewObjectUrl=URL.createObjectURL(file)):($("cover").value.trim()||"");
   cover.replaceChildren();
-  if(url){const img=document.createElement("img");img.alt="Aperçu de la couverture";img.src=url;img.onerror=()=>{cover.textContent="NOVELIA";};cover.append(img);}
-  else cover.textContent="NOVELIA";
+  if(url){const img=document.createElement("img");img.alt="Aperçu de la couverture";img.src=url;img.onerror=()=>{cover.textContent="STELLORIA";};cover.append(img);}
+  else cover.textContent="STELLORIA";
 }
 ["title","description","type","genre","cover"].forEach(id=>{ $(id).addEventListener("input",updateStoryPreview); $(id).addEventListener("change",updateStoryPreview); });
 function refreshCreationMode(){
@@ -664,7 +664,7 @@ async function saveCreateDraftToCloud() {
   }
   autosaveInProgress = true;
   autosavePending = false;
-  setAutosaveStatus("Sauvegarde dans ton compte Novelia…");
+  setAutosaveStatus("Sauvegarde dans ton compte Stelloria…");
   try {
     const payload = {
       author_id: currentUser.id,
@@ -952,7 +952,7 @@ async function initialize() {
     account.textContent = "Tu dois être connecté pour publier ou gérer tes histoires.";
     loginArea.classList.remove("hidden");
     workspace.classList.add("hidden");
-    showMessage("Connecte-toi à ton compte Novelia avant de continuer.", "error");
+    showMessage("Connecte-toi à ton compte Stelloria avant de continuer.", "error");
     return;
   }
   currentUser = data.session.user;
@@ -960,7 +960,7 @@ async function initialize() {
     const monetizationResult=await supabase.from("novelia_public_monetization_config").select("enabled,minimum_chapter_price_xof,maximum_chapter_price_xof").single();
     if(!monetizationResult.error&&monetizationResult.data)monetizationConfig=monetizationResult.data;
   }
-  account.textContent = "Connecté : " + (currentUser.email || "compte Novelia") + (navigator.onLine ? "" : " · hors ligne");
+  account.textContent = "Connecté : " + (currentUser.email || "compte Stelloria") + (navigator.onLine ? "" : " · hors ligne");
   workspace.classList.remove("hidden");
   const localDraft = readCreateDraft();
   const cloudResult = navigator.onLine ? await supabase.from("novelia_author_drafts")
@@ -1241,7 +1241,7 @@ createForm.addEventListener("submit", async event => {
     const { data: profile, error: profileError } = await supabase
       .from("profiles").select("id").eq("id", currentUser.id).maybeSingle();
     if (profileError) throw profileError;
-    if (!profile) throw new Error("Ton profil Novelia n’existe pas encore. Déconnecte-toi, reconnecte-toi puis réessaie.");
+    if (!profile) throw new Error("Ton profil Stelloria n’existe pas encore. Déconnecte-toi, reconnecte-toi puis réessaie.");
 
     const { data: story, error: storyError } = await supabase
       .from("stories")
@@ -1655,7 +1655,7 @@ async function saveChapterDraftToCloud() {
   if (!title.trim() && !content.trim()) return;
   chapterAutosaveInProgress = true;
   chapterAutosavePending = false;
-  setChapterAutosaveStatus("Sauvegarde dans ton compte Novelia…");
+  setChapterAutosaveStatus("Sauvegarde dans ton compte Stelloria…");
   try {
     const payload = {
       author_id: currentUser.id,
@@ -2163,7 +2163,7 @@ window.addEventListener("online", async () => {
   }
 });
 window.addEventListener("offline", () => {
-  account.textContent = "Connecté : " + (currentUser?.email || "compte Novelia") + " · hors ligne";
+  account.textContent = "Connecté : " + (currentUser?.email || "compte Stelloria") + " · hors ligne";
   setAutosaveStatus("Hors ligne : la rédaction reste disponible et les textes sont conservés sur cet appareil.", "success");
 });
 window.addEventListener("beforeunload", event => {
