@@ -406,7 +406,7 @@ async function loadPage() {
       profile.display_name || profile.username || "Lecteur Novelia";
     $("username").textContent = "@" + profile.username;
     $("avatar").textContent = initials(profile.display_name || profile.username);
-    document.title = (profile.display_name || profile.username) + " — Novelia";
+    document.title = (profile.display_name || profile.username) + " — Stelloria";
     try {
       const { data: amb } = await supabase.from("ambassadors").select("user_id").eq("user_id", profile.id).maybeSingle();
       $("ambassador").hidden = !amb;
