@@ -133,7 +133,7 @@ body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#21180
 </head>
 <body>
 <header>
-  <a href="index.html">✦ NOVELIA</a>
+  <a href="index.html">✦ STELLORIA</a>
   <a href="index.html#histoires">Toutes les œuvres</a>
 </header>
 
@@ -895,7 +895,7 @@ async function toggleStoryLike() {
 
 function openReportModal(target) {
   reportTarget = target;
-  $("reportTargetLabel").textContent = "Contenu concerné : " + (target.title || "Contenu Novelia");
+  $("reportTargetLabel").textContent = "Contenu concerné : " + (target.title || "Contenu Stelloria");
   $("reportDetails").value = "";
   $("reportStatus").className = "report-status";
   $("reportStatus").textContent = currentUser
@@ -946,7 +946,7 @@ $("reportForm").addEventListener("submit", async event => {
 
   try {
     if ($("reportReason").value === "copyright") {
-      const query = new URLSearchParams({type:reportTarget.type,id:reportTarget.id,title:reportTarget.title||"Contenu Novelia",details:$("reportDetails").value.trim()});
+      const query = new URLSearchParams({type:reportTarget.type,id:reportTarget.id,title:reportTarget.title||"Contenu Stelloria",details:$("reportDetails").value.trim()});
       window.location.href = "copyright.html?" + query.toString();
       return;
     }
@@ -954,7 +954,7 @@ $("reportForm").addEventListener("submit", async event => {
       reporter_id: currentUser.id,
       target_type: reportTarget.type,
       target_id: reportTarget.id,
-      target_title: (reportTarget.title || "Contenu Novelia").slice(0, 300),
+      target_title: (reportTarget.title || "Contenu Stelloria").slice(0, 300),
       target_excerpt: (reportTarget.excerpt || "").slice(0, 1000) || null,
       reason: $("reportReason").value,
       details: $("reportDetails").value.trim() || null,
@@ -962,7 +962,7 @@ $("reportForm").addEventListener("submit", async event => {
     });
     if (error) throw error;
     $("reportStatus").className = "report-status success";
-    $("reportStatus").textContent = "Signalement envoyé. Merci de contribuer à la sécurité de Novelia.";
+    $("reportStatus").textContent = "Signalement envoyé. Merci de contribuer à la sécurité de Stelloria.";
     $("status").textContent = "Ton signalement a été envoyé à l’équipe de modération.";
     window.setTimeout(() => {
       $("reportOverlay").hidden = true;
@@ -1059,7 +1059,7 @@ function showError(text) {
   $("reader").hidden = true;
   $("errorMessage").hidden = false;
   $("errorMessage").textContent = text || "Cette œuvre est introuvable ou n'est pas accessible.";
-  document.title = "Œuvre introuvable — Novelia";
+  document.title = "Œuvre introuvable — Stelloria";
 }
 
 function setCover(url, title) {
@@ -1282,9 +1282,9 @@ function renderWebtoon(chapter) {
   renderChapterPoll(chapter,container);
 }
 function updateMediaSession(chapter,audio){
- const title=chapter.audio_title||chapter.title||"Novelia";
- const author=story?.author_name||"Novelia";
- if(window.NoveliaNativeMedia){try{window.NoveliaNativeMedia.update(title,author);}catch(error){console.debug("Pont audio natif indisponible",error);}}
+ const title=chapter.audio_title||chapter.title||"Stelloria";
+ const author=story?.author_name||"Stelloria";
+ if(window.StelloriaNativeMedia){try{window.StelloriaNativeMedia.update(title,author);}catch(error){console.debug("Pont audio natif indisponible",error);}}
  if(!("mediaSession" in navigator))return;
  if("MediaMetadata" in window)navigator.mediaSession.metadata=new MediaMetadata({title,artist:author,album:story?.title||"Lecture audio"});
  const handlers={
@@ -1295,7 +1295,7 @@ function updateMediaSession(chapter,audio){
  };
  Object.entries(handlers).forEach(([action,handler])=>{try{navigator.mediaSession.setActionHandler(action,handler);}catch(error){console.debug("Action multimédia indisponible",action);}});
 }
-window.NoveliaHandleNativeMediaAction=function(action){
+window.StelloriaHandleNativeMediaAction=function(action){
  const audio=activeChapterAudio;
  if(action==="play"){if(audio)audio.play().catch(()=>{});}
  else if(action==="pause"){if(audio)audio.pause();}
@@ -1303,7 +1303,7 @@ window.NoveliaHandleNativeMediaAction=function(action){
  else if(action==="previous"){changeReaderChapter(currentChapter-1,{playAudio:true});}
 };
 function clearChapterMediaSession(){
- if(window.NoveliaNativeMedia){try{window.NoveliaNativeMedia.stopped();}catch(error){}}
+ if(window.StelloriaNativeMedia){try{window.StelloriaNativeMedia.stopped();}catch(error){}}
  if(!("mediaSession" in navigator))return;
  try{navigator.mediaSession.metadata=null;}catch(error){}
  ["play","pause","previoustrack","nexttrack"].forEach(action=>{try{navigator.mediaSession.setActionHandler(action,null);}catch(error){}});
@@ -1329,12 +1329,12 @@ function renderChapterAudio(chapter) {
   const hasNextAudio=currentChapter<chapters.length-1&&Boolean(chapters[currentChapter+1]?.audio_url);
   if(hasNextAudio){
    changeReaderChapter(currentChapter+1,{playAudio:true});
-  }else if(window.NoveliaNativeMedia){
-   try{window.NoveliaNativeMedia.stopped();}catch(error){}
+  }else if(window.StelloriaNativeMedia){
+   try{window.StelloriaNativeMedia.stopped();}catch(error){}
   }
  });
- audio.addEventListener("play",()=>{if(window.NoveliaNativeMedia){try{window.NoveliaNativeMedia.playing(chapter.audio_title||chapter.title||"Novelia",story?.author_name||"Novelia");}catch(error){}}});
- audio.addEventListener("pause",()=>{if(window.NoveliaNativeMedia&&!audio.ended){try{window.NoveliaNativeMedia.paused();}catch(error){}}});
+ audio.addEventListener("play",()=>{if(window.StelloriaNativeMedia){try{window.StelloriaNativeMedia.playing(chapter.audio_title||chapter.title||"Stelloria",story?.author_name||"Stelloria");}catch(error){}}});
+ audio.addEventListener("pause",()=>{if(window.StelloriaNativeMedia&&!audio.ended){try{window.StelloriaNativeMedia.paused();}catch(error){}}});
  const speedRow=document.createElement("div");speedRow.className="audio-speed-row";
  const label=document.createElement("label");label.textContent="Vitesse";
  const select=document.createElement("select");select.setAttribute("aria-label","Vitesse de lecture audio");
@@ -1603,7 +1603,7 @@ async function loadDatabaseStory() {
     if(contentResult.error)throw contentResult.error;
     const contentById=new Map((contentResult.data||[]).map(ch=>[ch.id,ch]));
     const {data:authorProfile}=await supabase.from("profiles").select("username,display_name").eq("id",row.author_id).maybeSingle();
-    const nextStory={id:row.id,authorId:row.author_id,authorUsername:authorProfile?.username||"",authorName:authorProfile?.display_name||authorProfile?.username||"Auteur Novelia",title:row.title,description:row.description||"",cover:row.cover_url||"",genre:row.genre||"Autre",type:row.story_type==="webtoon"?"Webtoon":"Roman"};
+    const nextStory={id:row.id,authorId:row.author_id,authorUsername:authorProfile?.username||"",authorName:authorProfile?.display_name||authorProfile?.username||"Auteur Stelloria",title:row.title,description:row.description||"",cover:row.cover_url||"",genre:row.genre||"Autre",type:row.story_type==="webtoon"?"Webtoon":"Roman"};
     const nextChapters=(catalogResult.data||[]).map(meta=>{
       const unlocked=contentById.get(meta.id);
       return {id:meta.id,title:meta.title,content:unlocked?.content||"",chapter_number:meta.chapter_number,
@@ -1629,7 +1629,7 @@ async function loadDatabaseStory() {
 }
 
 function showStory() {
-  document.title = story.title + " — Novelia";
+  document.title = story.title + " — Stelloria";
   $("title").textContent = story.title;
   $("type").textContent = story.type;
   $("genre").textContent = story.genre;
@@ -1687,7 +1687,7 @@ $("shareStoryButton").addEventListener("click", async () => {
     const check = await fetch(pageUrl, { method: "HEAD", cache: "no-store" });
     if (check.ok) url = pageUrl;
   } catch (error) { /* on garde le lien du lecteur */ }
-  const data = { title: story.title, text: "Lis « " + story.title + " » sur Novelia", url };
+  const data = { title: story.title, text: "Lis « " + story.title + " » sur Stelloria", url };
   try {
     if (navigator.share) { await navigator.share(data); return; }
   } catch (error) {
@@ -1898,7 +1898,7 @@ async function loadStoryReviews() {
   reviews.forEach(review=>{
     const profile=Array.isArray(review.profiles)?review.profiles[0]:review.profiles;
     const card=document.createElement("article");card.className="review-card";
-    const author=document.createElement("strong");author.textContent=profile?.display_name||profile?.username||"Lecteur Novelia";
+    const author=document.createElement("strong");author.textContent=profile?.display_name||profile?.username||"Lecteur Stelloria";
     const meta=document.createElement("div");meta.className="review-meta";meta.textContent="★".repeat(review.rating)+"☆".repeat(5-review.rating)+" · "+safeDate(review.created_at);
     card.append(author,meta);
     if(review.title){const title=document.createElement("h3");title.textContent=review.title;card.append(title);}
@@ -2033,7 +2033,7 @@ async function loadComments() {
     const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
     byId.set(comment.id, {
       ...comment,
-      authorName: profile?.display_name || profile?.username || "Lecteur Novelia",
+      authorName: profile?.display_name || profile?.username || "Lecteur Stelloria",
       children: []
     });
   });
@@ -2193,7 +2193,7 @@ async function main() {
 
       isDatabaseStory = false;
     } else {
-      showError("Cette œuvre est introuvable. Retourne au catalogue Novelia.");
+      showError("Cette œuvre est introuvable. Retourne au catalogue Stelloria.");
       return;
     }
 
