@@ -1679,7 +1679,22 @@ async function saveChapterDraftToCloud() {
     if (result.error) throw result.error;
     if (!result.data?.id) throw new Error("La sauvegarde n’a pas été confirmée.");
     chapterRemoteDraftId = result.data.id;
-    try { localStorage.setItem(chapterDraftKey(), JSON.stringify({title,content,remoteDraftId:chapterRemoteDraftId,savedAt:new Date().toISOString()})); } catch {}
+    // Une saisie plus récente peut avoir été faite pendant la requête réseau.
+    // Ne jamais remplacer son brouillon local par l’ancienne copie envoyée.
+    try {
+      const key = chapterDraftKey();
+      const latest = JSON.parse(localStorage.getItem(key) || "null");
+      const editorStillMatches = $("chapterEditTitle").value === title && $("chapterEditContent").value === content;
+      if (editorStillMatches) {
+        localStorage.setItem(key, JSON.stringify({title,content,remoteDraftId:chapterRemoteDraftId,savedAt:new Date().toISOString()}));
+      } else {
+        if (latest && typeof latest === "object") {
+          latest.remoteDraftId = chapterRemoteDraftId;
+          localStorage.setItem(key, JSON.stringify(latest));
+        }
+        chapterAutosavePending = true;
+      }
+    } catch {}
     setChapterAutosaveStatus("Chapitre sauvegardé automatiquement à " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) + ".", "success");
     await loadChapterVersions();
   } catch (error) {
