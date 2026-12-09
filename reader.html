@@ -1202,25 +1202,8 @@ function renderWebtoon(chapter) {
   container.className = "webtoon-content";
   container.replaceChildren();
   let text = typeof chapter.content === "string" ? chapter.content.trim() : "";
-  const marker = text.match(/^IMAGE:\s*(https?:\/\/\S+)/im);
-  if (marker) {
-    const figure = document.createElement("figure");
-    figure.className = "webtoon-panel";
-    const img = document.createElement("img");
-    img.src = offlineMediaMap[marker[1]] || marker[1];
-    img.alt = story.title + " — illustration";
-    img.loading = "eager";
-    img.decoding = "async";
-    img.onerror = () => {
-      const notice = document.createElement("p");
-      notice.className = "notice";
-      notice.textContent = "Cette illustration n’a pas pu être chargée.";
-      figure.replaceWith(notice);
-    };
-    figure.appendChild(img);
-    container.appendChild(figure);
-    text = text.replace(marker[0], "").trim();
-  }
+  // Convertit toutes les lignes IMAGE: en URL afin de rendre chaque planche.
+  text = text.replace(/^IMAGE:\s*(https?:\/\/\S+)$/gim, "$1");
   const isPanelUrl = value => /^https?:\/\/\S+\.(png|jpe?g|webp|gif)(\?\S*)?$/i.test(value);
   const blocks = text.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
   const lines = text.split(/\n+/).map(line => line.trim()).filter(Boolean);
@@ -1291,7 +1274,6 @@ function renderWebtoon(chapter) {
     });
     container.appendChild(panel);
   });
-  renderChapterPoll(chapter,container);
 }
 function updateMediaSession(chapter,audio){
  const title=chapter.audio_title||chapter.title||"Stelloria";
@@ -1449,8 +1431,10 @@ function renderChapter() {
   $("commentsPanel").hidden=false;
   $("content").classList.remove("chapter-paywall");
   renderChapterAudio(chapter);
-  if (story.type === "Webtoon") renderWebtoon(chapter);
-  else renderNovel(chapter);
+  if (story.type === "Webtoon") {
+    renderWebtoon(chapter);
+    renderChapterPoll(chapter,$("content"));
+  } else renderNovel(chapter);
   $("reportChapterButton").hidden = !isDatabaseStory || !chapter.id;
   saveProgress();
   loadComments();
