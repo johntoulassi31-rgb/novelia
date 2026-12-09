@@ -293,17 +293,17 @@
       if (!awardRows.length) {
         const msg = document.createElement("p"); msg.className = "badge-empty"; msg.textContent = "Aucune distinction pour le moment. Tes récompenses officielles apparaîtront ici."; history.append(msg); return;
       }
-      const names = { grand_prix: "🏆 Grand Prix Novelia", prix_jury: "⚖️ Prix du jury", prix_public: "❤️ Prix du public", coup_de_coeur: "✨ Coup de cœur du jury" };
+      const names = { grand_prix: "🏆 Grand Prix Stelloria", prix_jury: "⚖️ Prix du jury", prix_public: "❤️ Prix du public", coup_de_coeur: "✨ Coup de cœur du jury" };
       awardRows.forEach(row => {
         const card = document.createElement("article"); card.className = "badge-card";
         const icon = document.createElement("span"); icon.className = "badge-icon"; icon.textContent = names[row.award_type]?.slice(0,2) || "🏅";
         const info = document.createElement("div");
-        const title = document.createElement("strong"); title.textContent = names[row.award_type] || "Distinction Novelia";
+        const title = document.createElement("strong"); title.textContent = names[row.award_type] || "Distinction Stelloria";
         const contest = Array.isArray(row.novelia_contests) ? row.novelia_contests[0] : row.novelia_contests;
         const entry = Array.isArray(row.novelia_contest_entries) ? row.novelia_contest_entries[0] : row.novelia_contest_entries;
         const story = Array.isArray(entry?.stories) ? entry.stories[0] : entry?.stories;
         const detail = document.createElement("span");
-        detail.textContent = (contest?.title || "Concours Novelia") + (story?.title ? " · " + story.title : "") + (row.prize_description ? " · " + row.prize_description : "");
+        detail.textContent = (contest?.title || "Concours Stelloria") + (story?.title ? " · " + story.title : "") + (row.prize_description ? " · " + row.prize_description : "");
         info.append(title, detail); card.append(icon, info); history.append(card);
       });
     }
@@ -371,7 +371,7 @@
               status.textContent = "Ajoute d’abord une autre méthode de connexion avant de retirer celle-ci.";
               return;
             }
-            if (!confirm("Déconnecter " + provider + " de ton compte Novelia ?")) return;
+            if (!confirm("Déconnecter " + provider + " de ton compte Stelloria ?")) return;
             buttons[provider].disabled = true;
             const result = await supabase.auth.unlinkIdentity(identity);
             if (result.error) status.textContent = "Impossible de déconnecter ce compte. Réessaie.";
@@ -549,9 +549,9 @@
       .addEventListener("click", () => {
         if (!currentUser) return;
         if (!confirm("Demander la suppression de ton compte et de tes données ? Un e-mail pré-rempli va s'ouvrir : envoie-le pour confirmer ta demande.")) return;
-        const sujet = encodeURIComponent("Suppression de mon compte Novelia");
+        const sujet = encodeURIComponent("Suppression de mon compte Stelloria");
         const corps = encodeURIComponent(
-          "Bonjour,\n\nJe demande la suppression de mon compte Novelia et de mes données personnelles.\n\n" +
+          "Bonjour,\n\nJe demande la suppression de mon compte Stelloria et de mes données personnelles.\n\n" +
           "E-mail du compte : " + (currentUser.email || "") + "\n" +
           "Identifiant : " + currentUser.id + "\n"
         );
