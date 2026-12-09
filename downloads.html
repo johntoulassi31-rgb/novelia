@@ -42,7 +42,7 @@ button:disabled{opacity:.55;cursor:wait}
 <link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
 </head>
 <body>
-<header><a class="logo" href="index.html">✦ NOVELIA</a><a href="library.html">← Bibliothèque</a></header>
+<header><a class="logo" href="index.html">✦ STELLORIA</a><a href="library.html">← Bibliothèque</a></header>
 <main>
 <section class="panel">
   <h1>Téléchargements</h1>
@@ -104,7 +104,7 @@ async function fetchLatest(id){
  const {data:chapterRows,error:chapterError}=await supabase.from("chapters").select("id,title,content,chapter_number,created_at,moderation_hidden,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_published").eq("story_id",id).eq("moderation_hidden",false).eq("is_published",true).eq("is_premium",false).order("chapter_number",{ascending:true});
  if(chapterError)throw chapterError;
  const previousStory=recordCache.get(id)?.story||{};
- const latestStory={...previousStory,id:row.id,authorId:row.author_id,authorUsername:previousStory.authorUsername||"",authorName:previousStory.authorName||"Auteur Novelia",title:row.title,description:row.description||"",cover:row.cover_url||"",genre:row.genre||"Autre",type:row.story_type==="webtoon"?"Webtoon":"Roman"};
+ const latestStory={...previousStory,id:row.id,authorId:row.author_id,authorUsername:previousStory.authorUsername||"",authorName:previousStory.authorName||"Auteur Stelloria",title:row.title,description:row.description||"",cover:row.cover_url||"",genre:row.genre||"Autre",type:row.story_type==="webtoon"?"Webtoon":"Roman"};
  const latestChapters=(chapterRows||[]).map(ch=>({id:ch.id,title:ch.title,content:ch.content||"",chapter_number:ch.chapter_number,audio_url:ch.audio_url||null,audio_title:ch.audio_title||null,audio_duration_seconds:ch.audio_duration_seconds||null,media_url:ch.media_url||null,media_type:ch.media_type||null}));
  if(!latestChapters.length)return null;
  const latestRecord={id,savedAt:new Date().toISOString(),story:latestStory,chapters:latestChapters};
@@ -154,8 +154,8 @@ async function checkRecord(record,status,update,check){
 }
 function createCard(record){
  const story=record.story||{},chapters=Array.isArray(record.chapters)?record.chapters:[];
- const card=node("article","","download-card");card.dataset.storyId=record.id;const cover=story.cover?document.createElement("img"):node("div",story.title||"Novelia","cover-fallback");
- if(story.cover){cover.className="cover";cover.src=story.cover;cover.alt="Couverture de "+(story.title||"l’œuvre");cover.loading="lazy";cover.onerror=()=>cover.replaceWith(node("div",story.title||"Novelia","cover-fallback"));}
+ const card=node("article","","download-card");card.dataset.storyId=record.id;const cover=story.cover?document.createElement("img"):node("div",story.title||"Stelloria","cover-fallback");
+ if(story.cover){cover.className="cover";cover.src=story.cover;cover.alt="Couverture de "+(story.title||"l’œuvre");cover.loading="lazy";cover.onerror=()=>cover.replaceWith(node("div",story.title||"Stelloria","cover-fallback"));}
  card.append(cover);const body=node("div","","card-body");
  body.append(node("h2",story.title||"Œuvre sans titre"));
  body.append(node("p",(story.type||"Roman")+" · "+(story.genre||"Autre"),"meta"));
