@@ -73,7 +73,7 @@ button,input{font:inherit}
 <body>
 <main class="page">
   <nav class="topbar" aria-label="Navigation auteur">
-    <a class="brand" href="index.html">✦ NOVELIA</a>
+    <a class="brand" href="index.html">✦ STELLORIA</a>
     <div class="top-links"><a href="index.html">Accueil</a><a href="my-stories.html">Mes histoires</a><a href="author-dashboard.html">Tableau de bord</a></div>
   </nav>
   <header class="heading">
@@ -82,7 +82,7 @@ button,input{font:inherit}
   </header>
   <section class="hero" aria-label="Reprendre ou commencer">
     <a class="continue" id="continueCard" href="publish.html">
-      <div class="cover cover-empty" id="cover">NOVELIA</div>
+      <div class="cover cover-empty" id="cover">STELLORIA</div>
       <div class="continue-copy"><p class="eyebrow">Reprendre l’écriture</p><h2 class="story-title" id="continueTitle">Chargement de tes histoires…</h2><div class="meta"><span class="pill" id="chapterCount">—</span><span class="pill" id="draftCount">—</span></div><span class="btn">Ouvrir mon atelier →</span></div>
     </a>
     <aside class="quick-create">
@@ -120,9 +120,9 @@ const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable
 const $=id=>document.getElementById(id);
 const safeLocal=(key)=>{try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[]}catch{return[]}};
 function showEmpty(text){const box=document.createElement("div");box.className="empty";box.textContent=text;return box}
-function coverNode(url,title,small=false){if(url){const img=document.createElement("img");img.className="cover";img.src=url;img.alt="Couverture de "+(title||"histoire");img.loading="lazy";img.onerror=()=>{const fallback=document.createElement("div");fallback.className="cover cover-empty";fallback.textContent="NOVELIA";img.replaceWith(fallback)};return img}const box=document.createElement("div");box.className="cover cover-empty";box.textContent="NOVELIA";return box}
+function coverNode(url,title,small=false){if(url){const img=document.createElement("img");img.className="cover";img.src=url;img.alt="Couverture de "+(title||"histoire");img.loading="lazy";img.onerror=()=>{const fallback=document.createElement("div");fallback.className="cover cover-empty";fallback.textContent="STELLORIA";img.replaceWith(fallback)};return img}const box=document.createElement("div");box.className="cover cover-empty";box.textContent="STELLORIA";return box}
 function renderRecent(stories,chapterRows){const box=$("recentStories");box.replaceChildren();if(!stories.length){box.append(showEmpty("Tu n’as pas encore créé d’histoire. Commence par donner vie à ta première idée."));return}stories.slice(0,3).forEach(story=>{const card=document.createElement("article");card.className="story-card";card.append(coverNode(story.cover_url,story.title,true));const copy=document.createElement("div");copy.style.minWidth="0";const title=document.createElement("h3");title.textContent=story.title||"Histoire sans titre";const count=chapterRows.filter(c=>c.story_id===story.id).length;const meta=document.createElement("p");meta.textContent=count+" chapitre(s) · "+(story.status==="published"?"Publiée":"Brouillon");const link=document.createElement("a");link.className="btn";link.href="publish.html?edit_story="+encodeURIComponent(story.id);link.textContent="Continuer";copy.append(title,meta,link);card.append(copy);box.append(card)})}
-function setLatest(story,chapterRows){if(!story){$("continueTitle").textContent="Commence ta première histoire";$("chapterCount").textContent="Aucun chapitre";$("draftCount").textContent="Atelier prêt";$("continueCard").href="publish.html";$("cover").textContent="NOVELIA";return}const count=chapterRows.filter(c=>c.story_id===story.id).length;$("continueTitle").textContent=story.title||"Histoire sans titre";$("chapterCount").textContent=count+" chapitre(s)";$("draftCount").textContent=story.status==="published"?"Publiée":"Brouillon";$("continueCard").href="publish.html?edit_story="+encodeURIComponent(story.id);if(story.cover_url){const img=coverNode(story.cover_url,story.title);$("cover").replaceWith(img);img.id="cover"}}
+function setLatest(story,chapterRows){if(!story){$("continueTitle").textContent="Commence ta première histoire";$("chapterCount").textContent="Aucun chapitre";$("draftCount").textContent="Atelier prêt";$("continueCard").href="publish.html";$("cover").textContent="STELLORIA";return}const count=chapterRows.filter(c=>c.story_id===story.id).length;$("continueTitle").textContent=story.title||"Histoire sans titre";$("chapterCount").textContent=count+" chapitre(s)";$("draftCount").textContent=story.status==="published"?"Publiée":"Brouillon";$("continueCard").href="publish.html?edit_story="+encodeURIComponent(story.id);if(story.cover_url){const img=coverNode(story.cover_url,story.title);$("cover").replaceWith(img);img.id="cover"}}
 async function init(){
  const{data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const user=session?.user;
  if(!user){$("handle").textContent="Connecte-toi pour écrire";$("continueTitle").textContent="Connecte-toi pour retrouver tes histoires";$("chapterCount").textContent="Session requise";$("draftCount").textContent="";$("continueCard").href="login.html";$("status").textContent="Connecte-toi pour accéder à ton espace auteur et synchroniser tes œuvres.";$("totalStories").textContent="—";$("publishedStories").textContent="—";$("totalChapters").textContent="—";$("recentStories").replaceChildren(showEmpty("Tes histoires apparaîtront ici après connexion."));return}
