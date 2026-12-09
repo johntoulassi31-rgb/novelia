@@ -150,7 +150,18 @@
           email, password,
           options: { data: { username }, emailRedirectTo: "https://johntoulassi31-rgb.github.io/novelia/" }
         });
-        if (error) { showMessage("Impossible de créer le compte. Vérifie les informations et réessaie."); return; }
+        if (error) {
+          const code = String(error.code || "");
+          const detail = String(error.message || "").toLowerCase();
+          if (code === "over_email_send_rate_limit" || detail.includes("email rate limit") || error.status === 429) {
+            showMessage("Trop de demandes d’e-mail de confirmation. L’envoi est temporairement bloqué. N’essaie plus de créer le compte pour le moment ; attends avant de réessayer.");
+          } else if (detail.includes("already registered") || detail.includes("already been registered") || detail.includes("user already")) {
+            showMessage("Cette adresse e-mail possède peut-être déjà un compte. Essaie de te connecter ou demande un nouveau lien de confirmation plus tard.");
+          } else {
+            showMessage("Inscription impossible : " + (error.message || "erreur inconnue") + " (code " + (error.status || "n/a") + ").");
+          }
+          return;
+        }
         if (data.session) {
           showMessage("Compte créé. Redirection...");
           window.location.href = "./index.html";
