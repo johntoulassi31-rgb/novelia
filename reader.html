@@ -1106,6 +1106,7 @@ function renderNovel(chapter) {
       if(imageLine.test(value)){
         flushParagraph();
         const figure=document.createElement("figure"),img=document.createElement("img");
+        figure.className="webtoon-panel";
         img.src=offlineMediaMap[value]||value;img.alt="Planche de l’épisode";img.loading="lazy";img.decoding="async";
         img.onerror=()=>{figure.remove();};
         figure.appendChild(img);container.appendChild(figure);
