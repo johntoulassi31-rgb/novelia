@@ -395,7 +395,16 @@ let activeChapterAudio=null;
 const OFFLINE_AUDIO_MAX_FILE=15*1024*1024;
 const OFFLINE_AUDIO_MAX_TOTAL=60*1024*1024;
 function offlineAudioBytes(map){return Object.values(map||{}).reduce((sum,value)=>sum+(value instanceof Blob?value.size:0),0);}
-function offlineImageUrls(chapter){const value=typeof chapter?.content==="string"?chapter.content:"";return [...value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(x=>/^https?:\/\/\S+\.(png|jpe?g|webp|gif)(\?\S*)?$/i.test(x)),(String(chapter?.media_type||"").toLowerCase()==="video"?[]:[chapter?.media_url])].filter(Boolean);}
+function offlineImageUrls(chapter){
+ const value=typeof chapter?.content==="string"?chapter.content:"";
+ const urls=value.split(String.fromCharCode(10)).map(line=>{
+  const text=line.trim();
+  const marker=text.match(/^IMAGE:\s*(https?:\/\/\S+)$/i);
+  return marker?marker[1]:text;
+ }).filter(url=>/^https?:\/\/\S+\.(png|jpe?g|webp|gif)(\?\S*)?$/i.test(url));
+ if(String(chapter?.media_type||"").toLowerCase()!=="video"&&chapter?.media_url)urls.push(chapter.media_url);
+ return [...new Set(urls)];
+}
 function blobAsDataURL(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});}
 async function cacheOfflineMedia(selected,previous={}){const media={...(previous||{})};const urls=[story?.cover,...selected.flatMap(offlineImageUrls)].filter(Boolean);let bytes=Object.values(media).reduce((n,v)=>n+(typeof v==="string"?Math.round(v.length*.75):0),0),saved=0,failed=0;for(const url of [...new Set(urls)]){if(media[url])continue;try{const response=await fetch(url,{mode:"cors"});if(!response.ok)throw new Error("Image indisponible");const blob=await response.blob();if(!blob.type.startsWith("image/")||blob.size>8*1024*1024||bytes+blob.size>30*1024*1024){failed++;continue;}media[url]=await blobAsDataURL(blob);bytes+=blob.size;saved++;}catch{failed++;}}return{media,saved,failed,missingUrls:urls.filter(url=>!media[url])};}
 async function saveSelectedOffline(selected){
