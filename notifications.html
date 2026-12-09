@@ -47,7 +47,7 @@
 <link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
 </head>
 <body>
-<header class="site-header"><a href="index.html" class="site-logo">✦ NOVELIA</a><nav class="site-nav"><a href="index.html">Accueil</a><a href="discovery.html">Découverte</a><a href="library.html">Bibliothèque</a><a href="community.html">Communauté</a><a href="author-dashboard.html">Écrire</a></nav></header>
+<header class="site-header"><a href="index.html" class="site-logo">✦ STELLORIA</a><nav class="site-nav"><a href="index.html">Accueil</a><a href="discovery.html">Découverte</a><a href="library.html">Bibliothèque</a><a href="community.html">Communauté</a><a href="author-dashboard.html">Écrire</a></nav></header>
 <main>
   <a class="link secondary" href="index.html">← Retour à Stelloria</a>
 
@@ -127,7 +127,7 @@
       if (followError) throw followError;
       const authorIds = [...new Set((followRows || []).map(row => row.followed_id).filter(Boolean))];
       if (!authorIds.length) {
-        status.textContent = "Tu ne suis encore aucun auteur. Explore Novelia et abonne-toi à tes auteurs préférés pour voir leurs nouveautés ici.";
+        status.textContent = "Tu ne suis encore aucun auteur. Explore Stelloria et abonne-toi à tes auteurs préférés pour voir leurs nouveautés ici.";
         container.replaceChildren();
         return;
       }
@@ -198,7 +198,7 @@
       status.textContent = events.length + " nouveauté(s) des auteurs suivis.";
     } catch (error) {
       status.textContent = "Impossible de charger le fil : " + (error.message || "erreur inconnue");
-      console.error("Fil Novelia", error);
+      console.error("Fil Stelloria", error);
     }
   }
 
