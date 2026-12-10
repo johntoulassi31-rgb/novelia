@@ -132,13 +132,28 @@ async function init(){
  else{
   const result=await db.from("stories").select("id,title,cover_url,status,updated_at,created_at,moderation_hidden").eq("author_id",user.id).order("updated_at",{ascending:false}).limit(50);if(result.error)throw result.error;stories=(result.data||[]).filter(s=>!s.moderation_hidden);
   const ids=stories.map(s=>s.id);if(ids.length){const c=await db.from("chapters").select("id,story_id,is_published,moderation_hidden,created_at").in("story_id",ids);if(c.error)throw c.error;chapters=(c.data||[]).filter(ch=>!ch.moderation_hidden)}
+  try{localStorage.setItem("novelia_offline_stories_v1_"+user.id,JSON.stringify(stories));localStorage.setItem("novelia_offline_chapters_v1_"+user.id,JSON.stringify(chapters))}catch(cacheError){console.warn("Cache auteur non disponible :",cacheError)}
   $("status").textContent="Ton espace d’écriture est à jour.";
  }
  stories.sort((a,b)=>(Date.parse(b.updated_at||b.created_at||0)||0)-(Date.parse(a.updated_at||a.created_at||0)||0));
  const latest=stories[0];setLatest(latest,chapters);renderRecent(stories,chapters);
  $("totalStories").textContent=stories.length;$("publishedStories").textContent=stories.filter(s=>s.status==="published").length;$("totalChapters").textContent=chapters.length;
 }
-init().catch(error=>{$("status").classList.add("error");$("status").textContent="Chargement impossible : "+(error?.message||"réessaie après vérification de ta connexion.");$("continueTitle").textContent="Ton atelier est momentanément indisponible";$("recentStories").replaceChildren(showEmpty("Impossible de charger tes histoires pour le moment. Aucun contenu n’a été modifié."));});
+init().catch(error=>{
+ const userId=(()=>{try{return JSON.parse(localStorage.getItem("sb-czwaokqpqgrghxeeyguq-auth-token")||"null")?.user?.id||null}catch{return null}})();
+ const cachedStories=userId?safeLocal("novelia_offline_stories_v1_"+userId):[];
+ const cachedChapters=userId?safeLocal("novelia_offline_chapters_v1_"+userId):[];
+ if(cachedStories.length){
+  cachedStories.sort((a,b)=>(Date.parse(b.updated_at||b.created_at||0)||0)-(Date.parse(a.updated_at||a.created_at||0)||0));
+  $("status").textContent="Connexion indisponible : tes histoires enregistrées sur cet appareil sont affichées. Les données en ligne seront actualisées au retour d’Internet.";
+  setLatest(cachedStories[0],cachedChapters);renderRecent(cachedStories,cachedChapters);
+  $("totalStories").textContent=cachedStories.length;$("publishedStories").textContent=cachedStories.filter(s=>s.status==="published").length;$("totalChapters").textContent=cachedChapters.length;
+  return;
+ }
+ $("status").classList.add("error");$("status").textContent="Connexion indisponible. Aucun brouillon local n’a encore été mis en cache sur cet appareil.";
+ $("continueTitle").textContent="Tu peux commencer un brouillon hors ligne";$("chapterCount").textContent="Sauvegarde sur cet appareil";$("draftCount").textContent="Non synchronisé";$("continueCard").href="publish.html";
+ $("recentStories").replaceChildren(showEmpty("Tes histoires apparaîtront ici après leur première synchronisation ou leur mise en cache."));
+});
 </script>
 <script src="bottom-nav.js" defer></script>
 <script src="analytics.js" defer></script>
