@@ -1291,7 +1291,7 @@ function renderOwnStories() {
     copy.appendChild(make("h3", "", story.title || "Sans titre"));
     copy.appendChild(make("div", "story-meta", storyTypeLabel(story.story_type) + " · " + (story.genre || "Autre")));
     details.appendChild(copy);
-    const status = make("span", "status" + (story.status === "published" ? " published" : ""), statusLabel(story.status));
+    const status = make("span", "status" + (story.status === "published" ? " published" : ""), story.local_only ? "Hors ligne · en attente de synchronisation" : statusLabel(story.status));
     top.append(details, status);
     item.appendChild(top);
     if (story.description) item.appendChild(make("p", "story-meta", story.description.length > 180 ? story.description.slice(0, 180) + "…" : story.description));
@@ -1765,19 +1765,19 @@ function renderChapters() {
    else{thumb.alt="Aucune planche";thumb.style.visibility="hidden";}
    const copy=make("div","");
    copy.append(make("strong","","Épisode "+chapter.chapter_number+" — "+chapter.title));
-   copy.append(make("span","webtoon-episode-state",chapter.is_published?"Publié":chapter.scheduled_at?"Programmé":"Brouillon"));
+   copy.append(make("span","webtoon-episode-state",chapter.local_only?"Brouillon local · en attente de synchronisation":chapter.is_published?"Publié":chapter.scheduled_at?"Programmé":"Brouillon"));
    copy.append(make("div","webtoon-episode-meta",urls.length+" planche(s) · "+(chapter.is_premium?"Premium":"Gratuit")+(chapter.scheduled_at?" · "+new Date(chapter.scheduled_at).toLocaleString("fr-FR"):"")));
    details.append(copy);item.append(thumb,details);
    const actions=make("div","webtoon-episode-actions");
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
-   const archive=make("button","secondary small","Archiver");archive.type="button";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
+   const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
    actions.append(createChapterOrderControls(chapter,index),edit,archive);item.append(actions);
   }else{
    details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
    const preview=(chapter.content||"").replace(/\s+/g," ").trim();
-   details.appendChild(make("span","story-meta",(chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
+   details.appendChild(make("span","story-meta",(chapter.local_only?"Brouillon local · en attente de synchronisation · ":chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
-   const archive=make("button","secondary small","Archiver");archive.type="button";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
+   const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
    const actions=make("div","chapter-item-actions");actions.append(createChapterOrderControls(chapter,index),edit,archive);
    item.append(details,actions);
   }
