@@ -126,7 +126,9 @@ function setLatest(story,chapterRows){if(!story){$("continueTitle").textContent=
 async function init(){
  const{data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const user=session?.user;
  if(!user){$("handle").textContent="Connecte-toi pour écrire";$("continueTitle").textContent="Connecte-toi pour retrouver tes histoires";$("chapterCount").textContent="Session requise";$("draftCount").textContent="";$("continueCard").href="login.html";$("status").textContent="Connecte-toi pour accéder à ton espace auteur et synchroniser tes œuvres.";$("totalStories").textContent="—";$("publishedStories").textContent="—";$("totalChapters").textContent="—";$("recentStories").replaceChildren(showEmpty("Tes histoires apparaîtront ici après connexion."));return}
- const profileResult=await db.from("profiles").select("username,display_name").eq("id",user.id).maybeSingle();const profile=profileResult.data;$("handle").textContent="@"+(profile?.username||profile?.display_name||user.email?.split("@")[0]||"Auteur");
+ let profile=null;
+ if(navigator.onLine){try{const profileResult=await db.from("profiles").select("username,display_name").eq("id",user.id).maybeSingle();profile=profileResult.data||null}catch(profileError){console.warn("Profil indisponible, affichage du nom de compte :",profileError)}}
+ $("handle").textContent="@"+(profile?.username||profile?.display_name||user.email?.split("@")[0]||"Auteur");
  let stories=[],chapters=[];
  if(!navigator.onLine){stories=safeLocal("novelia_offline_stories_v1_"+user.id);chapters=safeLocal("novelia_offline_chapters_v1_"+user.id);$("status").textContent="Mode hors ligne : affichage des données enregistrées sur cet appareil."}
  else{
