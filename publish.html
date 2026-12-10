@@ -739,10 +739,17 @@ function clearCreateDraft() {
   const id = remoteDraftId;
   remoteDraftId = null;
   try { localStorage.removeItem(localDraftKey()); } catch {}
-  if (id && currentUser) supabase.from("novelia_author_drafts").delete()
-    .eq("id", id).eq("author_id", currentUser.id).then(({error}) => {
-      if (error) console.warn("Suppression du brouillon temporaire impossible :", error.message);
-    });
+  if (id && currentUser) {
+    if (!navigator.onLine) {
+      const key="novelia_pending_create_draft_deletes_v1_"+currentUser.id;
+      let queue=[];try{queue=JSON.parse(localStorage.getItem(key)||"[]");}catch{}
+      if(!queue.includes(id)){queue.push(id);try{localStorage.setItem(key,JSON.stringify(queue));}catch{}}
+    } else {
+      supabase.from("novelia_author_drafts").delete().eq("id", id).eq("author_id", currentUser.id)
+        .then(({error}) => { if (error) console.warn("Suppression du brouillon temporaire impossible :", error.message); })
+        .catch(error => console.warn("Suppression du brouillon temporaire différée :", error?.message||error));
+    }
+  }
 }
 
 function switchTab(tabName) {
@@ -972,6 +979,16 @@ async function initialize() {
   }
   currentUser = data.session.user;
   if (navigator.onLine) {
+    const pendingDeleteKey="novelia_pending_create_draft_deletes_v1_"+currentUser.id;
+    let pendingDeletes=[];try{pendingDeletes=JSON.parse(localStorage.getItem(pendingDeleteKey)||"[]");}catch{}
+    const remainingDeletes=[];
+    for(const draftId of pendingDeletes){
+      try{
+        const {error:deleteError}=await withNetworkTimeout(supabase.from("novelia_author_drafts").delete().eq("id",draftId).eq("author_id",currentUser.id),2500);
+        if(deleteError)remainingDeletes.push(draftId);
+      }catch{remainingDeletes.push(draftId);}
+    }
+    try{localStorage.setItem(pendingDeleteKey,JSON.stringify(remainingDeletes));}catch{}
     try {
       const monetizationResult=await withNetworkTimeout(supabase.from("novelia_public_monetization_config").select("enabled,minimum_chapter_price_xof,maximum_chapter_price_xof").single(),2500);
       if(!monetizationResult.error&&monetizationResult.data)monetizationConfig=monetizationResult.data;
