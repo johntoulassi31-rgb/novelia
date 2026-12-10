@@ -1107,14 +1107,14 @@ async function syncPendingOfflineStories() {
       status:"draft",
       publication_metadata:localStory.publication_metadata&&typeof localStory.publication_metadata==="object"?localStory.publication_metadata:{}
     };
-    const lookup=await supabase.from("stories").select(select).eq("id",localStory.id).eq("author_id",currentUser.id).maybeSingle();
+    const lookup=await withNetworkTimeout(supabase.from("stories").select(select).eq("id",localStory.id).eq("author_id",currentUser.id).maybeSingle(),3500);
     if(lookup.error)throw lookup.error;
     let saved=lookup.data;
     if(!saved){
-      const inserted=await supabase.from("stories").insert(payload).select(select).single();
+      const inserted=await withNetworkTimeout(supabase.from("stories").insert(payload).select(select).single(),4500);
       if(inserted.error){
         // La requête peut avoir abouti côté serveur malgré une coupure côté client.
-        const retry=await supabase.from("stories").select(select).eq("id",localStory.id).eq("author_id",currentUser.id).maybeSingle();
+        const retry=await withNetworkTimeout(supabase.from("stories").select(select).eq("id",localStory.id).eq("author_id",currentUser.id).maybeSingle(),3500);
         if(retry.error||!retry.data)throw inserted.error;
         saved=retry.data;
       }else saved=inserted.data;
@@ -1152,19 +1152,19 @@ async function syncPendingOfflineChapters(storyId = null) {
     let saved = null;
     const chapterSelect = "id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at";
     if (localChapter.id && !String(localChapter.id).startsWith("local-")) {
-      const result = await supabase.from("chapters").update(values)
+      const result = await withNetworkTimeout(supabase.from("chapters").update(values)
         .eq("id", localChapter.id).eq("story_id", localChapter.story_id)
-        .select(chapterSelect).maybeSingle();
+        .select(chapterSelect).maybeSingle(),3500);
       if (result.error) throw result.error;
       saved = result.data;
     }
     // Une interruption après l'insertion distante ne doit pas créer un doublon
     // lors de la prochaine tentative de synchronisation.
     if (!saved) {
-      const existing = await supabase.from("chapters").select(chapterSelect)
+      const existing = await withNetworkTimeout(supabase.from("chapters").select(chapterSelect)
         .eq("story_id", localChapter.story_id)
         .eq("chapter_number", values.chapter_number)
-        .maybeSingle();
+        .maybeSingle(),3500);
       if (existing.error) throw existing.error;
       if (existing.data) {
         // Un chapitre local nouvellement créé ne doit jamais écraser un chapitre distant
@@ -1177,8 +1177,8 @@ async function syncPendingOfflineChapters(storyId = null) {
         // Cas d'une interruption après l'insertion distante : on reconnaît le doublon exact.
         saved = existing.data;
       } else {
-        const inserted = await supabase.from("chapters").insert({ story_id: localChapter.story_id, ...values })
-          .select(chapterSelect).single();
+        const inserted = await withNetworkTimeout(supabase.from("chapters").insert({ story_id: localChapter.story_id, ...values })
+          .select(chapterSelect).single(),4500);
         if (inserted.error) throw inserted.error;
         saved = inserted.data;
       }
