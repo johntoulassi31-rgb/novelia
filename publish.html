@@ -1825,6 +1825,7 @@ async function restoreChapterDraft(chapter) {
     if (snapshot.remoteDraftId) chapterRemoteDraftId = snapshot.remoteDraftId;
     try { localStorage.setItem(key, JSON.stringify({...snapshot,remoteDraftId:chapterRemoteDraftId})); } catch {}
     setChapterAutosaveStatus(useRemote ? "Version en ligne plus récente récupérée." : navigator.onLine ? "Brouillon local récupéré. Synchronisation prête." : "Brouillon local récupéré hors connexion. Il sera synchronisé au retour d’Internet.", "success");
+    if(!useRemote&&navigator.onLine)queueChapterAutosave();
   } else {
     setChapterAutosaveStatus("La sauvegarde automatique démarrera dès que tu écriras.");
   }
@@ -2272,6 +2273,10 @@ async function syncStoredChapterDrafts(){
    if(latest.error)throw latest.error;remote=latest.data;
   }
   const remoteTime=Date.parse(remote?.updated_at||"")||0;
+  if(remote&&remote.title===snapshot.title&&remote.content===snapshot.content){
+   localStorage.setItem(key,JSON.stringify({...snapshot,remoteDraftId:remote.id,savedAt:remote.updated_at||snapshot.savedAt}));
+   continue;
+  }
   if(remote&&remoteTime>localTime){conflicts++;continue;}
   const now=new Date().toISOString();
   if(remote&&(remote.title!==snapshot.title||remote.content!==snapshot.content)){
