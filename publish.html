@@ -1897,7 +1897,8 @@ async function loadChapterVersions(){
 
 async function saveChapterDraftToCloud() {
   if (!currentUser || !selectedStory || chapterForm.classList.contains("hidden")) return;
-  if (!navigator.onLine) { chapterAutosavePending = true; setChapterAutosaveStatus("Brouillon conservé sur cet appareil. Synchronisation en attente de connexion.", "success"); return; }
+  const activeChapterId=$("chapterId").value||"";
+  if (!navigator.onLine || selectedStory.local_only || activeChapterId.startsWith("local-")) { chapterAutosavePending = true; setChapterAutosaveStatus("Brouillon conservé sur cet appareil. Synchronisation en attente de connexion.", "success"); return; }
   if (chapterAutosaveInProgress) { chapterAutosavePending = true; return; }
   const title = $("chapterEditTitle").value;
   const content = $("chapterEditContent").value;
@@ -1959,7 +1960,7 @@ async function restoreChapterDraft(chapter) {
   let localSnapshot = null;
   try { localSnapshot = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
   let remoteDraft = null, error = null;
-  if (navigator.onLine) {
+  if (navigator.onLine && !selectedStory.local_only && !String(chapter?.id||"").startsWith("local-")) {
     const query = supabase.from("novelia_author_drafts").select("id,title,content,updated_at")
       .eq("author_id", currentUser.id).eq("story_id", selectedStory.id);
     try {
@@ -2162,7 +2163,7 @@ async function openChapterEditor(chapter = null) {
   // sondages ou historique) ne répond pas.
   try { await restoreChapterDraft(chapter); }
   catch(error) { console.warn("Restauration du brouillon ignorée :",error); setChapterAutosaveStatus("Éditeur ouvert. Brouillon distant indisponible ; le texte actuel est conservé.","error"); }
-  if (navigator.onLine) {
+  if (navigator.onLine && !selectedStory.local_only && !String(chapter?.id||"").startsWith("local-")) {
     try { await withNetworkTimeout(loadChapterPoll(chapter?.id),2500); }
     catch(error) { console.warn("Chargement du sondage ignoré :",error); }
     try { await withNetworkTimeout(loadChapterVersions(),2500); }
@@ -2268,7 +2269,9 @@ chapterForm.addEventListener("submit", async event => {
       return;
     }
     await flushChapterDraftBeforeContextChange();
-    if (!navigator.onLine || selectedStory.local_only) {
+    const requestedChapterId=$("chapterId").value||"";
+    const requestedChapter=chapterMode==="edit"?chaptersForSelectedStory.find(ch=>ch.id===requestedChapterId):null;
+    if (!navigator.onLine || selectedStory.local_only || requestedChapter?.local_only || requestedChapterId.startsWith("local-")) {
       if($("chapterScheduledAt").value)throw new Error("La programmation d’un épisode nécessite une connexion Internet. Ton brouillon reste disponible sur cet appareil.");
       const title = $("chapterEditTitle").value.trim();
       const content = $("chapterEditContent").value.trim();
