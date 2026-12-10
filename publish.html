@@ -2034,10 +2034,15 @@ async function openChapterEditor(chapter = null) {
   // sondages ou historique) ne répond pas.
   try { await restoreChapterDraft(chapter); }
   catch(error) { console.warn("Restauration du brouillon ignorée :",error); setChapterAutosaveStatus("Éditeur ouvert. Brouillon distant indisponible ; le texte actuel est conservé.","error"); }
-  try { await withNetworkTimeout(loadChapterPoll(chapter?.id),2500); }
-  catch(error) { console.warn("Chargement du sondage ignoré :",error); }
-  try { await withNetworkTimeout(loadChapterVersions(),2500); }
-  catch(error) { console.warn("Historique indisponible :",error); $("versionHistory").replaceChildren(make("p","muted","Historique temporairement indisponible. Tu peux tout de même modifier et enregistrer ce chapitre.")); }
+  if (navigator.onLine) {
+    try { await withNetworkTimeout(loadChapterPoll(chapter?.id),2500); }
+    catch(error) { console.warn("Chargement du sondage ignoré :",error); }
+    try { await withNetworkTimeout(loadChapterVersions(),2500); }
+    catch(error) { console.warn("Historique indisponible :",error); $("versionHistory").replaceChildren(make("p","muted","Historique temporairement indisponible. Tu peux tout de même modifier et enregistrer ce chapitre.")); }
+  } else {
+    $("chapterPollStatus").textContent="Hors ligne : le sondage sera disponible à la reconnexion.";
+    $("versionHistory").replaceChildren(make("p","muted","Historique en ligne indisponible hors connexion. Ton texte local reste modifiable."));
+  }
   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
 }
 
