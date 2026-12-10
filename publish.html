@@ -1311,7 +1311,8 @@ createForm.addEventListener("submit", async event => {
     const squareCoverFile=$("coverSquareFile").files?.[0]||null;
     const isWebtoon=storyType==="webtoon";
     const chapterTitle = $("chapterTitle").value.trim();
-    const chapterContent = $("content").value.trim();
+    const content = $("content").value.trim();
+    const chapterContent = content;
     const status = $("status").value;
     if (!title || !description) throw new Error("Le titre et le résumé de ton histoire sont obligatoires.");
     if (Boolean(chapterTitle) !== Boolean(chapterContent)) throw new Error("Pour enregistrer le premier chapitre maintenant, renseigne son titre et son contenu. Sinon, laisse les deux champs vides.");
@@ -2250,7 +2251,7 @@ chapterForm.addEventListener("submit", async event => {
       return;
     }
     await flushChapterDraftBeforeContextChange();
-    if (!navigator.onLine) {
+    if (!navigator.onLine || selectedStory.local_only) {
       if($("chapterScheduledAt").value)throw new Error("La programmation d’un épisode nécessite une connexion Internet. Ton brouillon reste disponible sur cet appareil.");
       const title = $("chapterEditTitle").value.trim();
       const content = $("chapterEditContent").value.trim();
