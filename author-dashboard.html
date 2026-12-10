@@ -42,8 +42,7 @@
 <section class="panel"><h2>Rappels de publication</h2><p class="muted small">Les rappels restent dans le navigateur de cet appareil et ne publient pas automatiquement.</p><form id="scheduleForm"><label for="item">Chapitre ou tâche</label><input id="item" maxlength="120" required placeholder="Ex. : Réviser le chapitre 8"><label for="date">Date souhaitée</label><input id="date" type="datetime-local" required><button>Enregistrer un rappel</button></form><p id="scheduleStatus" class="muted"></p><div id="scheduleList"></div></section></main>
 <nav class="bottom" aria-label="Navigation rapide"><a href="index.html"><span>⌂</span>Accueil</a><a href="discovery.html"><span>⌕</span>Découvrir</a><a href="library.html"><span>▤</span>Bibliothèque</a><a href="author-dashboard.html" aria-current="page"><span>✎</span>Écrire</a><a href="notifications.html"><span>♧</span>Alertes</a></nav>
 <script type="module">
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
-const supabase=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+let supabase=null;
 const $=id=>document.getElementById(id);let user=null,stories=[];
 function el(tag,text,cls=""){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function status(t,c=""){ $("status").textContent=t;$("status").className="status "+c }
@@ -199,7 +198,38 @@ renderStories();await loadDiscoveryAnalytics();await loadReadingAnalytics();awai
 $("refreshAnalytics").addEventListener("click",async()=>{const b=$("refreshAnalytics");b.disabled=true;try{await loadDiscoveryAnalytics()}finally{b.disabled=false}});
 $("refreshReadingAnalytics").addEventListener("click",async()=>{const b=$("refreshReadingAnalytics");b.disabled=true;try{await loadReadingAnalytics()}finally{b.disabled=false}});
 $("refreshButton").addEventListener("click",async()=>{const b=$("refreshButton");b.disabled=true;try{await loadDashboard()}catch(e){status("Erreur : "+(e.message||String(e)),"error")}finally{b.disabled=false}});
-loadDashboard().catch(e=>{console.error(e);status("Erreur de chargement : "+(e.message||String(e)),"error")});
+async function loadOfflineDashboard(){
+ const auth=(()=>{try{return JSON.parse(localStorage.getItem("sb-czwaokqpqgrghxeeyguq-auth-token")||"null")}catch{return null}})();
+ user=auth?.user||null;
+ if(!user){status("Connexion requise. Connecte-toi avant de passer hors ligne.","error");$("storyGrid").replaceChildren(el("p","Connecte-toi pour préparer tes données hors ligne.","muted"));return}
+ const read=(key)=>{try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch{return[]}};
+ stories=read("novelia_offline_stories_v1_"+user.id);const chapters=read("novelia_offline_chapters_v1_"+user.id);
+ stories=stories.filter(s=>!s.moderation_hidden);
+ stories.forEach(s=>{s.chapterCount=chapters.filter(c=>c.story_id===s.id&&!c.moderation_hidden).length});
+ $("authorHandle").textContent=user.email||"Auteur Stelloria";
+ $("storyCount").textContent=stories.length;
+ $("publishedCount").textContent=stories.filter(s=>s.status==="published").length;
+ $("draftCount").textContent=stories.filter(s=>["draft","drafts"].includes((s.status||"").toLowerCase())).length;
+ $("chapterCount").textContent=chapters.length;
+ $("likesCount").textContent="—";$("commentsCount").textContent="—";
+ const best=stories.find(s=>s.status!=="published")||stories[0],cont=$("continueWriting");cont.replaceChildren();
+ if(best){cont.append(el("div",best.title||"Stelloria","cover"));const copy=el("div",undefined,"continue-copy");copy.append(el("strong","Continuer l’écriture"),el("p",best.title||"Sans titre","muted"));const a=el("a","Ouvrir l’éditeur","btn");a.href="publish.html?edit_story="+encodeURIComponent(best.id);copy.append(a);cont.append(copy)}else cont.append(el("p","Tu peux créer une histoire ou un brouillon hors ligne.","muted"));
+ renderStories();
+ $("commentsList").replaceChildren(el("p","Les commentaires seront actualisés au retour d’Internet.","muted"));
+ $("draftList").replaceChildren(el("p","Les brouillons du compte seront synchronisés au retour d’Internet. Tes brouillons locaux restent dans l’éditeur.","muted"));
+ ["analyticsSummary","analyticsStories","readingSummary","readingStories","publicationReceiptsList","recommendationList"].forEach(id=>$(id)?.replaceChildren(el("p","Statistiques disponibles après reconnexion.","muted")));
+ ["analyticsChart","readingChart","analyticsRanking"].forEach(id=>$(id)?.replaceChildren());
+ renderRem();status("Mode hors ligne : affichage des histoires et chapitres enregistrés sur cet appareil. Les statistiques et interactions seront actualisées après reconnexion.","success");
+}
+if(!navigator.onLine){loadOfflineDashboard()}else{
+ import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm").then(({createClient})=>{
+  supabase=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+  return loadDashboard();
+ }).catch(e=>{
+  console.error(e);
+  loadOfflineDashboard().catch(()=>status("Connexion indisponible. Les données locales seront affichées si elles existent.","error"));
+ });
+}
 </script><script src="bottom-nav.js" defer></script>
 <script src="suspension-banner.js" defer></script>
 <script src="./analytics.js" defer></script>
