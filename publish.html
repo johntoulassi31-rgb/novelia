@@ -1816,6 +1816,13 @@ async function restoreChapterDraft(chapter) {
   const localTime = Date.parse(localSnapshot?.savedAt || "") || 0;
   const remoteTime = Date.parse(remoteDraft?.updated_at || "") || 0;
   const useRemote = Boolean(remoteDraft && (!localSnapshot || remoteTime > localTime));
+  if(useRemote&&localSnapshot&&(localSnapshot.title!==remoteDraft.title||localSnapshot.content!==remoteDraft.content)){
+    const conflictBackup=await supabase.from("novelia_author_draft_versions").insert({
+      author_id:currentUser.id,story_id:selectedStory.id,chapter_id:chapter?.id,
+      title:localSnapshot.title||"",content:localSnapshot.content||""
+    });
+    if(conflictBackup.error)throw new Error("Une version en ligne plus récente existe, mais la copie locale n’a pas pu être sécurisée. Ne ferme pas cet éditeur et réessaie. "+conflictBackup.error.message);
+  }
   const snapshot = useRemote
     ? {title:remoteDraft.title || "",content:remoteDraft.content || "",remoteDraftId:remoteDraft.id,savedAt:remoteDraft.updated_at}
     : localSnapshot;
