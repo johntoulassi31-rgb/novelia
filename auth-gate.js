@@ -17,7 +17,43 @@
   var loginUrl = new URL("login.html", appRoot);
   loginUrl.searchParams.set("next", target);
 
+  var pendingNotice = null;
+  var verificationTimer = null;
+
+  function clearVerificationTimer() {
+    if (verificationTimer) {
+      clearTimeout(verificationTimer);
+      verificationTimer = null;
+    }
+  }
+
+  function removePendingNotice() {
+    if (pendingNotice && pendingNotice.parentNode) pendingNotice.parentNode.removeChild(pendingNotice);
+    pendingNotice = null;
+  }
+
+  function showPendingTimeout() {
+    // Ne jamais laisser une page privée entièrement blanche si le CDN ou le réseau tarde.
+    document.documentElement.classList.remove("stelloria-auth-pending");
+    if (pendingNotice) return;
+    pendingNotice = document.createElement("div");
+    pendingNotice.setAttribute("role", "status");
+    pendingNotice.style.cssText = "position:fixed;z-index:2147483647;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:13px 16px;box-sizing:border-box;border:1px solid #d8bd72;border-radius:12px;background:#fff8e6;color:#392b08;text-align:center;font:14px Arial,sans-serif;box-shadow:0 4px 18px #0002";
+    var message = document.createElement("span");
+    message.textContent = "La vérification de connexion prend trop de temps. La page est affichée, mais certaines données peuvent rester indisponibles.";
+    var retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Réessayer";
+    retry.style.cssText = "padding:9px 15px;border:0;border-radius:8px;background:#ae8419;color:#fff;font-weight:bold";
+    retry.addEventListener("click", function () { window.location.reload(); });
+    pendingNotice.appendChild(message);
+    pendingNotice.appendChild(retry);
+    document.body.appendChild(pendingNotice);
+  }
+
   function showVerificationProblem(offline) {
+    clearVerificationTimer();
+    removePendingNotice();
     document.documentElement.classList.remove("stelloria-auth-pending");
     // Hors ligne, afficher la page mise en cache ; les fonctions serveur resteront indisponibles.
     if (offline) return;
@@ -45,6 +81,8 @@
     blocker.appendChild(home);
     document.documentElement.appendChild(blocker);
   }
+
+  verificationTimer = setTimeout(showPendingTimeout, 10000);
 
   import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm")
     .then(function (module) {
@@ -80,6 +118,8 @@
         window.location.replace(loginUrl.href);
         return;
       }
+      clearVerificationTimer();
+      removePendingNotice();
       document.documentElement.classList.remove("stelloria-auth-pending");
     })
     .catch(function () {
