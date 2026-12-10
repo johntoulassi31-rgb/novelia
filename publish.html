@@ -1300,6 +1300,7 @@ function renderOwnStories() {
     edit.type = "button";
     edit.addEventListener("click", () => openStoryEditor(story.id));
     actions.appendChild(edit);
+    const removeStory=make("button","secondary small","Supprimer définitivement");removeStory.type="button";removeStory.addEventListener("click",async()=>{removeStory.disabled=true;try{await permanentlyDeleteStory(story);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");removeStory.disabled=false;}});actions.appendChild(removeStory);
     if (story.status === "published") {
       const view = make("a", "button-link secondary small", "Voir l’histoire");
       view.href = "reader.html?db_story=" + encodeURIComponent(story.id);
@@ -1749,6 +1750,39 @@ function createChapterOrderControls(chapter,index){
  box.append(up,down);
  return box;
 }
+async function permanentlyDeleteStory(story){
+ if(!story||!currentUser)throw new Error("Histoire introuvable ou session expirée.");
+ if(!confirm("SUPPRESSION DÉFINITIVE\\n\\nSupprimer « "+(story.title||"Sans titre")+" » et tous ses chapitres ? Cette action est irréversible."))return;
+ if(story.local_only||String(story.id).startsWith("local-")){
+  const stories=readOfflineCache(OFFLINE_STORIES_KEY).filter(x=>x.id!==story.id),chapters=readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(x=>x.story_id!==story.id);
+  if(!writeOfflineCache(OFFLINE_STORIES_KEY,stories)||!writeOfflineCache(OFFLINE_CHAPTERS_KEY,chapters))throw new Error("Impossible de mettre à jour le stockage local.");
+ }else{
+  if(!navigator.onLine)throw new Error("Internet est nécessaire pour supprimer une histoire synchronisée.");
+  const {data,error}=await supabase.from("stories").delete().eq("id",story.id).eq("author_id",currentUser.id).select("id");
+  if(error){if(/foreign key|violates.*constraint|still referenced/i.test(error.message||""))throw new Error("Suppression bloquée : cette histoire est liée à des achats ou à une activité qui doit être conservée.");throw error;}
+  if(!data?.length)throw new Error("Suppression refusée : histoire introuvable ou accès non autorisé.");
+  writeOfflineCache(OFFLINE_STORIES_KEY,readOfflineCache(OFFLINE_STORIES_KEY).filter(x=>x.id!==story.id));
+  writeOfflineCache(OFFLINE_CHAPTERS_KEY,readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(x=>x.story_id!==story.id));
+ }
+ ownedStories=ownedStories.filter(x=>x.id!==story.id);
+ if(selectedStory?.id===story.id){selectedStory=null;chaptersForSelectedStory=[];$("editStoryPanel").classList.add("hidden");}
+ renderOwnStories();showMessage("Histoire supprimée définitivement.","success");
+}
+async function permanentlyDeleteChapter(chapter){
+ if(!chapter||!selectedStory||!currentUser)throw new Error("Chapitre introuvable ou session expirée.");
+ if(!confirm("SUPPRESSION DÉFINITIVE\\n\\nSupprimer « "+(chapter.title||"Sans titre")+" » ? Cette action est irréversible."))return;
+ if(chapter.local_only||String(chapter.id).startsWith("local-")){
+  if(!writeOfflineCache(OFFLINE_CHAPTERS_KEY,readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(x=>x.id!==chapter.id)))throw new Error("Impossible de mettre à jour le stockage local.");
+ }else{
+  if(!navigator.onLine)throw new Error("Internet est nécessaire pour supprimer un chapitre synchronisé.");
+  const {data,error}=await supabase.from("chapters").delete().eq("id",chapter.id).eq("story_id",selectedStory.id).select("id");
+  if(error){if(/foreign key|violates.*constraint|still referenced/i.test(error.message||""))throw new Error("Suppression bloquée : ce chapitre est lié à un achat qui doit être conservé.");throw error;}
+  if(!data?.length)throw new Error("Suppression refusée : chapitre introuvable ou accès non autorisé.");
+  writeOfflineCache(OFFLINE_CHAPTERS_KEY,readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(x=>x.id!==chapter.id));
+ }
+ chaptersForSelectedStory=chaptersForSelectedStory.filter(x=>x.id!==chapter.id);
+ renderChapters();showMessage("Chapitre supprimé définitivement.","success");
+}
 function renderChapters() {
  chapterList.replaceChildren();
  if(!chaptersForSelectedStory.length){
@@ -1771,14 +1805,16 @@ function renderChapters() {
    const actions=make("div","webtoon-episode-actions");
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
-   actions.append(createChapterOrderControls(chapter,index),edit,archive);item.append(actions);
+   const remove=make("button","secondary small","Supprimer");remove.type="button";remove.addEventListener("click",async()=>{remove.disabled=true;try{await permanentlyDeleteChapter(chapter);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");remove.disabled=false;}});
+   actions.append(createChapterOrderControls(chapter,index),edit,archive,remove);item.append(actions);
   }else{
    details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
    const preview=(chapter.content||"").replace(/\s+/g," ").trim();
    details.appendChild(make("span","story-meta",(chapter.local_only?"Brouillon local · en attente de synchronisation · ":chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
-   const actions=make("div","chapter-item-actions");actions.append(createChapterOrderControls(chapter,index),edit,archive);
+   const remove=make("button","secondary small","Supprimer");remove.type="button";remove.addEventListener("click",async()=>{remove.disabled=true;try{await permanentlyDeleteChapter(chapter);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");remove.disabled=false;}});
+   const actions=make("div","chapter-item-actions");actions.append(createChapterOrderControls(chapter,index),edit,archive,remove);
    item.append(details,actions);
   }
   chapterList.appendChild(item);
