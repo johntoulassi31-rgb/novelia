@@ -115,12 +115,12 @@
       <label for="bio">Biographie (facultatif)</label>
       <textarea id="bio" maxlength="300" rows="4" placeholder="Parle un peu de toi, de ce que tu écris ou lis…"></textarea>
 
-      <label for="avatarFile">Photo de profil (facultatif)</label>
+      <label for="avatarFile">Photo de profil <strong style="color:#a33">(obligatoire)</strong></label>
       <div class="avatar-row">
         <img id="avatarPreview" alt="Ta photo de profil" width="72" height="72" hidden>
         <input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp">
       </div>
-      <p class="hint">L'image est réduite automatiquement avant l'envoi. Formats : JPG, PNG ou WebP.</p>
+      <p class="hint">Choisis une photo pour terminer la création de ton compte. Elle est recadrée et compressée automatiquement. Formats : JPG, PNG ou WebP, 10 Mo maximum.</p>
 
       <button type="submit" id="saveButton">
         Enregistrer mon profil
@@ -431,7 +431,7 @@
 
       const { data, error } = await supabase
         .from("profiles")
-        .select("username, display_name")
+        .select("username, display_name, avatar_url")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -446,7 +446,7 @@
         displayNameEl.value = data.display_name || "";
       }
       const completingSignup = new URLSearchParams(window.location.search).get("complete_signup") === "1";
-      if (completingSignup && data?.username) { window.location.replace("index.html"); return; }
+      if (completingSignup && data?.username && data?.avatar_url) { window.location.replace("index.html"); return; }
       const pendingSignupUsername = localStorage.getItem("novelia_pending_signup_username");
       if (!usernameEl.value && pendingSignupUsername) usernameEl.value = pendingSignupUsername;
       if (!usernameEl.value) statusEl.textContent = "Choisis un pseudonyme obligatoire pour terminer la création de ton compte.";
@@ -457,10 +457,12 @@
           bioEl.value = ex.data.bio || "";
           currentAvatar = ex.data.avatar_url || "";
           showAvatar(currentAvatar);
+          avatarFile.required = !currentAvatar;
         }
       } catch (e) { /* colonnes pas encore activées */ }
 
-      statusEl.textContent = "Profil chargé.";
+      avatarFile.required = !currentAvatar;
+      statusEl.textContent = currentAvatar ? "Profil chargé." : "Ajoute une photo de profil pour terminer ton inscription.";
       loadCommunityStats();
       loadMyBadges();
       loadContestProfile();
@@ -474,6 +476,12 @@
 
         const username = usernameEl.value.trim();
         const displayName = displayNameEl.value.trim();
+
+        if (!avatarFile.files[0] && !currentAvatar) {
+          statusEl.textContent = "Choisis une photo de profil pour pouvoir terminer ton inscription.";
+          avatarFile.focus();
+          return;
+        }
 
         if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) {
           statusEl.textContent =
@@ -528,6 +536,7 @@
           showAvatar(currentAvatar);
           avatarFile.value = "";
         }
+        avatarFile.required = false;
         localStorage.removeItem("novelia_pending_signup_username");
         statusEl.textContent = "Profil enregistré avec succès.";
         if (new URLSearchParams(window.location.search).get("complete_signup") === "1") { window.location.replace("index.html"); return; }
