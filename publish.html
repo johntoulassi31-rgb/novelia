@@ -2272,11 +2272,12 @@ async function syncStoredChapterDrafts(){
   const localTime=Date.parse(snapshot.savedAt||"")||0;
   let remote=null;
   if(snapshot.remoteDraftId){
-   const byId=await supabase.from("novelia_author_drafts").select("id,title,content,updated_at").eq("id",snapshot.remoteDraftId).eq("author_id",currentUser.id).maybeSingle();
+   const byId=await supabase.from("novelia_author_drafts").select("id,title,content,updated_at,story_id,chapter_id").eq("id",snapshot.remoteDraftId).eq("author_id",currentUser.id).maybeSingle();
    if(byId.error)throw byId.error;remote=byId.data;
+   if(remote&&(remote.story_id!==storyId||remote.chapter_id!==chapterId))remote=null;
   }
   if(!remote){
-   const latest=await supabase.from("novelia_author_drafts").select("id,title,content,updated_at").eq("author_id",currentUser.id).eq("story_id",storyId).eq("chapter_id",chapterId).order("updated_at",{ascending:false}).limit(1).maybeSingle();
+   const latest=await supabase.from("novelia_author_drafts").select("id,title,content,updated_at,story_id,chapter_id").eq("author_id",currentUser.id).eq("story_id",storyId).eq("chapter_id",chapterId).order("updated_at",{ascending:false}).limit(1).maybeSingle();
    if(latest.error)throw latest.error;remote=latest.data;
   }
   const remoteTime=Date.parse(remote?.updated_at||"")||0;
