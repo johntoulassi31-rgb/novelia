@@ -2248,6 +2248,52 @@ $("refreshStories").addEventListener("click", async () => {
   showMessage("Liste des histoires actualisée.", "success");
 });
 
+async function syncStoredChapterDrafts(){
+ if(!currentUser||!navigator.onLine)return {synced:0,conflicts:0};
+ const keyPrefix="novelia_chapter_draft_v1_"+currentUser.id+"_";
+ const keys=[];
+ for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(keyPrefix))keys.push(key);}
+ let synced=0,conflicts=0;
+ for(const key of keys){
+  const parts=key.slice(keyPrefix.length).split("_");
+  const storyId=parts.shift(),chapterId=parts.join("_");
+  if(!storyId||!chapterId||chapterId==="new"||chapterId.startsWith("local-"))continue;
+  if(!ownedStories.some(story=>story.id===storyId))continue;
+  let snapshot;try{snapshot=JSON.parse(localStorage.getItem(key)||"null");}catch{continue;}
+  if(!snapshot||typeof snapshot.title!=="string"||typeof snapshot.content!=="string")continue;
+  const localTime=Date.parse(snapshot.savedAt||"")||0;
+  let remote=null;
+  if(snapshot.remoteDraftId){
+   const byId=await supabase.from("novelia_author_drafts").select("id,title,content,updated_at").eq("id",snapshot.remoteDraftId).eq("author_id",currentUser.id).maybeSingle();
+   if(byId.error)throw byId.error;remote=byId.data;
+  }
+  if(!remote){
+   const latest=await supabase.from("novelia_author_drafts").select("id,title,content,updated_at").eq("author_id",currentUser.id).eq("story_id",storyId).eq("chapter_id",chapterId).order("updated_at",{ascending:false}).limit(1).maybeSingle();
+   if(latest.error)throw latest.error;remote=latest.data;
+  }
+  const remoteTime=Date.parse(remote?.updated_at||"")||0;
+  if(remote&&remoteTime>localTime){conflicts++;continue;}
+  const now=new Date().toISOString();
+  if(remote&&(remote.title!==snapshot.title||remote.content!==snapshot.content)){
+   const versions=await supabase.from("novelia_author_draft_versions").select("id,created_at").eq("author_id",currentUser.id).eq("chapter_id",chapterId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+   if(versions.error)throw versions.error;
+   if(!versions.data||Date.now()-new Date(versions.data.created_at).getTime()>=300000){
+    const backup=await supabase.from("novelia_author_draft_versions").insert({author_id:currentUser.id,story_id:storyId,chapter_id:chapterId,title:remote.title||"",content:remote.content||""});
+    if(backup.error)throw backup.error;
+   }
+  }
+  const payload={author_id:currentUser.id,story_id:storyId,chapter_id:chapterId,title:snapshot.title.trim()||"Chapitre sans titre",content:snapshot.content,updated_at:now};
+  const saved=remote
+   ?await supabase.from("novelia_author_drafts").update(payload).eq("id",remote.id).eq("author_id",currentUser.id).select("id").maybeSingle()
+   :await supabase.from("novelia_author_drafts").insert(payload).select("id").single();
+  if(saved.error)throw saved.error;
+  if(!saved.data?.id)throw new Error("La synchronisation du brouillon n’a pas été confirmée.");
+  const latestLocal=JSON.parse(localStorage.getItem(key)||"null");
+  if(latestLocal&&latestLocal.title===snapshot.title&&latestLocal.content===snapshot.content)localStorage.setItem(key,JSON.stringify({...latestLocal,remoteDraftId:saved.data.id,savedAt:now}));
+  synced++;
+ }
+ return {synced,conflicts};
+}
 async function flushPendingDrafts() {
   await Promise.allSettled([
     flushCreateDraftBeforeSubmit(),
@@ -2261,11 +2307,13 @@ window.addEventListener("pagehide", () => { flushPendingDrafts(); });
 window.addEventListener("online", async () => {
   if (!currentUser) return;
   showMessage("Connexion rétablie. Synchronisation de tes brouillons locaux…", "success");
-  flushPendingDrafts();
   try {
+    await flushPendingDrafts();
     await loadOwnStories();
+    const chapterDrafts = await syncStoredChapterDrafts();
     const result = await syncPendingOfflineChapters();
-    if (result.synced) showMessage(result.synced + " chapitre(s) hors ligne synchronisé(s) dans tes brouillons. Ils restent privés jusqu’à publication.", "success");
+    if (chapterDrafts.synced || result.synced) showMessage((chapterDrafts.synced + result.synced) + " brouillon(s) synchronisé(s). Ils restent privés jusqu’à publication.", "success");
+    if (chapterDrafts.conflicts) showMessage(chapterDrafts.conflicts + " brouillon(s) local(aux) conservé(s) : une version en ligne plus récente existe. Ouvre le chapitre pour comparer.", "error");
     if (selectedStory) await loadChapters(selectedStory.id);
   } catch (error) {
     showMessage("Synchronisation différée : ton texte reste conservé sur cet appareil. " + (error?.message || ""), "error");
