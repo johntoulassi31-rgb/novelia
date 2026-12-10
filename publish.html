@@ -1234,7 +1234,8 @@ async function loadOwnStories() {
   ownedStories = [...(data || []),...localPending.filter(local=>!(data||[]).some(remote=>remote.id===local.id))];
   writeOfflineCache(OFFLINE_STORIES_KEY, ownedStories);
   renderOwnStories();
-  await loadPendingChapterDrafts();
+  try { await withNetworkTimeout(loadPendingChapterDrafts(),3500); }
+  catch(error) { console.warn("Liste des brouillons distante indisponible :",error); pendingDraftList.replaceChildren(make("p","muted","Les brouillons distants se chargeront lorsque la connexion sera rétablie.")); }
 }
 
 async function loadPendingChapterDrafts() {
