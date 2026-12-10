@@ -1712,11 +1712,29 @@ async function loadChapterVersions(){
   info.append(make("strong","",new Date(v.created_at).toLocaleString([],{dateStyle:"medium",timeStyle:"short"})),
    make("p","story-meta",countWords(v.content)+" mots · "+(v.title||"Sans titre")));
   const btn=make("button","secondary small","Restaurer");btn.type="button";
-  btn.addEventListener("click",()=>{
-   if(!confirm("Restaurer cette ancienne version ? Le contenu actuel sera conservé par la sauvegarde automatique."))return;
-   $("chapterEditTitle").value=v.title||"";$("chapterEditContent").value=v.content||"";
-   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");queueChapterAutosave();
-   setChapterAutosaveStatus("Ancienne version restaurée. Sauvegarde automatique en cours.","success");
+  btn.addEventListener("click",async()=>{
+   if(!confirm("Restaurer cette ancienne version ? Le texte actuellement affiché sera d’abord enregistré dans l’historique pour éviter toute perte."))return;
+   if(!navigator.onLine){setChapterAutosaveStatus("Connecte-toi à Internet pour sécuriser le texte actuel avant la restauration.","error");return;}
+   const currentTitle=$("chapterEditTitle").value,currentContent=$("chapterEditContent").value;
+   const restoredTitle=v.title||"",restoredContent=v.content||"";
+   const changed=currentTitle!==restoredTitle||currentContent!==restoredContent;
+   btn.disabled=true;
+   try{
+    if(changed){
+     const {error:backupError}=await supabase.from("novelia_author_draft_versions").insert({
+      author_id:currentUser.id,story_id:selectedStory.id,chapter_id:chapterId,
+      title:currentTitle||"",content:currentContent||""
+     });
+     if(backupError)throw backupError;
+    }
+    $("chapterEditTitle").value=restoredTitle;$("chapterEditContent").value=restoredContent;
+    renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
+    queueChapterAutosave();
+    setChapterAutosaveStatus(changed?"Ancien texte sauvegardé dans l’historique. Restauration en cours de synchronisation.":"Ancienne version restaurée. Sauvegarde automatique en cours.","success");
+    await loadChapterVersions();
+   }catch(error){
+    setChapterAutosaveStatus("Restauration annulée : le texte actuel n’a pas pu être sécurisé. "+(error?.message||""),"error");
+   }finally{btn.disabled=false;}
   });
   row.append(info,btn);list.appendChild(row);
  });
