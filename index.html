@@ -281,6 +281,8 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
 .hero-carousel .hc-slide.hc-4{background-image:linear-gradient(90deg,rgba(17,10,25,.78),rgba(17,10,25,.22)),url("https://images.pexels.com/photos/36713461/pexels-photo-36713461.jpeg?auto=compress&cs=tinysrgb&w=1800");background-size:cover;background-position:center}
 .hero-carousel .hc-slide.hc-2 p,.hero-carousel .hc-slide.hc-3 p,.hero-carousel .hc-slide.hc-4 p,.hero-carousel .hc-slide.hc-2 h2,.hero-carousel .hc-slide.hc-3 h2,.hero-carousel .hc-slide.hc-4 h2{color:#fff}
 @media(max-width:699px){.hero-carousel .hc-slide.hc-2,.hero-carousel .hc-slide.hc-3,.hero-carousel .hc-slide.hc-4{background-position:center}}
+
+.profile-required-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:rgba(24,18,8,.72)}.profile-required-overlay[hidden]{display:none}.profile-required-card{width:min(100%,440px);padding:26px;border-radius:20px;background:#fbf8f1;color:#392b08;box-shadow:0 18px 60px rgba(0,0,0,.3);text-align:center}.profile-required-card h2{color:#7d5f12;margin:0 0 10px}.profile-required-card p{line-height:1.55}.profile-required-card a{display:inline-block;margin-top:12px;padding:13px 18px;border-radius:10px;background:#be9429;color:#241b08;text-decoration:none;font-weight:700}
 </style>
 <link rel="stylesheet" href="palette.css?v=3">
 <script src="./auth-gate.js?v=2" defer></script>
@@ -316,6 +318,14 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
     <button id="logoutButton" class="account-button" hidden>Déconnexion</button>
   </div>
 </header>
+<div id="profileRequiredOverlay" class="profile-required-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="profileRequiredTitle">
+  <section class="profile-required-card">
+    <h2 id="profileRequiredTitle">Bienvenue sur Stelloria !</h2>
+    <p>Avant de commencer, personnalise ton profil. Ajoute une photo de profil pour que les autres membres puissent te reconnaître.</p>
+    <p><strong>Le choix d’une photo de profil est obligatoire.</strong></p>
+    <a href="./profile.html?complete_signup=1">Ajouter ma photo et compléter mon profil</a>
+  </section>
+</div>
 
 <div class="christmas-ribbon" id="christmasRibbon" hidden>
   <span class="christmas-spark" aria-hidden="true">✦</span>
@@ -1088,6 +1098,23 @@ async function refreshNotificationBadge(user) {
   badge.setAttribute("aria-label", total + " notification(s) non lue(s)");
 }
 
+async function checkRequiredProfile(user) {
+  const overlay = document.getElementById("profileRequiredOverlay");
+  if (!overlay || !user || !navigator.onLine) return;
+  try {
+    const { data, error } = await supabase.from("profiles").select("username,avatar_url").eq("id", user.id).maybeSingle();
+    if (error) { console.warn("Vérification du profil impossible :", error.message); return; }
+    const needsProfile = !data?.username || !data?.avatar_url;
+    overlay.hidden = !needsProfile;
+    if (needsProfile) {
+      const title = overlay.querySelector("h2");
+      const copy = overlay.querySelector("p");
+      if (title) title.textContent = data?.username ? "Ajoute ta photo de profil" : "Bienvenue sur Stelloria !";
+      if (copy) copy.textContent = data?.username ? "Ton profil n’est pas encore complet. Choisis une photo de profil pour commencer à utiliser pleinement Stelloria." : "Personnalise ton profil et ajoute une photo pour que les autres membres puissent te reconnaître.";
+    }
+  } catch (error) { console.warn("Vérification du profil impossible :", error); }
+}
+
 async function handleSession(session) {
   const nextUser = session?.user || null;
   // Ignore les événements redondants sans interrompre la première initialisation.
@@ -1101,7 +1128,10 @@ async function handleSession(session) {
 
   if (nextUser) {
     await syncUserFavorites(nextUser, runVersion);
+    if (runVersion === sessionVersion) await checkRequiredProfile(nextUser);
   } else {
+    const profileOverlay = document.getElementById("profileRequiredOverlay");
+    if (profileOverlay) profileOverlay.hidden = true;
     loadingUserId = null;
     accountStatus.textContent = "Visiteur";
     loginLink.hidden = false;
