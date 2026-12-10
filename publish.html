@@ -1710,7 +1710,7 @@ function renderWebtoonStats(remote={}){
  stats.forEach(([label,value])=>{const card=make("div","webtoon-stat");card.append(make("strong","",Number.isFinite(value)?Number(value).toLocaleString("fr-FR"):String(value)),make("span","",label));box.append(card);});
 }
 async function loadWebtoonRemoteStats(storyId,chapterIds){
- if(!navigator.onLine||!storyId){renderWebtoonStats();return;}
+ if(!navigator.onLine||!storyId||selectedStory?.local_only){renderWebtoonStats();return;}
  const requests=[
   supabase.from("stories").select("view_count").eq("id",storyId).maybeSingle(),
   supabase.from("story_likes").select("story_id",{count:"exact",head:true}).eq("story_id",storyId),
@@ -1931,14 +1931,14 @@ async function saveChapterDraftToCloud() {
     };
     let result;
     if (chapterRemoteDraftId) {
-      const {data:previous,error:previousError}=await supabase.from("novelia_author_drafts")
-        .select("title,content").eq("id",chapterRemoteDraftId).eq("author_id",currentUser.id).maybeSingle();
+      const {data:previous,error:previousError}=await withNetworkTimeout(supabase.from("novelia_author_drafts")
+        .select("title,content").eq("id",chapterRemoteDraftId).eq("author_id",currentUser.id).maybeSingle(),2500);
       if(previousError)throw previousError;
       if(previous)await preserveChapterVersion(previous);
-      result = await supabase.from("novelia_author_drafts").update(payload)
-        .eq("id", chapterRemoteDraftId).eq("author_id", currentUser.id).select("id").maybeSingle();
+      result = await withNetworkTimeout(supabase.from("novelia_author_drafts").update(payload)
+        .eq("id", chapterRemoteDraftId).eq("author_id", currentUser.id).select("id").maybeSingle(),3500);
     } else {
-      result = await supabase.from("novelia_author_drafts").insert(payload).select("id").single();
+      result = await withNetworkTimeout(supabase.from("novelia_author_drafts").insert(payload).select("id").single(),4500);
     }
     if (result.error) throw result.error;
     if (!result.data?.id) throw new Error("La sauvegarde n’a pas été confirmée.");
