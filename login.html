@@ -89,9 +89,9 @@
         if (error || !data.session) { showMessage("Connecte-toi ou crée ton compte pour continuer."); return; }
         const userId = data.session.user && data.session.user.id;
         if (!userId) { showMessage("Connecte-toi ou crée ton compte pour continuer."); return; }
-        const { data: profile } = await supabase.from("profiles").select("username").eq("id", userId).maybeSingle();
-        if (!profile?.username) {
-          window.location.replace("./profile.html?complete_signup=1");
+        const { data: profile } = await supabase.from("profiles").select("username,avatar_url").eq("id", userId).maybeSingle();
+        if (!profile?.username || !profile?.avatar_url) {
+          window.location.replace("./index.html?welcome=1");
           return;
         }
         window.location.replace(getNextUrl());
@@ -134,8 +134,8 @@
           }
           return;
         }
-        const { data: profile } = await supabase.from("profiles").select("username").eq("id", (await supabase.auth.getUser()).data.user.id).maybeSingle();
-        if (!profile?.username) { window.location.href = "./profile.html?complete_signup=1"; return; }
+        const { data: profile } = await supabase.from("profiles").select("username,avatar_url").eq("id", (await supabase.auth.getUser()).data.user.id).maybeSingle();
+        if (!profile?.username || !profile?.avatar_url) { window.location.href = "./index.html?welcome=1"; return; }
         showMessage("Connexion réussie !");
         window.location.href = getNextUrl();
       } catch {
@@ -160,7 +160,7 @@
       try {
         const { data, error } = await supabase.auth.signUp({
           email, password,
-          options: { data: { username }, emailRedirectTo: "https://johntoulassi31-rgb.github.io/novelia/" }
+          options: { data: { username }, emailRedirectTo: "https://johntoulassi31-rgb.github.io/novelia/?welcome=1" }
         });
         if (error) {
           const code = String(error.code || "");
@@ -177,7 +177,7 @@
         if (data.session) {
           resendBtn.hidden = true;
           showMessage("Compte créé. Redirection...");
-          window.location.href = "./index.html";
+          window.location.href = "./index.html?welcome=1";
         } else {
           resendBtn.hidden = false;
           showMessage("Inscription enregistrée. Consulte tes e-mails pour confirmer ton compte. Si tu ne reçois rien, tu peux demander un nouvel e-mail ci-dessous.");
@@ -207,7 +207,7 @@
         const { error } = await supabase.auth.signInWithOAuth({
           provider,
           options: {
-            redirectTo: "https://johntoulassi31-rgb.github.io/novelia/profile.html?complete_signup=1",
+            redirectTo: creatingAccount ? "https://johntoulassi31-rgb.github.io/novelia/?welcome=1" : "https://johntoulassi31-rgb.github.io/novelia/",
             queryParams: { prompt: "select_account" }
           }
         });
