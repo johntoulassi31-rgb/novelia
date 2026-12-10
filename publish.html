@@ -951,6 +951,16 @@ function statusLabel(value) {
   return value === "published" ? "Publié" : "Brouillon";
 }
 
+// navigator.onLine peut rester à true sur un Wi-Fi sans accès Internet.
+// Les requêtes distantes ne doivent jamais bloquer l’ouverture de l’éditeur.
+function withNetworkTimeout(promise, milliseconds = 4500) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Connexion au serveur indisponible ou trop lente.")), milliseconds); })
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function initialize() {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session?.user) {
@@ -962,15 +972,22 @@ async function initialize() {
   }
   currentUser = data.session.user;
   if (navigator.onLine) {
-    const monetizationResult=await supabase.from("novelia_public_monetization_config").select("enabled,minimum_chapter_price_xof,maximum_chapter_price_xof").single();
-    if(!monetizationResult.error&&monetizationResult.data)monetizationConfig=monetizationResult.data;
+    try {
+      const monetizationResult=await withNetworkTimeout(supabase.from("novelia_public_monetization_config").select("enabled,minimum_chapter_price_xof,maximum_chapter_price_xof").single(),2500);
+      if(!monetizationResult.error&&monetizationResult.data)monetizationConfig=monetizationResult.data;
+    } catch (error) { console.info("Configuration de monétisation reportée au retour du réseau :",error.message); }
   }
   account.textContent = "Connecté : " + (currentUser.email || "compte Stelloria") + (navigator.onLine ? "" : " · hors ligne");
   workspace.classList.remove("hidden");
   const localDraft = readCreateDraft();
-  const cloudResult = navigator.onLine ? await supabase.from("novelia_author_drafts")
-    .select("id,title,content,metadata,updated_at").eq("author_id", currentUser.id)
-    .is("story_id", null).order("updated_at", {ascending:false}).limit(1).maybeSingle() : {data:null,error:new Error("Hors connexion")};
+  let cloudResult = {data:null,error:new Error("Hors connexion")};
+  if (navigator.onLine) {
+    try {
+      cloudResult = await withNetworkTimeout(supabase.from("novelia_author_drafts")
+        .select("id,title,content,metadata,updated_at").eq("author_id", currentUser.id)
+        .is("story_id", null).order("updated_at", {ascending:false}).limit(1).maybeSingle(),3500);
+    } catch (networkError) { cloudResult = {data:null,error:networkError}; }
+  }
   const cloudDraft = cloudResult.data, cloudError = cloudResult.error;
   const localTime = Date.parse(localDraft?.savedAt || "") || 0;
   const cloudTime = Date.parse(cloudDraft?.updated_at || "") || 0;
@@ -1111,14 +1128,20 @@ async function loadOwnStories() {
     return;
   }
   storyList.replaceChildren(make("p", "muted", "Chargement de tes histoires…"));
-  const { data, error } = await supabase
-    .from("stories")
-    .select("id,title,description,cover_url,cover_square_url,cover_vertical_url,language_code,publication_metadata,story_type,genre,status,created_at,updated_at")
-    .eq("author_id", currentUser.id)
-    .order("updated_at", { ascending: false });
+  let data=null,error=null;
+  try {
+    const result=await withNetworkTimeout(supabase
+      .from("stories")
+      .select("id,title,description,cover_url,cover_square_url,cover_vertical_url,language_code,publication_metadata,story_type,genre,status,created_at,updated_at")
+      .eq("author_id", currentUser.id)
+      .order("updated_at", { ascending: false }),4500);
+    data=result.data;error=result.error;
+  } catch (networkError) { error=networkError; }
 
   if (error) {
-    storyList.replaceChildren(make("p", "empty", "Impossible de charger tes histoires : " + error.message));
+    ownedStories = readOfflineCache(OFFLINE_STORIES_KEY);
+    renderOwnStories();
+    storyList.prepend(make("p", "empty", "Serveur indisponible. Les histoires mises en cache restent accessibles ; les changements seront synchronisés au retour d’Internet."));
     return;
   }
   ownedStories = data || [];
@@ -1497,9 +1520,13 @@ async function loadChapters(storyId) {
   return;
  }
  try{await syncPendingOfflineChapters(storyId);}catch(syncError){console.warn("Synchronisation d’un chapitre hors ligne différée :",syncError);}
- const {data,error}=await supabase.from("chapters")
-  .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at,is_archived")
-  .eq("story_id",storyId).eq("is_archived",false).order("chapter_number",{ascending:true});
+ let data=null,error=null;
+ try {
+  const result=await withNetworkTimeout(supabase.from("chapters")
+   .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at,is_archived")
+   .eq("story_id",storyId).eq("is_archived",false).order("chapter_number",{ascending:true}),4500);
+  data=result.data;error=result.error;
+ } catch(networkError) { error=networkError; }
  if(error){
   const cached=readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch=>ch.story_id===storyId&&!ch.is_archived);
   chaptersForSelectedStory=cached;renderChapters();
@@ -1807,10 +1834,13 @@ async function restoreChapterDraft(chapter) {
   if (navigator.onLine) {
     const query = supabase.from("novelia_author_drafts").select("id,title,content,updated_at")
       .eq("author_id", currentUser.id).eq("story_id", selectedStory.id);
-    const result = chapter
-      ? await query.eq("chapter_id", chapter.id).order("updated_at", {ascending:false}).limit(1).maybeSingle()
-      : await query.is("chapter_id", null).order("updated_at", {ascending:false}).limit(1).maybeSingle();
-    remoteDraft = result.data; error = result.error;
+    try {
+      const request = chapter
+        ? query.eq("chapter_id", chapter.id).order("updated_at", {ascending:false}).limit(1).maybeSingle()
+        : query.is("chapter_id", null).order("updated_at", {ascending:false}).limit(1).maybeSingle();
+      const result = await withNetworkTimeout(request,3500);
+      remoteDraft = result.data; error = result.error;
+    } catch(networkError) { error=networkError; }
   }
   if (remoteDraft) chapterRemoteDraftId = remoteDraft.id;
   const localTime = Date.parse(localSnapshot?.savedAt || "") || 0;
@@ -2004,9 +2034,9 @@ async function openChapterEditor(chapter = null) {
   // sondages ou historique) ne répond pas.
   try { await restoreChapterDraft(chapter); }
   catch(error) { console.warn("Restauration du brouillon ignorée :",error); setChapterAutosaveStatus("Éditeur ouvert. Brouillon distant indisponible ; le texte actuel est conservé.","error"); }
-  try { await loadChapterPoll(chapter?.id); }
+  try { await withNetworkTimeout(loadChapterPoll(chapter?.id),2500); }
   catch(error) { console.warn("Chargement du sondage ignoré :",error); }
-  try { await loadChapterVersions(); }
+  try { await withNetworkTimeout(loadChapterVersions(),2500); }
   catch(error) { console.warn("Historique indisponible :",error); $("versionHistory").replaceChildren(make("p","muted","Historique temporairement indisponible. Tu peux tout de même modifier et enregistrer ce chapitre.")); }
   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
 }
