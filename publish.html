@@ -1033,6 +1033,12 @@ async function initialize() {
     field.addEventListener("change", queueAutosave);
   });
   await loadOwnStories();
+  if(navigator.onLine){
+    try {
+      const pendingChapters=await syncPendingOfflineChapters();
+      if(pendingChapters.synced)setAutosaveStatus(pendingChapters.synced+" chapitre(s) hors ligne synchronisé(s) comme brouillons privés.","success");
+    } catch(syncError) { console.warn("Synchronisation initiale des chapitres différée :",syncError); }
+  }
   const requestedStoryId = new URLSearchParams(location.search).get("edit_story");
   if (requestedStoryId && ownedStories.some(item => item.id === requestedStoryId)) {
     switchTab("manage");
@@ -1048,6 +1054,63 @@ function readOfflineCache(key) {
 }
 function writeOfflineCache(key, value) {
   try { localStorage.setItem(key + currentUser.id, JSON.stringify(value)); return true; } catch { return false; }
+}
+function createOfflineStoryId() {
+  const bytes = new Uint8Array(16);
+  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+  else for (let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+  bytes[6]=(bytes[6]&15)|64; bytes[8]=(bytes[8]&63)|128;
+  const hex=Array.from(bytes,value=>value.toString(16).padStart(2,"0"));
+  return hex.slice(0,4).join("")+"-"+hex.slice(4,6).join("")+"-"+hex.slice(6,8).join("")+"-"+hex.slice(8,10).join("")+"-"+hex.slice(10,16).join("");
+}
+
+// Crée d’abord l’histoire distante avec le même UUID local : une reprise après coupure
+// peut ainsi retrouver la ligne créée au lieu d’en produire une deuxième.
+async function syncPendingOfflineStories() {
+  if (!currentUser || !navigator.onLine) return {synced:0,pending:0};
+  const cached=readOfflineCache(OFFLINE_STORIES_KEY);
+  const pending=cached.filter(item=>item?.local_only);
+  if(!pending.length)return {synced:0,pending:0};
+  const next=[...cached];
+  let synced=0;
+  const select="id,title,description,cover_url,cover_square_url,cover_vertical_url,language_code,publication_metadata,story_type,genre,status,created_at,updated_at";
+  for(const localStory of pending){
+    if(localStory.author_id!==currentUser.id)continue;
+    const payload={
+      id:localStory.id,
+      author_id:currentUser.id,
+      title:String(localStory.title||"Nouvelle histoire"),
+      description:String(localStory.description||""),
+      cover_url:localStory.cover_url||null,
+      cover_vertical_url:localStory.cover_vertical_url||localStory.cover_url||null,
+      cover_square_url:localStory.cover_square_url||null,
+      language_code:localStory.language_code||"fr",
+      story_type:localStory.story_type||"roman",
+      genre:localStory.genre||"Autre",
+      status:"draft",
+      publication_metadata:localStory.publication_metadata&&typeof localStory.publication_metadata==="object"?localStory.publication_metadata:{}
+    };
+    const lookup=await supabase.from("stories").select(select).eq("id",localStory.id).eq("author_id",currentUser.id).maybeSingle();
+    if(lookup.error)throw lookup.error;
+    let saved=lookup.data;
+    if(!saved){
+      const inserted=await supabase.from("stories").insert(payload).select(select).single();
+      if(inserted.error){
+        // La requête peut avoir abouti côté serveur malgré une coupure côté client.
+        const retry=await supabase.from("stories").select(select).eq("id",localStory.id).eq("author_id",currentUser.id).maybeSingle();
+        if(retry.error||!retry.data)throw inserted.error;
+        saved=retry.data;
+      }else saved=inserted.data;
+    }
+    const index=next.findIndex(item=>item.id===localStory.id);
+    if(index>=0)next[index]={...localStory,...saved,local_only:false,status:"draft"};
+    if(!writeOfflineCache(OFFLINE_STORIES_KEY,next)){
+      throw new Error("L’histoire a été créée en ligne, mais sa confirmation locale n’a pas pu être enregistrée. Réessaie sans supprimer les données de l’application.");
+    }
+    ownedStories=[...next];
+    synced++;
+  }
+  return {synced,pending:pending.length-synced};
 }
 
 // Envoie les chapitres créés ou modifiés hors connexion sans jamais publier automatiquement.
@@ -1127,6 +1190,8 @@ async function loadOwnStories() {
     if (!ownedStories.length) storyList.appendChild(make("p", "empty", "Aucune histoire mise en cache sur cet appareil. Tu peux commencer un nouveau brouillon dans l’onglet Créer."));
     return;
   }
+  try { await syncPendingOfflineStories(); }
+  catch(syncError) { console.warn("Synchronisation d’une histoire hors ligne différée :",syncError); }
   storyList.replaceChildren(make("p", "muted", "Chargement de tes histoires…"));
   let data=null,error=null;
   try {
@@ -1144,7 +1209,8 @@ async function loadOwnStories() {
     storyList.prepend(make("p", "empty", "Serveur indisponible. Les histoires mises en cache restent accessibles ; les changements seront synchronisés au retour d’Internet."));
     return;
   }
-  ownedStories = data || [];
+  const localPending=readOfflineCache(OFFLINE_STORIES_KEY).filter(item=>item?.local_only&&item.author_id===currentUser.id);
+  ownedStories = [...(data || []),...localPending.filter(local=>!(data||[]).some(remote=>remote.id===local.id))];
   writeOfflineCache(OFFLINE_STORIES_KEY, ownedStories);
   renderOwnStories();
   await loadPendingChapterDrafts();
@@ -1236,11 +1302,6 @@ createForm.addEventListener("submit", async event => {
     if (!currentUser) throw new Error("Connecte-toi avant de publier.");
     await flushCreateDraftBeforeSubmit();
 
-    if (!navigator.onLine) {
-      setAutosaveStatus("Ton texte est conservé localement. Reconnecte-toi pour créer l’histoire dans ton compte et la publier.", "success");
-      showMessage("Brouillon sauvegardé sur cet appareil. Aucun envoi n’a été tenté. Tu pourras reprendre ce formulaire et l’enregistrer dans ton compte dès le retour d’Internet.", "success");
-      return;
-    }
     const title = $("title").value.trim();
     const description = $("description").value.trim();
     const storyType = $("type").value;
@@ -1249,17 +1310,66 @@ createForm.addEventListener("submit", async event => {
     const coverFile = $("coverFile").files?.[0] || null;
     const squareCoverFile=$("coverSquareFile").files?.[0]||null;
     const isWebtoon=storyType==="webtoon";
-    if(isWebtoon){
-      if(!$("category").value)throw new Error("Sélectionne une catégorie pour ta série Webtoon.");
-      if(!squareCoverFile)throw new Error("Ajoute la miniature carrée de ta série Webtoon.");
-      if(!coverFile&&!coverUrl)throw new Error("Ajoute la couverture verticale de ta série Webtoon.");
-      if(!$("ageAcknowledgement").checked||!$("policyAgreement").checked)throw new Error("Confirme les deux cases de validation avant de créer ta série.");
-    }
     const chapterTitle = $("chapterTitle").value.trim();
-    const content = $("content").value.trim();
+    const chapterContent = $("content").value.trim();
     const status = $("status").value;
     if (!title || !description) throw new Error("Le titre et le résumé de ton histoire sont obligatoires.");
-    if (Boolean(chapterTitle) !== Boolean(content)) throw new Error("Pour enregistrer le premier chapitre maintenant, renseigne son titre et son contenu. Sinon, laisse les deux champs vides.");
+    if (Boolean(chapterTitle) !== Boolean(chapterContent)) throw new Error("Pour enregistrer le premier chapitre maintenant, renseigne son titre et son contenu. Sinon, laisse les deux champs vides.");
+    if(isWebtoon){
+      if(!$("category").value)throw new Error("Sélectionne une catégorie pour ta série Webtoon.");
+      if(!$("ageAcknowledgement").checked||!$("policyAgreement").checked)throw new Error("Confirme les deux cases de validation avant de créer ta série.");
+      if(navigator.onLine&&!squareCoverFile)throw new Error("Ajoute la miniature carrée de ta série Webtoon.");
+      if(navigator.onLine&&!coverFile&&!coverUrl)throw new Error("Ajoute la couverture verticale de ta série Webtoon.");
+    }
+    if (!navigator.onLine) {
+      const now=new Date().toISOString();
+      const localId=createOfflineStoryId();
+      const metadata={
+        category:$("category").value||null,
+        subcategory:$("subcategory").value||null,
+        age_rating:$("ageRating").value||"all",
+        content_ratings:{violence:$("ratingViolence").value,sexual:$("ratingSexual").value,nudity:$("ratingNudity").value,language:$("ratingLanguage").value,substances:$("ratingSubstances").value},
+        topics:Array.from(document.querySelectorAll('input[name="storyTopic"]:checked')).map(input=>input.value),
+        cultural_notes:$("culturalNotes").value.trim(),
+        age_review_confirmed:$("ageAcknowledgement").checked,
+        policy_agreed:$("policyAgreement").checked
+      };
+      const localStory={
+        id:localId,author_id:currentUser.id,title,description,
+        cover_url:coverUrl||null,cover_vertical_url:coverUrl||null,cover_square_url:null,
+        language_code:$("language").value,story_type:storyType,genre,status:"draft",
+        publication_metadata:metadata,created_at:now,updated_at:now,local_only:true
+      };
+      const oldChapters=readOfflineCache(OFFLINE_CHAPTERS_KEY);
+      let nextChapters=oldChapters;
+      if(chapterTitle&&chapterContent){
+        nextChapters=[...oldChapters,{
+          id:"local-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),
+          story_id:localId,title:chapterTitle,content:chapterContent,chapter_number:1,
+          is_published:false,scheduled_at:null,is_premium:false,price_xof:null,local_only:true
+        }];
+        if(!writeOfflineCache(OFFLINE_CHAPTERS_KEY,nextChapters)){
+          throw new Error("Espace local insuffisant pour conserver le premier chapitre. Copie ton texte avant de continuer.");
+        }
+      }
+      const nextStories=[localStory,...readOfflineCache(OFFLINE_STORIES_KEY).filter(item=>item.id!==localId)];
+      if(!writeOfflineCache(OFFLINE_STORIES_KEY,nextStories)){
+        if(chapterTitle&&chapterContent)writeOfflineCache(OFFLINE_CHAPTERS_KEY,oldChapters);
+        throw new Error("L’histoire n’a pas pu être conservée sur cet appareil. Libère de l’espace puis réessaie.");
+      }
+      ownedStories=nextStories;
+      clearCreateDraft();
+      createForm.reset();
+      refreshCreationMode();
+      showCoverPreview(null,"");showCoverPreview(null,"square");
+      $("coverSquareFile").value="";
+      renderOwnStories();
+      switchTab("manage");
+      await openStoryEditor(localId);
+      setAutosaveStatus("Histoire et texte conservés sur cet appareil. Synchronisation automatique au retour d’Internet.", "success");
+      showMessage("Histoire créée hors connexion comme brouillon privé. "+(chapterTitle?"Le premier chapitre est conservé localement. ":"")+"Aucune publication automatique ne sera faite. "+((coverFile||squareCoverFile)?"Les fichiers de couverture devront être sélectionnés à nouveau après reconnexion.":"La couverture pourra être ajoutée ultérieurement."), "success");
+      return;
+    }
 
     showMessage("Enregistrement de ton histoire en cours…");
     let createdStoryId = null;
@@ -1402,13 +1512,13 @@ editStoryForm.addEventListener("submit", async event => {
   if (!title || !description) return showMessage("Le titre et le résumé sont obligatoires.", "error");
   setBusy(saveStoryButton, true, "Enregistrement…", "Enregistrer les modifications");
   try {
-    if (!navigator.onLine) {
-      const updated = {...selectedStory, title, description, story_type:$("editType").value, genre:$("editGenre").value, status:$("editStatus").value, updated_at:new Date().toISOString()};
+    if (!navigator.onLine || selectedStory.local_only) {
+      const updated = {...selectedStory, title, description, story_type:$("editType").value, genre:$("editGenre").value, status:"draft", updated_at:new Date().toISOString(), local_only:true};
       ownedStories = ownedStories.map(item => item.id === updated.id ? updated : item);
       selectedStory = updated;
-      writeOfflineCache(OFFLINE_STORIES_KEY, ownedStories);
+      if(!writeOfflineCache(OFFLINE_STORIES_KEY, ownedStories))throw new Error("Espace local insuffisant. Les changements n’ont pas été confirmés ; copie-les avant de quitter.");
       renderOwnStories();
-      showMessage("Modifications conservées sur cet appareil. Elles ne sont pas encore envoyées à ton compte. La couverture et la publication nécessitent Internet.", "success");
+      showMessage("Modifications conservées sur cet appareil comme brouillon privé. La couverture et la publication seront disponibles après synchronisation.", "success");
       return;
     }
     let coverUrl = $("editCover").value.trim();
@@ -1513,7 +1623,7 @@ async function archiveChapter(chapter){
 }
 async function loadChapters(storyId) {
  chapterList.replaceChildren(make("p", "muted", "Chargement des chapitres…"));
- if (!navigator.onLine) {
+ if (!navigator.onLine || selectedStory?.local_only) {
   const cached=readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(ch=>ch.story_id===storyId&&!ch.is_archived);
   chaptersForSelectedStory=cached;renderChapters();
   const archived=$("archivedChapterList");if(archived)archived.replaceChildren(make("p","muted","Connecte-toi à Internet pour consulter la corbeille."));
@@ -2357,10 +2467,11 @@ window.addEventListener("online", async () => {
   showMessage("Connexion rétablie. Synchronisation de tes brouillons locaux…", "success");
   try {
     await flushPendingDrafts();
+    const storyResult=await syncPendingOfflineStories();
     await loadOwnStories();
     const chapterDrafts = await syncStoredChapterDrafts();
     const result = await syncPendingOfflineChapters();
-    if (chapterDrafts.synced || result.synced) showMessage((chapterDrafts.synced + result.synced) + " brouillon(s) synchronisé(s). Ils restent privés jusqu’à publication.", "success");
+    if (storyResult.synced || chapterDrafts.synced || result.synced) showMessage(storyResult.synced+" histoire(s) et "+(chapterDrafts.synced + result.synced)+" brouillon(s) synchronisés. Tout reste privé jusqu’à publication.", "success");
     if (chapterDrafts.conflicts) showMessage(chapterDrafts.conflicts + " brouillon(s) local(aux) conservé(s) : une version en ligne plus récente existe. Ouvre le chapitre pour comparer.", "error");
     if (selectedStory) await loadChapters(selectedStory.id);
   } catch (error) {
