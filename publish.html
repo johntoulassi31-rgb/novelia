@@ -696,10 +696,10 @@ async function saveCreateDraftToCloud() {
     };
     let result;
     if (remoteDraftId) {
-      result = await supabase.from("novelia_author_drafts").update(payload)
-        .eq("id", remoteDraftId).eq("author_id", currentUser.id).select("id").maybeSingle();
+      result = await withNetworkTimeout(supabase.from("novelia_author_drafts").update(payload)
+        .eq("id", remoteDraftId).eq("author_id", currentUser.id).select("id").maybeSingle(),3500);
     } else {
-      result = await supabase.from("novelia_author_drafts").insert(payload).select("id").single();
+      result = await withNetworkTimeout(supabase.from("novelia_author_drafts").insert(payload).select("id").single(),4500);
     }
     if (result.error) throw result.error;
     if (!result.data?.id) throw new Error("Le brouillon n’a pas été confirmé par la base de données.");
@@ -966,6 +966,10 @@ function withNetworkTimeout(promise, milliseconds = 4500) {
     Promise.resolve(promise),
     new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Connexion au serveur indisponible ou trop lente.")), milliseconds); })
   ]).finally(() => clearTimeout(timer));
+}
+function isOfflineLikeError(error) {
+  const message=String(error?.message||error||"").toLowerCase();
+  return !navigator.onLine || error instanceof TypeError || /failed to fetch|networkerror|network request|load failed|connection|connexion|timed?\s*out|timeout/i.test(message);
 }
 
 async function initialize() {
@@ -1336,10 +1340,25 @@ createForm.addEventListener("submit", async event => {
     if(isWebtoon){
       if(!$("category").value)throw new Error("Sélectionne une catégorie pour ta série Webtoon.");
       if(!$("ageAcknowledgement").checked||!$("policyAgreement").checked)throw new Error("Confirme les deux cases de validation avant de créer ta série.");
-      if(navigator.onLine&&!squareCoverFile)throw new Error("Ajoute la miniature carrée de ta série Webtoon.");
-      if(navigator.onLine&&!coverFile&&!coverUrl)throw new Error("Ajoute la couverture verticale de ta série Webtoon.");
     }
-    if (!navigator.onLine) {
+    let canReachServer=navigator.onLine;
+    if(canReachServer){
+      try{
+        const profileCheck=await withNetworkTimeout(supabase.from("profiles").select("id").eq("id",currentUser.id).maybeSingle(),3500);
+        if(profileCheck.error){
+          if(isOfflineLikeError(profileCheck.error))canReachServer=false;
+          else throw profileCheck.error;
+        }else if(!profileCheck.data)throw new Error("Ton profil Stelloria n’existe pas encore. Déconnecte-toi, reconnecte-toi puis réessaie.");
+      }catch(connectivityError){
+        if(isOfflineLikeError(connectivityError))canReachServer=false;
+        else throw connectivityError;
+      }
+    }
+    if(canReachServer&&isWebtoon){
+      if(!squareCoverFile)throw new Error("Ajoute la miniature carrée de ta série Webtoon.");
+      if(!coverFile&&!coverUrl)throw new Error("Ajoute la couverture verticale de ta série Webtoon.");
+    }
+    if (!canReachServer) {
       const now=new Date().toISOString();
       const localId=createOfflineStoryId();
       const metadata={
@@ -1394,11 +1413,6 @@ createForm.addEventListener("submit", async event => {
     let squareCoverUrl=null;
     if (squareCoverFile) { showMessage("Envoi de la miniature carrée…"); squareCoverUrl=await uploadCover(squareCoverFile); }
     if (coverFile) { showMessage("Envoi de la couverture verticale…"); coverUrl=await uploadCover(coverFile); }
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles").select("id").eq("id", currentUser.id).maybeSingle();
-    if (profileError) throw profileError;
-    if (!profile) throw new Error("Ton profil Stelloria n’existe pas encore. Déconnecte-toi, reconnecte-toi puis réessaie.");
-
     const { data: story, error: storyError } = await supabase
       .from("stories")
       .insert({ author_id: currentUser.id, title, description, cover_url: coverUrl || null, cover_vertical_url:coverUrl||null, cover_square_url:squareCoverUrl, language_code:$("language").value, story_type: storyType, genre, status: "draft", publication_metadata: { category:$("category").value||null, subcategory:$("subcategory").value||null, age_rating:$("ageRating").value||"all", content_ratings:{violence:$("ratingViolence").value,sexual:$("ratingSexual").value,nudity:$("ratingNudity").value,language:$("ratingLanguage").value,substances:$("ratingSubstances").value}, topics:Array.from(document.querySelectorAll('input[name="storyTopic"]:checked')).map(input=>input.value), cultural_notes:$("culturalNotes").value.trim(), age_review_confirmed:$("ageAcknowledgement").checked, policy_agreed:$("policyAgreement").checked } })
