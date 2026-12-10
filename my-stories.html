@@ -59,6 +59,7 @@ async function load(){
   const a=await db.from("chapters").select("id,story_id,is_published,moderation_hidden").in("story_id",ids);if(a.error)throw a.error;chapters=(a.data||[]).filter(c=>!c.moderation_hidden);
   const b=await db.from("novelia_author_drafts").select("id,story_id,chapter_id").eq("author_id",user.id);if(b.error)throw b.error;drafts=b.data||[];
  }
+ try{localStorage.setItem("novelia_offline_stories_v1_"+user.id,JSON.stringify(stories));localStorage.setItem("novelia_offline_chapters_v1_"+user.id,JSON.stringify(chapters))}catch(cacheError){console.warn("Cache des œuvres non disponible :",cacheError)}
  const publishedStories=stories.filter(s=>s.status==="published"&&chapters.some(c=>c.story_id===s.id&&c.is_published));
  const draftStories=stories.filter(s=>!publishedStories.some(p=>p.id===s.id));
  const pubCount=s=>chapters.filter(c=>c.story_id===s.id&&c.is_published).length;
@@ -75,7 +76,26 @@ async function load(){
 
 load().catch(error => {
   console.error("Erreur de chargement des œuvres :", error);
-  el("status").textContent = error?.message || "Impossible de charger tes œuvres. Réessaie dans un instant.";
+  const userId=(()=>{try{return JSON.parse(localStorage.getItem("sb-czwaokqpqgrghxeeyguq-auth-token")||"null")?.user?.id||null}catch{return null}})();
+  if(userId){
+    try{stories=JSON.parse(localStorage.getItem("novelia_offline_stories_v1_"+userId)||"[]")}catch{stories=[]}
+    let chapters=[];try{chapters=JSON.parse(localStorage.getItem("novelia_offline_chapters_v1_"+userId)||"[]")}catch{}
+    if(stories.length){
+      const published=stories.filter(s=>s.status==="published"&&chapters.some(ch=>ch.story_id===s.id&&ch.is_published));
+      const drafts=stories.filter(s=>!published.some(p=>p.id===s.id));
+      const pc=s=>chapters.filter(ch=>ch.story_id===s.id&&ch.is_published).length;
+      const dc=s=>chapters.filter(ch=>ch.story_id===s.id&&!ch.is_published).length;
+      el("pubCount").textContent=published.length;el("draftCount").textContent=drafts.length;
+      el("pubList").replaceChildren();el("draftList").replaceChildren();
+      for(const s of published)el("pubList").append(card(s,pc(s),dc(s)));
+      for(const s of drafts)el("draftList").append(card(s,pc(s),dc(s)));
+      if(!published.length)el("pubList").innerHTML='<div class="empty">Aucune histoire publiée disponible hors ligne.</div>';
+      if(!drafts.length)el("draftList").innerHTML='<div class="empty">Aucun brouillon en cache.</div>';
+      el("status").textContent="Connexion indisponible : affichage de tes œuvres mises en cache sur cet appareil.";
+      return;
+    }
+  }
+  el("status").textContent="Connexion indisponible. Aucune histoire n’a encore été mise en cache sur cet appareil.";
 });
 </script>
 <script src="bottom-nav.js" defer></script>
