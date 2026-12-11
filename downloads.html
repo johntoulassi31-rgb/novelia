@@ -66,8 +66,14 @@ button:disabled{opacity:.55;cursor:wait}
 <a href="publish.html"><span>✎</span><span>Écrire</span></a>
 </nav>
 <script type="module">
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
-const supabase=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+let supabaseClient=null;
+async function getSupabaseClient(){
+ if(!navigator.onLine)throw new Error("Connecte-toi à Internet pour vérifier les mises à jour.");
+ if(supabaseClient)return supabaseClient;
+ const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm");
+ supabaseClient=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+ return supabaseClient;
+}
 const DB_NAME="novelia-reader-offline",STORE_NAME="stories";
 const recordCache=new Map();
 const $=id=>document.getElementById(id);
@@ -99,6 +105,7 @@ function formatDate(value){const date=new Date(value);return Number.isNaN(date.g
 function node(tag,content,className){const el=document.createElement(tag);el.textContent=content??"";if(className)el.className=className;return el;}
 async function fetchLatest(id){
  if(!navigator.onLine)throw new Error("Connecte-toi à Internet pour vérifier les mises à jour.");
+ const supabase=await getSupabaseClient();
  const {data:row,error}=await supabase.from("stories").select("id,title,description,cover_url,story_type,genre,status,author_id,moderation_hidden").eq("id",id).eq("status","published").eq("moderation_hidden",false).maybeSingle();
  if(error)throw error;if(!row)return null;
  const {data:chapterRows,error:chapterError}=await supabase.from("chapters").select("id,title,content,chapter_number,created_at,moderation_hidden,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_published").eq("story_id",id).eq("moderation_hidden",false).eq("is_published",true).eq("is_premium",false).order("chapter_number",{ascending:true});
