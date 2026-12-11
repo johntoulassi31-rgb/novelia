@@ -33,8 +33,12 @@
   }
 
   function showPendingTimeout() {
-    // Ne jamais laisser une page privée entièrement blanche si le CDN ou le réseau tarde.
+    // Ne jamais bloquer l'affichage : si le réseau ou le CDN ne répond pas,
+    // laisser la page et ses contenus déjà mis en cache rester accessibles.
     document.documentElement.classList.remove("stelloria-auth-pending");
+    // Un délai de vérification n'est pas une preuve de déconnexion.
+    // Ne pas afficher de fenêtre qui gêne la lecture hors ligne.
+    return;
     if (pendingNotice) return;
     pendingNotice = document.createElement("div");
     pendingNotice.setAttribute("role", "status");
