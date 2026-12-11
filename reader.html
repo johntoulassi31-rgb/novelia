@@ -2244,10 +2244,19 @@ $("offlineSelectButton")?.addEventListener("click",()=>{$("offlineChapterPicker"
 $("offlineSelectAll")?.addEventListener("change",event=>{$("offlineChapterList").querySelectorAll(".offline-chapter-choice").forEach(input=>input.checked=event.target.checked);});
 $("offlineChapterList")?.addEventListener("change",()=>{const inputs=[...$("offlineChapterList").querySelectorAll(".offline-chapter-choice")];$("offlineSelectAll").checked=inputs.length>0&&inputs.every(input=>input.checked);});
 $("offlineDownloadSelected")?.addEventListener("click",async()=>{const button=$("offlineDownloadSelected"),status=$("offlineSelectionStatus");const selected=[...$("offlineChapterList").querySelectorAll(".offline-chapter-choice:checked")].map(input=>chapters[Number(input.value)]).filter(Boolean);button.disabled=true;status.textContent="Enregistrement des chapitres et récupération des images…";try{const result=await saveSelectedOffline(selected);status.textContent=result.count+" chapitre(s) ajouté(s), "+result.saved+" nouvelle(s) image(s) copiée(s) localement"+(result.missingCount?" ; "+result.missingCount+" image(s) restent indisponibles hors connexion.":".")+" Total : "+result.total+" chapitre(s).";$("offlineSaveButton").textContent="Supprimer la copie hors connexion";}catch(error){status.textContent=error.message||"Téléchargement impossible.";}finally{button.disabled=false;}});
-window.addEventListener("online", () => {
+window.addEventListener("online", async () => {
   if (!currentUser || !isDatabaseStory || isOfflineMode) return;
-  saveDetailedProgressToCloud();
-  refreshUser().catch(error => console.warn("Reconnexion : synchronisation différée.", error));
+  try {
+    // Envoyer d'abord la bibliothèque locale avant de relire l'état distant,
+    // afin qu'une ancienne progression cloud ne remplace pas la progression récente.
+    await saveLibraryToCloud();
+    await saveDetailedProgressToCloud();
+    await refreshUser();
+    if ($("savedMessage")) $("savedMessage").textContent = "Ta progression et ta bibliothèque sont synchronisées.";
+  } catch (error) {
+    console.warn("Reconnexion : synchronisation différée.", error);
+    if ($("savedMessage")) $("savedMessage").textContent = "Progression conservée sur cet appareil. Synchronisation à réessayer.";
+  }
 });
 
 supabase.auth.onAuthStateChange(() => {
