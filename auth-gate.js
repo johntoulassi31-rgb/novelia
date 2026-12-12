@@ -59,31 +59,31 @@
     clearVerificationTimer();
     removePendingNotice();
     document.documentElement.classList.remove("stelloria-auth-pending");
-    // Hors ligne, afficher la page mise en cache ; les fonctions serveur resteront indisponibles.
-    if (offline) return;
-    var blocker = document.createElement("div");
-    blocker.setAttribute("role", "alert");
-    blocker.style.cssText = "position:fixed;z-index:2147483647;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;background:#10082e;color:#f6f0ff;text-align:center;font:16px Arial,sans-serif";
-    var title = document.createElement("strong");
-    title.textContent = offline ? "Mode hors connexion" : "Connexion non vérifiée";
-    var message = document.createElement("p");
+    // Une erreur réseau/CDN ne prouve pas que la session est invalide.
+    // La page reste accessible; les opérations protégées restent contrôlées par Supabase/RLS.
+    if (document.getElementById("stelloria-auth-warning")) return;
+    var notice = document.createElement("div");
+    notice.id = "stelloria-auth-warning";
+    notice.setAttribute("role", "status");
+    notice.style.cssText = "position:fixed;z-index:2147483647;left:10px;right:10px;top:10px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;padding:10px 12px;box-sizing:border-box;border:1px solid #d8bd72;border-radius:12px;background:#fff8e6;color:#392b08;text-align:center;font:13px Arial,sans-serif;box-shadow:0 4px 18px #0002";
+    var message = document.createElement("span");
     message.textContent = offline
-      ? "Cette rubrique nécessite une connexion pour vérifier ton compte. Reconnecte-toi à Internet puis réessaie. Tu peux revenir à l'accueil pour consulter les contenus disponibles hors ligne."
-      : "Stelloria n'a pas pu vérifier ta session. Ta session n'a pas été supprimée. Vérifie ta connexion puis réessaie.";
+      ? "Hors connexion : la session n'a pas pu être vérifiée. Les fonctions en ligne sont indisponibles."
+      : "Connexion temporairement indisponible : ta session n'a pas été supprimée. Certaines fonctions peuvent être indisponibles.";
     var retry = document.createElement("button");
     retry.type = "button";
     retry.textContent = "Réessayer";
-    retry.style.cssText = "padding:12px 22px;border:0;border-radius:8px;background:#f4c96b;color:#171044;font-weight:bold";
+    retry.style.cssText = "padding:8px 12px;border:0;border-radius:8px;background:#258bcb;color:#fff;font-weight:bold";
     retry.addEventListener("click", function () { window.location.reload(); });
-    var home = document.createElement("a");
-    home.href = appRoot.href;
-    home.textContent = "Retour à l'accueil";
-    home.style.color = "#f4c96b";
-    blocker.appendChild(title);
-    blocker.appendChild(message);
-    blocker.appendChild(retry);
-    blocker.appendChild(home);
-    document.documentElement.appendChild(blocker);
+    var close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Fermer";
+    close.style.cssText = "padding:8px 10px;border:1px solid #c8b47c;border-radius:8px;background:transparent;color:#392b08";
+    close.addEventListener("click", function () { notice.remove(); });
+    notice.appendChild(message);
+    notice.appendChild(retry);
+    notice.appendChild(close);
+    document.body.appendChild(notice);
   }
 
   verificationTimer = setTimeout(showPendingTimeout, 10000);
