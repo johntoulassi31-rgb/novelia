@@ -1474,38 +1474,7 @@ filterStories();
 <script src="bottom-nav.js" defer></script>
 <script src="./analytics.js" defer></script>
 
-<script id="novelia-christmas-season">
-(function(){
-  const now = new Date();
-  const month = now.getMonth();
-  const day = now.getDate();
-  const active = (month === 11 && day >= 1) || (month === 0 && day <= 19);
-  if (!active) return;
-  document.body.classList.add('christmas-season');
-  const ribbon = document.getElementById('christmasRibbon');
-  if (ribbon) ribbon.hidden = false;
-  const lights = document.createElement('div');
-  lights.className = 'christmas-lights';
-  lights.setAttribute('aria-hidden','true');
-  document.body.appendChild(lights);
-  if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const snow = document.createElement('div');
-    snow.className = 'christmas-snow';
-    snow.setAttribute('aria-hidden','true');
-    for (let i=0; i<18; i++) {
-      const flake = document.createElement('i');
-      flake.textContent = i % 3 === 0 ? '✦' : '❄';
-      flake.style.setProperty('--x', ((i * 37) % 100) + '%');
-      flake.style.setProperty('--size', (9 + (i % 4) * 3) + 'px');
-      flake.style.setProperty('--duration', (13 + (i % 7) * 2) + 's');
-      flake.style.setProperty('--delay', (-1 * (i % 13)) + 's');
-      flake.style.setProperty('--drift', ((i % 2 ? 1 : -1) * (12 + (i % 5) * 7)) + 'px');
-      snow.appendChild(flake);
-    }
-    document.body.appendChild(snow);
-  }
-})();
-</script>
+<!-- Décor de Noël chargé une seule fois par le script saisonnier partagé. -->
 
 </body>
 </html>
