@@ -1,12 +1,12 @@
 /* Bandeaux Stelloria : illustrations locales pour éviter les dépendances aux serveurs externes. */
 .hero-carousel .hc-slide{background-color:#29483c;background-repeat:no-repeat;background-size:cover;background-position:center;isolation:isolate;color:#fff;text-shadow:0 2px 12px #0009}
-.hero-carousel .hc-slide:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(17,10,25,.82),rgba(17,10,25,.34) 68%,rgba(17,10,25,.12))}
+.hero-carousel .hc-slide:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(17,10,25,.55),rgba(17,10,25,.22) 68%,rgba(17,10,25,.08))}
 .hero-carousel .hc-slide p,.hero-carousel .hc-slide h1,.hero-carousel .hc-slide h2{color:#fff}
 .hero-carousel .hc-slide .button{color:#241a09;text-shadow:none}
-.hero-carousel .hc-slide.hc-1{background-image:url("./images/banner-accueil.svg")}
-.hero-carousel .hc-slide.hc-2{background-image:url("./images/banner-auteurs.svg")}
-.hero-carousel .hc-slide.hc-3{background-image:url("./images/banner-communaute.svg")}
-.hero-carousel .hc-slide.hc-4{background-image:url("./images/banner-ambassadeur.svg")}
+.hero-carousel .hc-slide.hc-1{background-image:url("./images/banner-accueil.svg") !important}
+.hero-carousel .hc-slide.hc-2{background-image:url("./images/banner-auteurs.svg") !important}
+.hero-carousel .hc-slide.hc-3{background-image:url("./images/banner-communaute.svg") !important}
+.hero-carousel .hc-slide.hc-4{background-image:url("./images/banner-ambassadeur.svg") !important}
 /* Priorité aux illustrations locales même pendant la saison de Noël. */
 body.christmas-season .hero-carousel .hc-slide.hc-1{background-image:url("./images/banner-accueil.svg")}
-@media(max-width:699px){.hero-carousel .hc-slide{background-position:center}.hero-carousel .hc-slide:before{background:linear-gradient(90deg,rgba(17,10,25,.86),rgba(17,10,25,.42))}}
+@media(max-width:699px){.hero-carousel .hc-slide{background-position:center}.hero-carousel .hc-slide:before{background:linear-gradient(90deg,rgba(17,10,25,.62),rgba(17,10,25,.28))}}
