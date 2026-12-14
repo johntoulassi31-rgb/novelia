@@ -28,11 +28,11 @@ async function load(){
  if(user&&submissionOpen){$("submitPanel").hidden=false;await loadStoriesForSubmission();const own=await db.from("novelia_gallery_entries").select("story_id").eq("edition_id",edition.id).eq("author_id",user.id).neq("status","withdrawn");if(!own.error){myEntries=new Set((own.data||[]).map(x=>x.story_id));[...$("storySelect").options].forEach(o=>{if(myEntries.has(o.value))o.disabled=true;});}}
  else $("submitPanel").hidden=true;
  const [entriesResult,votesResult]=await Promise.all([
-  db.from("novelia_gallery_entries").select("id,edition_id,story_id,author_id,pitch,slot_number,points,stories(title,cover_url,description,genre,story_type),profiles(username,display_name)").eq("edition_id",edition.id).eq("status","selected").order("slot_number",{ascending:true}),
+  db.from("novelia_gallery_entries").select("id,edition_id,story_id,author_id,pitch,slot_number,points,stories(title,cover_url,description,genre,story_type)").eq("edition_id",edition.id).eq("status","selected").order("slot_number",{ascending:true}),
   user?db.from("novelia_gallery_votes").select("entry_id").eq("edition_id",edition.id).eq("voter_id",user.id):Promise.resolve({data:[],error:null})
  ]);
  if(entriesResult.error)throw entriesResult.error;if(votesResult.error)throw votesResult.error;myVotes=new Set((votesResult.data||[]).map(v=>v.entry_id));
- const rows=entriesResult.data||[];const root=$("gallery");root.replaceChildren();
+ const rows=entriesResult.data||[];const profileIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))];let profileMap=new Map();if(profileIds.length){const pr=await db.from("profiles").select("id,username,display_name").in("id",profileIds);if(!pr.error)(pr.data||[]).forEach(p=>profileMap.set(p.id,p));}const root=$("gallery");root.replaceChildren();
  if(!rows.length){root.append(el("p","empty","Les dix œuvres seront dévoilées après la sélection des auteurs."));setStatus(submissionOpen?"Les candidatures sont ouvertes.":"L’exposition est en préparation.");return;}
  const voting=edition.status==="open"&&now>=new Date(edition.opens_at).getTime()&&now<new Date(edition.closes_at).getTime();
  setStatus(voting?"L’exposition est ouverte : découvre les œuvres et attribue tes points.":now>=new Date(edition.closes_at).getTime()?"Cette exposition est terminée. Les points restent consultables.":"Les œuvres sélectionnées sont dévoilées en avant-première.");
@@ -40,7 +40,7 @@ async function load(){
   const s=entry.stories||{},card=el("article","art");
   if(s.cover_url){const img=el("img","cover");img.src=s.cover_url;img.alt="Couverture de "+(s.title||"l’histoire");img.loading="lazy";card.append(img);}else card.append(el("div","no-cover","✧ Couverture à venir"));
   card.append(el("span","badge","Œuvre n° "+entry.slot_number),el("h3","",s.title||"Histoire sans titre"));
-  const author=entry.profiles?.display_name||entry.profiles?.username||"Auteur Stelloria";
+  const authorProfile=profileMap.get(entry.author_id);const author=authorProfile?.display_name||authorProfile?.username||"Auteur Stelloria";
   card.append(el("p","small","Par "+author+" · "+(s.story_type==="webtoon"?"Webtoon":"Roman")+" · "+(s.genre||"Autre")));
   if(entry.pitch)card.append(el("p","",entry.pitch));else if(s.description)card.append(el("p","",String(s.description).slice(0,220)));
   card.append(el("p","points",entry.points+" point"+(entry.points>1?"s":"")));
