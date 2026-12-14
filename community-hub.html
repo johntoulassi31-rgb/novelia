@@ -127,7 +127,7 @@ function renderPost(post,profiles,replies,reactions){
  const actions=node("div","post-actions");
  const mine=reactions.filter(r=>r.user_id===user?.id);
  Object.entries(reactionLabels).forEach(([key,label])=>{const count=reactions.filter(r=>r.reaction===key).length;const b=node("button",mine.some(r=>r.reaction===key)?"active":"",label+(count?" · "+count:""));b.type="button";b.disabled=!user;b.title=user?"Réagir":"Connecte-toi pour réagir";b.addEventListener("click",()=>toggleReaction(post.id,key));actions.append(b);});
- const replyButton=node("button","","↩ Répondre"+(replies.length?" · "+replies.length:""));replyButton.type="button";replyButton.disabled=!user;replyButton.addEventListener("click",()=>toggleReplyForm(card,post.id));actions.append(replyButton);
+ const replyButton=node("button","","↩ Répondre"+(replies.length?" · "+replies.length:""));replyButton.type="button";replyButton.disabled=!user||!activeMembership;replyButton.title=!user?"Connecte-toi pour répondre":!activeMembership?"Rejoins ce salon pour répondre":"Répondre à cette discussion";replyButton.addEventListener("click",()=>toggleReplyForm(card,post.id));actions.append(replyButton);
  if(user&&(post.author_id===user.id||["owner","moderator"].includes(activeMembership?.role))){const del=node("button","", "Supprimer");del.type="button";del.addEventListener("click",()=>deletePost(post.id));actions.append(del);}
  if(user&&["owner","moderator"].includes(activeMembership?.role)){const pin=node("button","",post.is_pinned?"Désépingler":"Épingler");pin.type="button";pin.addEventListener("click",()=>togglePin(post));actions.append(pin);}
  card.append(actions);
