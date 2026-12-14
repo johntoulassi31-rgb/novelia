@@ -49,7 +49,7 @@ const supabase=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publi
 const KEY="novelia_reader_preferences_v1";
 const defaults={fontSize:18,theme:"light",lineHeight:"2",fontFamily:"Georgia, Times New Roman, serif"};
 const allowed=["Georgia, Times New Roman, serif","Arial, sans-serif","Times New Roman, serif","Verdana, sans-serif","Tahoma, sans-serif","Trebuchet MS, sans-serif"];
-let prefs={...defaults},currentUser=null;
+let prefs={...defaults},currentUser=null,prefsLoadVersion=0;
 const $=id=>document.getElementById(id);
 function storageKey(){return currentUser?.id?KEY+"_user_"+currentUser.id:KEY;}
 function normalise(raw={}){return{fontSize:Math.max(14,Math.min(30,Number(raw.fontSize)||18)),theme:["light","dark","sepia"].includes(raw.theme)?raw.theme:"light",lineHeight:["1.5","1.8","2"].includes(String(raw.lineHeight))?String(raw.lineHeight):"2",fontFamily:allowed.includes(raw.fontFamily)?raw.fontFamily:defaults.fontFamily};}
@@ -57,15 +57,21 @@ function applyControls(){ $("theme").value=prefs.theme;$("font").value=prefs.fon
 function preview(){ $("sizeLabel").textContent=$("size").value+" px";const t={light:["#fffdf6","#2a2011"],dark:["#100b18","#f7f1ff"],sepia:["#f1e4cc","#4b3524"]}[$("theme").value];$("preview").style.cssText="background:"+t[0]+";color:"+t[1]+";font-family:"+$("font").value+";font-size:"+$("size").value+"px;line-height:"+$("line").value}
 ["theme","font","size","line"].forEach(id=>$(id).addEventListener("input",preview));
 async function loadPrefs(){
-  const {data:sessionData}=await supabase.auth.getSession().catch(()=>({data:{session:null}}));
+  const loadVersion=++prefsLoadVersion;
+  const {data:sessionData,error:sessionError}=await supabase.auth.getSession().catch(error=>({data:{session:null},error}));
+  if(loadVersion!==prefsLoadVersion)return;
+  if(sessionError)throw sessionError;
   currentUser=sessionData?.session?.user||null;
+  const loadUserId=currentUser?.id||null;
   try{prefs=normalise(JSON.parse(localStorage.getItem(storageKey())||"{}"));}catch{prefs={...defaults};}
   if(currentUser&&navigator.onLine){
-    const {data,error}=await supabase.from("novelia_reader_preferences").select("font_size,theme,line_height,font_family,updated_at").eq("user_id",currentUser.id).maybeSingle();
+    const {data,error}=await supabase.from("novelia_reader_preferences").select("font_size,theme,line_height,font_family,updated_at").eq("user_id",loadUserId).maybeSingle();
+    if(loadVersion!==prefsLoadVersion||currentUser?.id!==loadUserId)return;
     if(!error&&data){prefs=normalise({fontSize:data.font_size,theme:data.theme,lineHeight:data.line_height,fontFamily:data.font_family});}
     else if(!error){await saveCloudPrefs();}
     else console.warn("Préférences cloud indisponibles :",error.message);
   }
+  if(loadVersion!==prefsLoadVersion||currentUser?.id!==(loadUserId||null))return;
   try{localStorage.setItem(storageKey(),JSON.stringify(prefs));}catch{}
   applyControls();
 }
