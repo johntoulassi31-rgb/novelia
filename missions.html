@@ -14,7 +14,7 @@ a{color:#80600f}.back{text-decoration:none;font-weight:700}h1{font-size:26px;mar
 h2{font-size:19px;margin:0 0 8px;color:#76570e}.hint{font-size:13px;line-height:1.5;color:#746442;margin:0 0 14px}
 .mission{display:flex;align-items:flex-start;gap:13px}.symbol{flex:0 0 44px;height:44px;border-radius:13px;background:#f5ebd2;display:grid;place-items:center;font-size:23px}
 .content{flex:1;min-width:0}.content h2{margin:0 0 5px}.content p{font-size:13px;line-height:1.5;color:#746442;margin:0 0 10px}
-.reward{font-weight:800;color:#8a6510;white-space:nowrap}.status{font-size:12px;color:#6a5c3d;margin:0 0 10px}.status.done{color:#267342;font-weight:700}
+.reward{font-weight:800;color:#8a6510;white-space:nowrap;display:flex;align-items:center;gap:5px}.coin-reward{width:25px;height:25px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 2px #8b5a1233)}.status{font-size:12px;color:#6a5c3d;margin:0 0 10px}.status.done{color:#267342;font-weight:700}
 .action{display:inline-block;border-radius:10px;background:#c3941c;color:#211b18;text-decoration:none;padding:10px 13px;font-weight:800;font-size:13px;border:0;cursor:pointer}
 .action.secondary{background:#f1e7ce;color:#6b5010}.action.disabled{background:#e9dfc6;color:#756746;pointer-events:none}
 .note{font-size:12px;line-height:1.5;color:#786b50;margin:12px 0 0}.wallet-link{display:inline-block;margin-top:8px;font-weight:700;text-decoration:none}
@@ -32,26 +32,26 @@ h2{font-size:19px;margin:0 0 8px;color:#76570e}.hint{font-size:13px;line-height:
 
 <section class="panel"><div class="mission"><div class="symbol" aria-hidden="true">💬</div><div class="content">
 <h2>Un commentaire qui compte</h2><p>Partage un avis constructif sur un chapitre publié. Ton commentaire doit contenir au moins 40 caractères et ne pas porter sur ta propre histoire.</p>
-<p class="status" id="commentStatus">Vérification…</p><a class="action" href="discovery.html">Découvrir une histoire</a></div><div class="reward">+5 ✦</div></div></section>
+<p class="status" id="commentStatus">Vérification…</p><a class="action" href="discovery.html">Découvrir une histoire</a></div><div class="reward">+5 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"></div></div></section>
 
 <section class="panel"><div class="mission"><div class="symbol" aria-hidden="true">🌸</div><div class="content">
 <h2>Participer à la Galerie Enchantée</h2><p>Vote pour une œuvre pendant une édition ouverte. Un seul bonus est accordé par membre et par édition.</p>
-<p class="status" id="galleryStatus">Vérification…</p><a class="action" id="galleryLink" href="enchanted-gallery.html">Ouvrir la Galerie Enchantée</a></div><div class="reward">+10 ✦</div></div></section>
+<p class="status" id="galleryStatus">Vérification…</p><a class="action" id="galleryLink" href="enchanted-gallery.html">Ouvrir la Galerie Enchantée</a></div><div class="reward">+10 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"></div></div></section>
 
 <section class="panel"><div class="mission"><div class="symbol" aria-hidden="true">🤝</div><div class="content">
 <h2>Inviter un nouveau membre</h2><p>Partage ton lien personnel. Tu gagnes 10 Coins lorsqu’une personne s’inscrit avec ce lien et confirme son adresse e-mail. Une invitation ne peut être récompensée qu’une seule fois.</p>
 <p class="status" id="inviteStatus">Préparation de ton lien…</p><input class="invite-url" id="inviteUrl" type="text" readonly aria-label="Lien personnel d’invitation" value="Chargement…">
 <button class="action" id="copyInvite" type="button" disabled>Copier mon lien</button> <button class="action secondary" id="shareInvite" type="button" disabled>Partager</button>
-</div><div class="reward">+10 ✦</div></div></section>
+</div><div class="reward">+10 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"></div></div></section>
 
 <section class="panel"><div class="mission"><div class="symbol" aria-hidden="true">📖</div><div class="content">
 <h2>Créer ton premier roman</h2><p>Crée et enregistre ta première histoire sur Stelloria. Le bonus est accordé une seule fois, dès la création du roman.</p>
-<p class="status" id="storyStatus">Vérification…</p><a class="action" href="write.html">Créer mon histoire</a></div><div class="reward">+10 ✦</div></div></section>
+<p class="status" id="storyStatus">Vérification…</p><a class="action" href="write.html">Créer mon histoire</a></div><div class="reward">+10 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"></div></div></section>
 
 <section class="panel"><div class="mission"><div class="symbol" aria-hidden="true">🖋️</div><div class="content">
 <h2>Publier régulièrement</h2><p>Chaque fois que tu atteins 4 chapitres publiés, tu reçois 3 Coins supplémentaires. Les brouillons, modifications et republications d’un même chapitre ne comptent pas plusieurs fois.</p>
 <p class="status" id="chapterStatus">Calcul de ta progression…</p><div class="progress" aria-hidden="true"><span id="chapterProgress"></span></div>
-<p class="note" id="chapterCount">—</p><a class="action" href="write.html">Gérer mes chapitres</a></div><div class="reward">+3 ✦ / 4 chap.</div></div></section>
+<p class="note" id="chapterCount">—</p><a class="action" href="write.html">Gérer mes chapitres</a></div><div class="reward">+3 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"> / 4 chap.</div></div></section>
 
 <section class="jury-banner" aria-labelledby="juryTitle"><div><h2 id="juryTitle">✦ Stelloria recrute son prochain jury</h2><p>Tu aimes lire, analyser les récits et donner des avis constructifs ? Rejoins l’équipe de jurés et participe à la sélection des œuvres lors des concours.</p></div><a class="action" href="jury-candidature.html">Déposer ma candidature</a></section>
 
