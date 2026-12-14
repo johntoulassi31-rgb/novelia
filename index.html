@@ -58,6 +58,9 @@ h2{font-size:22px}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
 .filter{background:#f7f1e4;color:#503d0c;border:1px solid #ede0c2;padding:9px 13px;border-radius:20px;cursor:pointer}
 .filter.active{background:#c3941c;color:#2a2011}
+.home-load-more-wrap{display:flex;justify-content:center;margin:20px 0}
+.home-load-more{border:1px solid #c9b98f;border-radius:999px;background:#f7f1e4;color:#503d0c;padding:11px 18px;font-weight:700;cursor:pointer}
+.home-load-more:disabled{opacity:.6;cursor:wait}
 .stories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .story{position:relative;background:#f9f4ea;border:1px solid #f2e9d2;border-radius:14px;overflow:hidden;min-width:0}
 .cover{min-height:160px;padding:14px;display:flex;align-items:end;font:bold 23px Georgia,serif;background:linear-gradient(145deg,#f7f2e4,#efe0b9,#faf7ef)}
@@ -429,6 +432,9 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
   <div class="stories" id="storiesGrid">
     <!-- Les œuvres publiées sont chargées depuis Supabase. -->
   </div>
+  <div class="home-load-more-wrap">
+    <button id="homeLoadMore" class="home-load-more" type="button" hidden>Charger plus d’histoires</button>
+  </div>
   <p id="message" aria-live="polite"></p>
 </main>
 
@@ -510,6 +516,11 @@ let favoriteActions = Promise.resolve();
 let likeActions = Promise.resolve();
 let likedStoryIds = new Set();
 let storyLikeCounts = new Map();
+const HOME_PAGE_SIZE = 100;
+let homeStoryOffset = 0;
+let homeHasMoreStories = true;
+let homeLoadingMore = false;
+let loadedHomeStories = [];
 
 function readFavoriteCache(key) {
   try {
@@ -863,23 +874,65 @@ async function loadHomeShelves(dbStories) {
   }
 }
 
-async function loadPublishedStories() {
+async function fetchHomeStoryPage(from) {
+  const to = from + HOME_PAGE_SIZE - 1;
   const { data, error } = await supabase
     .from("stories")
     .select("id,title,description,cover_url,story_type,genre,status,author_id,created_at,moderation_hidden")
     .eq("status", "published")
     .eq("moderation_hidden", false)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .range(from, to);
+  if (error) throw error;
+  return data || [];
+}
 
-  if (error) {
-    message.textContent = "Impossible de charger les nouvelles histoires : " + error.message;
-    return;
+async function loadPublishedStories() {
+  try {
+    const data = await fetchHomeStoryPage(0);
+    loadedHomeStories = data;
+    homeStoryOffset = data.length;
+    homeHasMoreStories = data.length === HOME_PAGE_SIZE;
+    (data || []).forEach(addPublishedStory);
+    $("homeLoadMore").hidden = !homeHasMoreStories;
+    updateFavoriteButtons();
+    filterStories();
+    await refreshStoryLikes();
+    await loadHomeShelves(loadedHomeStories);
+  } catch (error) {
+    message.textContent = "Impossible de charger les nouvelles histoires : " + (error?.message || "erreur inconnue");
   }
-  (data || []).forEach(addPublishedStory);
-  updateFavoriteButtons();
-  filterStories();
-  await refreshStoryLikes();
-  await loadHomeShelves(data || []);
+}
+
+async function loadMoreHomeStories() {
+  if (homeLoadingMore || !homeHasMoreStories) return;
+  const button = $("homeLoadMore");
+  homeLoadingMore = true;
+  button.disabled = true;
+  button.textContent = "Chargement…";
+  try {
+    const page = await fetchHomeStoryPage(homeStoryOffset);
+    const known = new Set(loadedHomeStories.map(story => String(story.id)));
+    const additions = page.filter(story => !known.has(String(story.id)));
+    homeStoryOffset += page.length;
+    homeHasMoreStories = page.length === HOME_PAGE_SIZE;
+    loadedHomeStories.push(...additions);
+    additions.forEach(addPublishedStory);
+    updateFavoriteButtons();
+    filterStories();
+    await refreshStoryLikes();
+    await loadHomeShelves(loadedHomeStories);
+    button.hidden = !homeHasMoreStories;
+    button.textContent = "Charger plus d’histoires";
+  } catch (error) {
+    console.error("Stelloria — chargement de l’accueil :", error);
+    button.textContent = "Réessayer";
+    message.textContent = "Impossible de charger la suite : " + (error?.message || "erreur inconnue");
+  } finally {
+    homeLoadingMore = false;
+    button.disabled = false;
+  }
 }
 
 function renderStoryLike(card) {
@@ -901,32 +954,38 @@ function renderStoryLike(card) {
 
 async function refreshStoryLikes() {
   const cards = [...grid.querySelectorAll('.story[data-db-story="true"]')];
-  const storyIds = cards.map(card => String(card.dataset.id));
+  const storyIds = [...new Set(cards.map(card => String(card.dataset.id)))];
   if (!storyIds.length) return;
 
-  const countResults = await Promise.all(storyIds.map(async storyId => {
-    const { count, error } = await supabase
-      .from("story_likes")
-      .select("user_id", { count: "exact", head: true })
-      .eq("story_id", storyId);
-    return { storyId, count, error };
-  }));
-  countResults.forEach(result => {
-    if (!result.error) storyLikeCounts.set(result.storyId, result.count ?? 0);
-    else console.warn("Compteur J’aime indisponible pour", result.storyId, result.error.message);
-  });
-
-  if (currentUser) {
+  // Les compteurs sont récupérés en lots, au lieu d'une requête par histoire.
+  const counts = new Map();
+  const likedIds = new Set();
+  const pageSize = 1000;
+  let offset = 0;
+  while (true) {
     const { data, error } = await supabase
       .from("story_likes")
-      .select("story_id")
-      .eq("user_id", currentUser.id)
-      .in("story_id", storyIds);
-    if (!error) likedStoryIds = new Set((data || []).map(row => String(row.story_id)));
-    else console.warn("État des J’aime indisponible :", error.message);
-  } else {
-    likedStoryIds = new Set();
+      .select("story_id,user_id")
+      .in("story_id", storyIds)
+      .order("story_id", { ascending: true })
+      .order("user_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      console.warn("Compteurs J’aime indisponibles :", error.message);
+      break;
+    }
+    const rows = data || [];
+    rows.forEach(row => {
+      const id = String(row.story_id);
+      counts.set(id, (counts.get(id) || 0) + 1);
+      if (currentUser && String(row.user_id) === String(currentUser.id)) likedIds.add(id);
+    });
+    if (rows.length < pageSize) break;
+    offset += pageSize;
   }
+
+  storyIds.forEach(id => storyLikeCounts.set(id, counts.get(id) || 0));
+  likedStoryIds = currentUser ? likedIds : new Set();
   cards.forEach(renderStoryLike);
 }
 
@@ -1423,6 +1482,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
 });
 
 updateFavoriteButtons();
+$("homeLoadMore").addEventListener("click", loadMoreHomeStories);
 await loadPublishedStories();
 filterStories();
 </script>
