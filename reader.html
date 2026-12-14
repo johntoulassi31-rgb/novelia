@@ -625,47 +625,64 @@ function progressTime(value) {
 }
 
 async function saveDetailedProgressToCloud() {
-  if (!currentUser || !isDatabaseStory || !story?.id || !chapters[currentChapter]?.id || isOfflineMode) return;
+  if (!currentUser || !isDatabaseStory || !story?.id || !chapters[currentChapter]?.id || isOfflineMode || !navigator.onLine) return;
   const userId = currentUser.id;
   const storyId = story.id;
-  const storyType = story.type;
   const progressKey = storyKey;
-  const local = getProgress()[progressKey];
-  if (!local) return;
-  const chapterIndex = local.chapterId
-    ? chapters.findIndex(ch => String(ch.id) === String(local.chapterId))
-    : local.chapter;
-  if (!Number.isInteger(chapterIndex) || chapterIndex < 0 || !chapters[chapterIndex]?.id) return;
-  const chapterId = chapters[chapterIndex].id;
-  const webtoonPosition = storyType === 'Webtoon' && Number.isInteger(local.panelIndex)
-    ? JSON.stringify({
-        type: 'webtoon',
-        panelIndex: Math.max(0, local.panelIndex),
-        panelOffset: Math.max(0, Math.min(1, Number(local.panelOffset) || 0))
-      })
-    : 'scroll';
-  const payload = {
-    user_id: userId,
-    story_id: storyId,
-    chapter_id: chapterId,
-    progress_percent: Math.max(0, Math.min(100, Number(local.scrollPercent) || 0)),
-    position_hint: webtoonPosition,
-    updated_at: local.updatedAt || new Date().toISOString()
-  };
+  const storyType = story.type;
+
+  // Regroupe les sauvegardes rapprochées : au moment de l’envoi,
+  // on relit la dernière position locale au lieu d’envoyer une ancienne copie.
   detailedProgressSyncQueue = detailedProgressSyncQueue.then(async () => {
-    const {data:remote,error:readError} = await supabase.from('novelia_reading_progress')
-      .select('updated_at').eq('user_id', userId).eq('story_id', storyId).maybeSingle();
+    if (!navigator.onLine || currentUser?.id !== userId || story?.id !== storyId) return;
+    let local;
+    try {
+      local = getProgress()[progressKey];
+    } catch (error) {
+      throw new Error("Progression locale illisible : " + (error?.message || error));
+    }
+    if (!local) return;
+    const chapterIndex = local.chapterId
+      ? chapters.findIndex(ch => String(ch.id) === String(local.chapterId))
+      : local.chapter;
+    if (!Number.isInteger(chapterIndex) || chapterIndex < 0 || !chapters[chapterIndex]?.id) return;
+    const chapterId = chapters[chapterIndex].id;
+    const positionHint = storyType === "Webtoon" && Number.isInteger(local.panelIndex)
+      ? JSON.stringify({
+          type: "webtoon",
+          panelIndex: Math.max(0, local.panelIndex),
+          panelOffset: Math.max(0, Math.min(1, Number(local.panelOffset) || 0))
+        })
+      : "scroll";
+    const payload = {
+      user_id: userId,
+      story_id: storyId,
+      chapter_id: chapterId,
+      progress_percent: Math.max(0, Math.min(100, Number(local.scrollPercent) || 0)),
+      position_hint: positionHint,
+      updated_at: local.updatedAt || new Date().toISOString()
+    };
+
+    const {data:remote,error:readError} = await supabase.from("novelia_reading_progress")
+      .select("updated_at").eq("user_id", userId).eq("story_id", storyId).maybeSingle();
     if (readError) throw readError;
-    if (remote && progressTime(remote.updated_at) > progressTime(payload.updated_at)) return;
-    const {error} = await supabase.from('novelia_reading_progress')
-      .upsert(payload, {onConflict:'user_id,story_id'});
-    if (error) throw error;
+    // Ne jamais remplacer une progression cloud plus récente (ou de même date).
+    if (remote && progressTime(remote.updated_at) >= progressTime(payload.updated_at)) return;
+    const {error:writeError} = await supabase.from("novelia_reading_progress")
+      .upsert(payload, {onConflict:"user_id,story_id"});
+    if (writeError) throw writeError;
+    if ($("savedMessage") && currentUser?.id === userId && story?.id === storyId) {
+      $("savedMessage").textContent = "Progression enregistrée et synchronisée.";
+    }
   }).catch(error => {
-    console.warn('Progression détaillée non synchronisée :', error.message || error);
-    if ($("savedMessage")) $("savedMessage").textContent = "Progression conservée sur cet appareil. Synchronisation à réessayer.";
+    console.warn("Progression détaillée non synchronisée :", error.message || error);
+    if ($("savedMessage") && currentUser?.id === userId && story?.id === storyId) {
+      $("savedMessage").textContent = "Progression conservée sur cet appareil. Synchronisation à réessayer.";
+    }
   });
   await detailedProgressSyncQueue;
 }
+
 async function loadDetailedProgressFromCloud() {
   if (!currentUser || !isDatabaseStory || !story?.id || isOfflineMode) return;
   const {data,error} = await supabase.from('novelia_reading_progress')
