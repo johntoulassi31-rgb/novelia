@@ -38,6 +38,7 @@ const APP_FILES = [
   "./contest-admin.html",
   "./contest-jury.html",
   "./contests.html",
+  "./jury-candidature.html",
   "./copyright.html",
   "./discovery.html",
   "./downloads.html",
