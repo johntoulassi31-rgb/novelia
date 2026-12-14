@@ -545,6 +545,7 @@ async function saveReaderPrefsToCloud() {
     font_size: readerPrefs.fontSize,
     theme: readerPrefs.theme,
     line_height: Number(readerPrefs.lineHeight),
+    font_family: readerPrefs.fontFamily,
     updated_at: new Date().toISOString()
   };
   const {error} = await supabase.from('novelia_reader_preferences').upsert(payload, {onConflict:'user_id'});
@@ -554,7 +555,7 @@ async function saveReaderPrefsToCloud() {
 async function loadReaderPrefsFromCloud() {
   if (!currentUser) return;
   const {data, error} = await supabase.from('novelia_reader_preferences')
-    .select('font_size,theme,line_height,updated_at').eq('user_id', currentUser.id).maybeSingle();
+    .select('font_size,theme,line_height,font_family,updated_at').eq('user_id', currentUser.id).maybeSingle();
   if (error) {
     console.warn('Préférences cloud indisponibles (la migration SQL est peut-être absente) :', error.message);
     return;
@@ -563,7 +564,8 @@ async function loadReaderPrefsFromCloud() {
     readerPrefs = {
       fontSize: Math.max(14, Math.min(30, Number(data.font_size) || 18)),
       theme: ["dark", "sepia", "light"].includes(data.theme) ? data.theme : "light",
-      lineHeight: ["1.5", "1.8", "2"].includes(String(data.line_height)) ? String(data.line_height) : "2"
+      lineHeight: ["1.5", "1.8", "2"].includes(String(data.line_height)) ? String(data.line_height) : "2",
+      fontFamily: ["Georgia, Times New Roman, serif", "Arial, sans-serif", "Times New Roman, serif", "Verdana, sans-serif", "Tahoma, sans-serif", "Trebuchet MS, sans-serif"].includes(data.font_family) ? data.font_family : "Georgia, Times New Roman, serif"
     };
     applyReaderPrefs();
     $("readerPrefsStatus").textContent = 'Réglages synchronisés avec ton compte.';
