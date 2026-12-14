@@ -49,7 +49,7 @@
     .ambassador{display:inline-flex;align-items:center;gap:8px;margin:10px auto 0;padding:4px 16px 4px 6px;border-radius:999px;background:#fbf4de;border:1px solid #d4af37;font-weight:bold;color:#7a5c0e;font-size:14px}
     .ambassador img{width:44px;height:44px}
     [hidden]{display:none!important}
-  .profile-badges{padding:0 16px 8px}.profile-badges h2{font-size:18px;color:#7d5f12;margin:8px 0}.badge-list{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 16px}.badge-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6;max-width:100%}.badge-item .icon{font-size:22px}.badge-item strong{display:block;font-size:13px;color:#705411}.badge-item small{display:block;font-size:11px;color:#675937;margin-top:2px}.badge-none{color:#675937;font-size:13px;padding:8px 0}.contest-history-item{display:block;width:100%;padding:12px 14px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6}.contest-history-item strong{display:block;color:#705411;font-size:14px}.contest-history-item small{display:block;color:#675937;margin-top:4px}.contest-history-item .award{display:inline-block;margin:7px 5px 0 0;padding:3px 8px;border:1px solid #d8c99f;border-radius:99px;font-size:12px}</style>
+  .profile-badges{padding:0 16px 8px}.profile-badges h2{font-size:18px;color:#7d5f12;margin:8px 0}.badge-list{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 16px}.badge-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6;max-width:100%}.badge-item .icon{font-size:22px}.badge-item strong{display:block;font-size:13px;color:#705411}.badge-item small{display:block;font-size:11px;color:#675937;margin-top:2px}.badge-none{color:#675937;font-size:13px;padding:8px 0}.contest-history-item{display:block;width:100%;padding:12px 14px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6}.contest-history-item strong{display:block;color:#705411;font-size:14px}.contest-history-item small{display:block;color:#675937;margin-top:4px}.contest-history-item .award{display:inline-block;margin:7px 5px 0 0;padding:3px 8px;border:1px solid #d8c99f;border-radius:99px;font-size:12px}.public-loyalty{margin:8px 0 18px;padding:16px;border:1px solid #eadbb7;border-radius:14px;background:linear-gradient(135deg,#fffdf8,#f6edd8)}.public-loyalty-head{display:flex;align-items:center;gap:12px}.public-loyalty-icon{font-size:34px;flex:0 0 auto}.public-loyalty h2{font-size:18px;color:#7d5f12;margin:0 0 5px}.public-loyalty strong{display:block;color:#705411;font-size:16px}.public-loyalty small{display:block;color:#675937;margin-top:3px;line-height:1.4}.public-loyalty-track{height:9px;margin-top:14px;border-radius:99px;background:#e9dfc8;overflow:hidden}.public-loyalty-fill{height:100%;width:0;background:linear-gradient(90deg,#b58a24,#e4c66e);border-radius:99px}.public-loyalty-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:#675937;font-size:12px}.public-loyalty-note{margin:10px 0 0;color:#746442;font-size:11px;line-height:1.4}</style>
 <link rel="stylesheet" href="theme-gold.css">
 <link rel="stylesheet" href="palette.css?v=3">
 <script src="./auth-gate.js?v=2" defer></script>
@@ -85,6 +85,7 @@
 </div>
 
 <main>
+  <section class="profile-badges" aria-labelledby="publicLoyaltyTitle"><div class="public-loyalty" id="publicLoyalty" hidden><h2 id="publicLoyaltyTitle">Niveau de fidélité</h2><div class="public-loyalty-head"><span class="public-loyalty-icon" id="publicLoyaltyIcon">🌱</span><div><strong id="publicLoyaltyName">Chargement…</strong><small id="publicLoyaltyDescription"></small></div></div><div class="public-loyalty-track" id="publicLoyaltyTrack" role="progressbar" aria-label="Progression vers le prochain niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="public-loyalty-fill" id="publicLoyaltyFill"></div></div><div class="public-loyalty-meta"><span id="publicLoyaltyProgress">Progression</span><span id="publicLoyaltyNext"></span></div><p class="public-loyalty-note">Rang calculé à partir des Coins gagnés. Le solde personnel et l’historique des transactions restent privés.</p></div></section>
   <section class="profile-badges" aria-labelledby="badgesTitle"><h2 id="badgesTitle">Distinctions</h2><p class="muted">Les badges obtenus par cet auteur grâce à son activité sur Stelloria.</p><div id="publicBadges" class="badge-list"><p class="empty">Chargement des distinctions…</p></div></section>
   <section class="profile-badges" aria-labelledby="contestHistoryTitle"><h2 id="contestHistoryTitle">Parcours en concours</h2><p class="muted">Les participations approuvées et les prix officiellement attribués à cet auteur.</p><div id="publicContestHistory" class="badge-list"><p class="empty">Chargement du parcours…</p></div><p><a class="back" href="palmares.html">Consulter le palmarès des concours →</a></p></section>
 
@@ -262,6 +263,28 @@ async function refreshFollowButton() {
   message("");
 }
 
+
+async function loadPublicLoyalty(userId) {
+  const panel = $("publicLoyalty");
+  panel.hidden = true;
+  const { data, error } = await supabase.rpc("novelia_get_public_loyalty", { p_user_id: userId });
+  if (error || !data) return;
+  const level = typeof data === "string" ? JSON.parse(data) : data;
+  $("publicLoyaltyIcon").textContent = level.icon || "🏅";
+  $("publicLoyaltyName").textContent = "Niveau " + (level.level_name || "Membre");
+  $("publicLoyaltyDescription").textContent = level.description || "";
+  const progress = Math.max(0, Math.min(100, Number(level.progress_percent) || 0));
+  $("publicLoyaltyFill").style.width = progress + "%";
+  $("publicLoyaltyTrack").setAttribute("aria-valuenow", String(Math.round(progress)));
+  $("publicLoyaltyProgress").textContent = level.is_max_level
+    ? "Rang maximal atteint"
+    : Math.round(progress) + " % vers le prochain rang";
+  $("publicLoyaltyNext").textContent = level.is_max_level
+    ? "Légende"
+    : Number(level.coins_to_next || 0).toLocaleString("fr-FR") + " Coins avant " + (level.next_level_name || "le prochain rang");
+  panel.hidden = false;
+}
+
 async function loadPublicBadges(userId) {
   const container = $("publicBadges");
   container.replaceChildren();
@@ -399,6 +422,7 @@ async function loadPage() {
     }
 
     profile = data;
+    await loadPublicLoyalty(profile.id);
     await loadPublicBadges(profile.id);
     await loadPublicContestHistory(profile.id);
 
