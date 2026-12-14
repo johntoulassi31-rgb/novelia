@@ -14,7 +14,7 @@ self.addEventListener("notificationclick", event => {
 });
 
 
-const CACHE_NAME = "novelia-shell-v168";
+const CACHE_NAME = "novelia-shell-v169";
 const CACHE_PREFIX = "novelia-shell-";
 const CDN_CACHE = "novelia-cdn-v2";
 const CDN_ORIGIN = "https://cdn.jsdelivr.net";
@@ -41,12 +41,8 @@ const APP_FILES = [
   "./google146687a5c8cbb290.html",
   "./histoire/1fc0ac71-36e6-40b9-bd69-e530f2c680fc.html",
   "./histoire/210ba392-ea0d-43e8-8329-ca07e6e18b6f.html",
-  "./histoire/2fb1e4df-baf1-4360-bf62-701873c2b378.html",
-  "./histoire/bbe04bca-2183-4efa-840f-67269abfd239.html",
   "./histoire/c56bc035-649d-49f1-af1d-1779f3cc6f4a.html",
-  "./histoire/ccd9b2d8-6121-4bef-9581-93ca4b55a0be.html",
   "./histoire/d5c74ed3-5ceb-4db4-9bb0-42dda68db52d.html",
-  "./histoire/e9b754b3-ebe1-411f-8e72-6a63c694256d.html",
   "./index-novelia-pwa.html",
   "./index.html",
   "./library.html",
@@ -74,6 +70,7 @@ const APP_FILES = [
   "./write.html",
   "./analytics.js",
   "./auth-gate.js",
+  "./auth-gate.js?v=2",
   "./auth-gate.js?v=3",
   "./bottom-nav.js",
   "./christmas-season.js",
