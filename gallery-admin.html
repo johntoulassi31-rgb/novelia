@@ -35,7 +35,17 @@ async function loadEditions(){
  if(editions.some(e=>e.id===old))sel.value=old;else if(editions[0])sel.value=editions[0].id;
  await loadEntries();
 }
-async function setEditionStatus(id,status){const r=await db.from("novelia_gallery_editions").update({status}).eq("id",id);if(r.error){$("status").textContent="Mise à jour impossible : "+r.error.message;return;}await loadEditions();}
+async function setEditionStatus(id,status){
+ if(status==="open"){
+  const count=await db.from("novelia_gallery_entries").select("id",{count:"exact",head:true}).eq("edition_id",id).eq("status","selected");
+  if(count.error){$("status").textContent="Impossible de vérifier la sélection : "+count.error.message;return;}
+  if(count.count!==10){$("status").textContent="L’édition doit contenir exactement dix histoires sélectionnées avant sa publication. Sélection actuelle : "+(count.count||0)+"/10.";return;}
+ }
+ const r=await db.from("novelia_gallery_editions").update({status}).eq("id",id);
+ if(r.error){$("status").textContent="Mise à jour impossible : "+r.error.message;return;}
+ $("status").textContent=status==="open"?"Édition publiée : les dix œuvres sont prêtes.":"Édition clôturée.";
+ await loadEditions();
+}
 async function loadEntries(){
  const id=$("editionSelect").value,root=$("entries");root.replaceChildren();if(!id)return;
  const r=await db.from("novelia_gallery_entries").select("id,edition_id,author_id,story_id,pitch,status,slot_number,points,submitted_at,stories(title,cover_url)").eq("edition_id",id).order("submitted_at",{ascending:true});
