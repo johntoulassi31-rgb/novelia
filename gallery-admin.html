@@ -18,14 +18,14 @@ import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.10
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
 let editions=[];
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
-const iso=id=>$(id).value?new Date($(id).value).toISOString():null;
+const iso=id=>$(id).value?new Date($(id).value+":00+00:00").toISOString():null;
 async function loadEditions(){
  const r=await db.from("novelia_gallery_editions").select("*").order("week_start",{ascending:false});if(r.error)throw r.error;editions=r.data||[];
  const sel=$("editionSelect"),old=sel.value;sel.replaceChildren(new Option("Choisir une édition…",""));
  const root=$("editions");root.replaceChildren();
  editions.forEach(e=>{
   sel.add(new Option(e.title,e.id));const card=el("article","entry"),row=el("div","row");
-  card.append(el("strong","",e.title),el("p","muted",e.status+" · "+e.week_start+" · "+new Date(e.opens_at).toLocaleString("fr-FR")+" → "+new Date(e.closes_at).toLocaleString("fr-FR")));
+  card.append(el("strong","",e.title),el("p","muted",e.status+" · "+e.week_start+" · "+new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Lome",dateStyle:"medium",timeStyle:"short"}).format(new Date(e.opens_at))+" → "+new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Lome",dateStyle:"medium",timeStyle:"short"}).format(new Date(e.closes_at))));
   const open=el("button","",e.status==="open"?"Déjà publiée":"Publier l’édition");open.disabled=e.status==="open";open.onclick=()=>setEditionStatus(e.id,"open");
   const close=el("button","secondary","Clôturer");close.disabled=e.status==="closed";close.onclick=()=>setEditionStatus(e.id,"closed");
   row.append(open,close);card.append(row);root.append(card);
