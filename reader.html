@@ -1603,6 +1603,20 @@ async function loadCachedDatabaseStory() {
   $("offlineStatus").textContent="Mode hors connexion : copie du "+new Date(cached.savedAt).toLocaleString("fr-FR")+"."+(cached.mediaMissing?.length?" "+cached.mediaMissing.length+" image(s) n’ont pas été téléchargées et peuvent rester invisibles.":"");
 }
 
+async function fetchAllReaderRows(buildQuery,pageSize=500) {
+  const rows=[];
+  let offset=0;
+  while(true){
+    const {data,error}=await buildQuery().range(offset,offset+pageSize-1);
+    if(error)throw error;
+    const page=data||[];
+    rows.push(...page);
+    if(page.length<pageSize)break;
+    offset+=page.length;
+  }
+  return rows;
+}
+
 async function loadDatabaseStory() {
   if(!navigator.onLine) {
     await loadCachedDatabaseStory();
@@ -1612,16 +1626,14 @@ async function loadDatabaseStory() {
     const {data:row,error}=await supabase.from("stories").select("id,title,description,cover_url,story_type,genre,status,author_id,moderation_hidden").eq("id",dbStoryId).eq("status","published").eq("moderation_hidden",false).maybeSingle();
     if(error)throw error;
     if(!row)throw new Error("Cette histoire n'existe pas ou n'est pas publiée.");
-    const [catalogResult,contentResult]=await Promise.all([
-      supabase.from("novelia_chapter_catalog").select("id,story_id,title,chapter_number,created_at,is_premium,price_xof,is_published").eq("story_id",row.id).eq("is_published",true).order("chapter_number",{ascending:true}).order("id",{ascending:true}),
-      supabase.from("chapters").select("id,title,content,chapter_number,created_at,moderation_hidden,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_published").eq("story_id",row.id).eq("moderation_hidden",false).eq("is_published",true).order("chapter_number",{ascending:true}).order("id",{ascending:true})
+    const [catalogRows,contentRows]=await Promise.all([
+      fetchAllReaderRows(()=>supabase.from("novelia_chapter_catalog").select("id,story_id,title,chapter_number,created_at,is_premium,price_xof,is_published").eq("story_id",row.id).eq("is_published",true).order("chapter_number",{ascending:true}).order("id",{ascending:true})),
+      fetchAllReaderRows(()=>supabase.from("chapters").select("id,title,content,chapter_number,created_at,moderation_hidden,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_published").eq("story_id",row.id).eq("moderation_hidden",false).eq("is_published",true).order("chapter_number",{ascending:true}).order("id",{ascending:true}))
     ]);
-    if(catalogResult.error)throw catalogResult.error;
-    if(contentResult.error)throw contentResult.error;
-    const contentById=new Map((contentResult.data||[]).map(ch=>[ch.id,ch]));
+    const contentById=new Map(contentRows.map(ch=>[ch.id,ch]));
     const {data:authorProfile}=await supabase.from("profiles").select("username,display_name").eq("id",row.author_id).maybeSingle();
     const nextStory={id:row.id,authorId:row.author_id,authorUsername:authorProfile?.username||"",authorName:authorProfile?.display_name||authorProfile?.username||"Auteur Stelloria",title:row.title,description:row.description||"",cover:row.cover_url||"",genre:row.genre||"Autre",type:row.story_type==="webtoon"?"Webtoon":"Roman"};
-    const nextChapters=(catalogResult.data||[]).map(meta=>{
+    const nextChapters=catalogRows.map(meta=>{
       const unlocked=contentById.get(meta.id);
       return {id:meta.id,title:meta.title,content:unlocked?.content||"",chapter_number:meta.chapter_number,
         audio_url:unlocked?.audio_url||null,audio_title:unlocked?.audio_title||null,
