@@ -720,11 +720,29 @@ async function saveDetailedProgressToCloud() {
     const {data:remote,error:readError} = await supabase.from("novelia_reading_progress")
       .select("updated_at").eq("user_id", userId).eq("story_id", storyId).maybeSingle();
     if (readError) throw readError;
-    // Ne jamais remplacer une progression cloud plus récente (ou de même date).
-    if (remote && progressTime(remote.updated_at) >= progressTime(payload.updated_at)) return;
-    const {error:writeError} = await supabase.from("novelia_reading_progress")
-      .upsert(payload, {onConflict:"user_id,story_id"});
-    if (writeError) throw writeError;
+    const localTime = progressTime(payload.updated_at);
+    if (remote && progressTime(remote.updated_at) >= localTime) return;
+    if (remote) {
+      // La condition est vérifiée par PostgreSQL au moment de l'écriture :
+      // une sauvegarde cloud arrivée entre-temps ne peut pas être remplacée.
+      const {error:writeError} = await supabase.from("novelia_reading_progress")
+        .update(payload).eq("user_id",userId).eq("story_id",storyId)
+        .lt("updated_at",payload.updated_at);
+      if (writeError) throw writeError;
+    } else {
+      const {error:insertError} = await supabase.from("novelia_reading_progress").insert(payload);
+      if (insertError && insertError.code === "23505") {
+        const {data:latest,error:latestError} = await supabase.from("novelia_reading_progress")
+          .select("updated_at").eq("user_id",userId).eq("story_id",storyId).maybeSingle();
+        if (latestError) throw latestError;
+        if (latest && progressTime(latest.updated_at) < localTime) {
+          const retry = await supabase.from("novelia_reading_progress")
+            .update(payload).eq("user_id",userId).eq("story_id",storyId)
+            .lt("updated_at",payload.updated_at);
+          if (retry.error) throw retry.error;
+        }
+      } else if (insertError) throw insertError;
+    }
     if ($("savedMessage") && currentUser?.id === userId && story?.id === storyId) {
       $("savedMessage").textContent = "Progression enregistrée et synchronisée.";
     }
