@@ -19,6 +19,8 @@ const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable
 let editions=[];
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
 const iso=id=>$(id).value?new Date($(id).value+":00+00:00").toISOString():null;
+function updateGalleryDates(){const value=$("week").value;if(!value)return;const sunday=new Date(value+"T00:00:00Z");sunday.setUTCDate(sunday.getUTCDate()+2);$("open").value=value+"T00:00";$("close").value=sunday.toISOString().slice(0,10)+"T23:59";}
+$("week").addEventListener("change",updateGalleryDates);
 async function loadEditions(){
  const r=await db.from("novelia_gallery_editions").select("*").order("week_start",{ascending:false});if(r.error)throw r.error;editions=r.data||[];
  const sel=$("editionSelect"),old=sel.value;sel.replaceChildren(new Option("Choisir une édition…",""));
@@ -51,7 +53,7 @@ async function loadEntries(){
 async function updateEntry(id,values){const r=await db.from("novelia_gallery_entries").update(values).eq("id",id);if(r.error){$("status").textContent="Action impossible : "+r.error.message;return;} $("status").textContent="Candidature mise à jour.";await loadEntries();}
 $("editionSelect").addEventListener("change",loadEntries);
 $("createForm").addEventListener("submit",async e=>{
- e.preventDefault();$("createButton").disabled=true;
+ e.preventDefault();const week=$("week").value,friday=week?new Date(week+"T00:00:00Z"):null,sunday=week?new Date(week+"T00:00:00Z"):null;if(!week||friday.getUTCDay()!==5){$("createStatus").textContent="La date de début doit être un vendredi.";return;}sunday.setUTCDate(sunday.getUTCDate()+2);const expectedClose=sunday.toISOString().slice(0,10)+"T23:59";if($("open").value!==week+"T00:00"||$("close").value!==expectedClose){$("createStatus").textContent="L’exposition doit commencer le vendredi à 00 h et se terminer le dimanche à 23 h 59 (heure du Togo).";return;}if(new Date(iso("subClose"))>new Date(iso("open"))){$("createStatus").textContent="La période de candidature doit se terminer au plus tard avant l’ouverture du vendredi.";return;}$("createButton").disabled=true;
  const data={title:$("title").value.trim(),week_start:$("week").value,submission_open_at:iso("subOpen"),submission_close_at:iso("subClose"),opens_at:iso("open"),closes_at:iso("close"),created_by:(await db.auth.getUser()).data.user.id,status:"draft"};
  const r=await db.from("novelia_gallery_editions").insert(data);$("createButton").disabled=false;
  $("createStatus").textContent=r.error?"Erreur : "+r.error.message:"Édition créée. Tu peux maintenant examiner les candidatures.";if(!r.error){$("createForm").reset();await loadEditions();}
