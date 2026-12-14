@@ -482,6 +482,9 @@ const supabase = createClient(
   { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
 );
 
+// Raccourci DOM utilisé par les fonctions de l’accueil.
+const $ = id => document.getElementById(id);
+
 const grid = document.getElementById("storiesGrid");
 const filters = document.querySelectorAll("[data-filter]");
 const search = document.getElementById("search");
