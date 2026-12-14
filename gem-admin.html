@@ -7,11 +7,11 @@ import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.10
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
 async function load(){
- const r=await db.from("novelia_gem_reports").select("id,message_id,reporter_id,reason,details,status,created_at,novelia_gem_messages(content,gem_name,gem_kind,created_at,moderation_hidden)").eq("status","pending").order("created_at",{ascending:true});
- if(r.error)throw r.error;const root=$("reports");root.replaceChildren();if(!r.data?.length){root.append(el("p","meta","Aucun signalement en attente."));return;}
+ const r=await db.from("novelia_gem_reports").select("id,message_id,reporter_id,reason,details,status,created_at,novelia_gem_messages(content,gem_name,gem_kind,created_at,moderation_hidden,novelia_gem_identities(user_id))").eq("status","pending").order("created_at",{ascending:true});
+ if(r.error)throw r.error;const userIds=[...new Set((r.data||[]).map(x=>x.novelia_gem_messages?.novelia_gem_identities?.user_id).filter(Boolean))];let profileMap=new Map();if(userIds.length){const pr=await db.from("profiles").select("id,username,display_name").in("id",userIds);if(!pr.error)(pr.data||[]).forEach(p=>profileMap.set(p.id,p));}const root=$("reports");root.replaceChildren();if(!r.data?.length){root.append(el("p","meta","Aucun signalement en attente."));return;}
  r.data.forEach(x=>{
-  const card=el("article","report"),m=x.novelia_gem_messages||{};
-  card.append(el("strong","",m.gem_name||"Gemme anonyme"),el("p","meta","Motif : "+x.reason+" · reçu le "+new Date(x.created_at).toLocaleString("fr-FR")));
+  const card=el("article","report"),m=x.novelia_gem_messages||{},identity=m.novelia_gem_identities||{},profile=profileMap.get(identity.user_id);
+  card.append(el("strong","",m.gem_name||"Gemme anonyme"),el("p","meta","Compte associé : "+(profile?.username?"@"+profile.username:identity.user_id||"non disponible")+" · Motif : "+x.reason+" · reçu le "+new Date(x.created_at).toLocaleString("fr-FR")));
   card.append(el("p","message",m.content||"Message indisponible"),el("p","meta",x.details||"Aucun détail supplémentaire."));
   const actions=el("div","actions"),hide=el("button","","Masquer le message"),dismiss=el("button","secondary","Classer sans masquer");
   hide.onclick=()=>moderate(x,true);dismiss.onclick=()=>moderate(x,false);actions.append(hide,dismiss);card.append(actions);root.append(card);
