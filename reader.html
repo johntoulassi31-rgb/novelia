@@ -245,6 +245,7 @@ body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#21180
   <section class="comments-panel" id="commentsPanel">
     <h2>Commentaires du chapitre</h2>
     <p id="commentsStatus" role="status" aria-live="polite"></p>
+    <button id="loadMoreComments" class="button secondary" type="button" hidden>Charger les commentaires précédents</button>
     <form id="commentForm" hidden>
       <div id="replyTargetNotice" class="reply-target" hidden>
         Réponse à <strong id="replyTargetAuthor"></strong>
@@ -1993,136 +1994,164 @@ $("cancelReplyButton").addEventListener("click", () => {
   $("commentInput").focus();
 });
 
-async function loadComments() {
-  if (!isDatabaseStory || !chapters[currentChapter]?.id) return;
+const COMMENTS_PAGE_SIZE = 50;
+let commentsCache = [];
+let commentsOffset = 0;
+let commentsHasMore = false;
+let commentsLoading = false;
+let commentsChapterId = null;
+
+async function loadComments({reset = true} = {}) {
+  if (!isDatabaseStory || !chapters[currentChapter]?.id || commentsLoading) return;
   if (isOfflineMode || !navigator.onLine) {
     $("commentsList").replaceChildren();
     $("commentsStatus").textContent = "Commentaires indisponibles hors connexion. Ils réapparaîtront dès le retour d’Internet.";
+    $("loadMoreComments").hidden = true;
     return;
   }
 
   const chapterId = chapters[currentChapter].id;
-  $("commentsList").replaceChildren();
-  $("commentsStatus").textContent = "Chargement des commentaires…";
-
-  const {data, error} = await supabase
-    .from("comments")
-    .select("id,content,user_id,created_at,moderation_hidden,parent_comment_id,profiles(username,display_name)")
-    .eq("chapter_id", chapterId)
-    .eq("moderation_hidden", false)
-    .order("created_at", {ascending:true});
-
-  if (chapters[currentChapter]?.id !== chapterId) return;
-  if (error) {
-    $("commentsStatus").textContent = "Impossible de charger les commentaires : " + error.message;
-    return;
+  if (reset || commentsChapterId !== chapterId) {
+    commentsCache = [];
+    commentsOffset = 0;
+    commentsHasMore = false;
+    commentsChapterId = chapterId;
+    $("commentsList").replaceChildren();
   }
+  commentsLoading = true;
+  $("loadMoreComments").disabled = true;
+  $("commentsStatus").textContent = commentsCache.length ? "Chargement des commentaires suivants…" : "Chargement des commentaires…";
 
-  const visibleComments = data || [];
-  $("commentsStatus").textContent = visibleComments.length
-    ? (visibleComments.length === 1 ? "1 commentaire ou réponse" : visibleComments.length + " commentaires et réponses")
-    : "Aucun commentaire pour ce chapitre.";
+  try {
+    const from = commentsOffset;
+    const to = from + COMMENTS_PAGE_SIZE - 1;
+    const {data, error} = await supabase
+      .from("comments")
+      .select("id,content,user_id,created_at,moderation_hidden,parent_comment_id,profiles(username,display_name)")
+      .eq("chapter_id", chapterId)
+      .eq("moderation_hidden", false)
+      .order("created_at", {ascending:true})
+      .order("id", {ascending:true})
+      .range(from, to);
 
-  // Construit l’arborescence localement ; une réponse dont le parent n’est plus
-  // visible reste affichée comme élément racine au lieu de disparaître.
-  const byId = new Map();
-  visibleComments.forEach(comment => {
-    const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
-    byId.set(comment.id, {
-      ...comment,
-      authorName: profile?.display_name || profile?.username || "Lecteur Stelloria",
-      children: []
+    if (chapters[currentChapter]?.id !== chapterId || commentsChapterId !== chapterId) return;
+    if (error) throw error;
+
+    const page = data || [];
+    const known = new Set(commentsCache.map(comment => String(comment.id)));
+    page.forEach(comment => { if (!known.has(String(comment.id))) commentsCache.push(comment); });
+    commentsOffset = from + page.length;
+    commentsHasMore = page.length === COMMENTS_PAGE_SIZE;
+
+    const visibleComments = commentsCache;
+    $("commentsList").replaceChildren();
+    $("commentsStatus").textContent = visibleComments.length
+      ? (visibleComments.length === 1 ? "1 commentaire ou réponse" : visibleComments.length + " commentaires et réponses")
+      : "Aucun commentaire pour ce chapitre.";
+
+    const byId = new Map();
+    visibleComments.forEach(comment => {
+      const profile = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
+      byId.set(comment.id, {...comment, authorName: profile?.display_name || profile?.username || "Lecteur Stelloria", children: []});
     });
-  });
-  const roots = [];
-  byId.forEach(comment => {
-    const parent = comment.parent_comment_id ? byId.get(comment.parent_comment_id) : null;
-    if (parent && parent.id !== comment.id) parent.children.push(comment);
-    else roots.push(comment);
-  });
+    const roots = [];
+    byId.forEach(comment => {
+      const parent = comment.parent_comment_id ? byId.get(comment.parent_comment_id) : null;
+      if (parent && parent.id !== comment.id) parent.children.push(comment);
+      else roots.push(comment);
+    });
 
-  function renderComment(comment, depth = 0) {
-    const item = document.createElement("article");
-    item.className = "comment";
-    if (depth > 0) item.classList.add("comment-reply");
+    function renderComment(comment, depth = 0) {
+      const item = document.createElement("article");
+      item.className = "comment";
+      if (depth > 0) item.classList.add("comment-reply");
+      const author = document.createElement("div");
+      author.className = "comment-author";
+      author.textContent = comment.authorName;
+      const date = document.createElement("div");
+      date.className = "comment-date";
+      date.textContent = safeDate(comment.created_at);
+      const body = document.createElement("p");
+      body.className = "comment-text";
+      body.textContent = comment.content || "";
+      item.append(author, date, body);
 
-    const author = document.createElement("div");
-    author.className = "comment-author";
-    author.textContent = comment.authorName;
-
-    const date = document.createElement("div");
-    date.className = "comment-date";
-    date.textContent = safeDate(comment.created_at);
-
-    const body = document.createElement("p");
-    body.className = "comment-text";
-    body.textContent = comment.content || "";
-    item.append(author, date, body);
-
-    const actions = document.createElement("div");
-    actions.className = "comment-actions";
-    if (currentUser) {
-      const replyButton = document.createElement("button");
-      replyButton.type = "button";
-      replyButton.className = "button secondary";
-      replyButton.textContent = "Répondre";
-      replyButton.addEventListener("click", () => beginReply(comment));
-      actions.appendChild(replyButton);
-      if (comment.user_id === currentUser.id) {
-        const editButton=document.createElement("button");
-        editButton.type="button";editButton.className="button secondary";editButton.textContent="Modifier";
-        editButton.addEventListener("click",async()=>{
-          const revised=window.prompt("Modifier ton commentaire :",comment.content||"");
-          if(revised===null)return;
-          const value=revised.trim();
-          if(!value){$("commentsStatus").textContent="Le commentaire ne peut pas être vide.";return;}
-          if(value.length>2000){$("commentsStatus").textContent="Maximum 2 000 caractères.";return;}
-          editButton.disabled=true;
-          const {error}=await supabase.from("comments").update({content:value}).eq("id",comment.id).eq("user_id",currentUser.id);
-          editButton.disabled=false;
-          if(error){$("commentsStatus").textContent="Modification impossible : "+error.message;return;}
-          await loadComments();
-        });
-        const deleteButton=document.createElement("button");
-        deleteButton.type="button";deleteButton.className="button secondary";deleteButton.textContent="Supprimer";
-        deleteButton.addEventListener("click",async()=>{
-          if(!confirm("Supprimer définitivement ce commentaire ?"))return;
-          deleteButton.disabled=true;
-          const {error}=await supabase.from("comments").delete().eq("id",comment.id).eq("user_id",currentUser.id);
-          deleteButton.disabled=false;
-          if(error){$("commentsStatus").textContent="Suppression impossible : "+error.message;return;}
-          await loadComments();
-        });
-        actions.append(editButton,deleteButton);
+      const actions = document.createElement("div");
+      actions.className = "comment-actions";
+      if (currentUser) {
+        const replyButton = document.createElement("button");
+        replyButton.type = "button";
+        replyButton.className = "button secondary";
+        replyButton.textContent = "Répondre";
+        replyButton.addEventListener("click", () => beginReply(comment));
+        actions.appendChild(replyButton);
+        if (comment.user_id === currentUser.id) {
+          const editButton = document.createElement("button");
+          editButton.type = "button";
+          editButton.className = "button secondary";
+          editButton.textContent = "Modifier";
+          editButton.addEventListener("click", async () => {
+            const revised = window.prompt("Modifier ton commentaire :", comment.content || "");
+            if (revised === null) return;
+            const value = revised.trim();
+            if (!value) { $("commentsStatus").textContent = "Le commentaire ne peut pas être vide."; return; }
+            if (value.length > 2000) { $("commentsStatus").textContent = "Maximum 2 000 caractères."; return; }
+            editButton.disabled = true;
+            const {error} = await supabase.from("comments").update({content:value}).eq("id",comment.id).eq("user_id",currentUser.id);
+            editButton.disabled = false;
+            if (error) { $("commentsStatus").textContent = "Modification impossible : " + error.message; return; }
+            await loadComments();
+          });
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "button secondary";
+          deleteButton.textContent = "Supprimer";
+          deleteButton.addEventListener("click", async () => {
+            if (!confirm("Supprimer définitivement ce commentaire ?")) return;
+            deleteButton.disabled = true;
+            const {error} = await supabase.from("comments").delete().eq("id",comment.id).eq("user_id",currentUser.id);
+            deleteButton.disabled = false;
+            if (error) { $("commentsStatus").textContent = "Suppression impossible : " + error.message; return; }
+            await loadComments();
+          });
+          actions.append(editButton, deleteButton);
+        }
       }
-    }
 
-    const reportCommentButton = document.createElement("button");
-    reportCommentButton.type = "button";
-    reportCommentButton.className = "button secondary report-button";
-    reportCommentButton.textContent = "Signaler ce commentaire";
-    reportCommentButton.addEventListener("click", () => {
-      openReportModal({
+      const reportCommentButton = document.createElement("button");
+      reportCommentButton.type = "button";
+      reportCommentButton.className = "button secondary report-button";
+      reportCommentButton.textContent = "Signaler ce commentaire";
+      reportCommentButton.addEventListener("click", () => openReportModal({
         type: "comment",
         id: comment.id,
         title: story.title + " — commentaire de " + comment.authorName,
         excerpt: comment.content || ""
-      });
-    });
-    actions.appendChild(reportCommentButton);
-    item.appendChild(actions);
+      }));
+      actions.appendChild(reportCommentButton);
+      item.appendChild(actions);
 
-    if (comment.children.length) {
-      const replies = document.createElement("div");
-      replies.className = "comment-replies";
-      comment.children.forEach(child => replies.appendChild(renderComment(child, depth + 1)));
-      item.appendChild(replies);
+      if (comment.children.length) {
+        const replies = document.createElement("div");
+        replies.className = "comment-replies";
+        comment.children.forEach(child => replies.appendChild(renderComment(child, depth + 1)));
+        item.appendChild(replies);
+      }
+      return item;
     }
-    return item;
-  }
 
-  roots.forEach(comment => $("commentsList").appendChild(renderComment(comment)));
+    roots.forEach(comment => $("commentsList").appendChild(renderComment(comment)));
+    $("loadMoreComments").hidden = !commentsHasMore;
+    $("loadMoreComments").textContent = "Charger les commentaires précédents";
+  } catch (error) {
+    if (commentsChapterId === chapterId) $("commentsStatus").textContent = "Impossible de charger les commentaires : " + (error?.message || "erreur inconnue");
+  } finally {
+    commentsLoading = false;
+    $("loadMoreComments").disabled = false;
+  }
 }
+
+$("loadMoreComments").addEventListener("click", () => loadComments({reset:false}));
 
 $("commentForm").addEventListener("submit", async event => {
   event.preventDefault();
