@@ -31,7 +31,7 @@
     "notifications.html": "notifications.html"
   };
   var SHOW_ON = ["index.html", "discovery.html", "authors.html", "community.html", "contests.html", "palmares.html", "library.html", "write.html", "publish.html",
-    "author-dashboard.html", "notifications.html", "profile.html", "public-profile.html", "novelia-plus.html"];
+    "author-dashboard.html", "notifications.html", "profile.html", "public-profile.html", "coins.html", "novelia-plus.html"];
 
   // Thème global jour/nuit, mémorisé sur cet appareil.
   var THEME_KEY = "novelia_site_theme_v1";
