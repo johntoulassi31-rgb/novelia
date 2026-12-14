@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbf8f1"><meta name="description" content="Le Coffre à Gemmes, la chaîne de discussion anonyme de Stelloria."><title>Coffre à Gemmes | Stelloria</title><link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3"><script src="./auth-gate.js?v=2" defer></script><link rel="icon" href="./icons/stelloria-icon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background-color:#171020;background-image:linear-gradient(115deg,rgba(18,10,32,.82),rgba(43,20,61,.72)),url("https://images.unsplash.com/photo-1572837067415-bc24c4bd8bd2?auto=format&fit=crop&w=2000&q=85");background-position:center;background-size:cover;background-attachment:fixed;background-repeat:no-repeat;color:#f6efff;font:15px/1.55 Arial,sans-serif}header{padding:14px 18px;background:#f9f4ea;border-bottom:1px solid #eee3c9;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.logo{font-size:21px;font-weight:bold;color:#76570c;text-decoration:none}nav{display:flex;gap:12px;flex-wrap:wrap}nav a{color:#76570c;text-decoration:none;font-size:13px}main{max-width:850px;margin:auto;padding:20px 14px 45px}.hero,.composer,.gem-message{background:rgba(27,19,40,.88);border:1px solid rgba(213,185,255,.25);border-radius:16px;padding:17px;margin-bottom:14px;backdrop-filter:blur(8px);box-shadow:0 12px 34px rgba(0,0,0,.22)}.hero{background:linear-gradient(130deg,rgba(69,43,91,.92),rgba(30,22,43,.9))}h1{font-size:clamp(27px,5vw,38px);margin:0 0 8px;color:#f0d8ff}h2{font-size:20px;color:#e4c4ff}.muted,.meta{color:#d7c7e8}.notice{font-size:13px}.composer textarea{width:100%;min-height:95px;padding:12px;border:1px solid #a58bc4;border-radius:10px;background:rgba(255,255,255,.96);color:#251a31;font:inherit;resize:vertical}button,.button{border:0;border-radius:9px;background:#c3941c;color:#2a2011;padding:10px 13px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}button.secondary,.button.secondary{background:#46365a;border:1px solid #8c73a6;color:#f7efff}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.gem-message{background:rgba(29,21,43,.9)}.gem-message.reply{margin-left:24px;border-left:4px solid #b8a4d2}.gem-name{font-weight:bold;color:#e4c4ff}.gem-kind{font-size:11px;border:1px solid rgba(220,190,255,.4);border-radius:99px;padding:3px 8px;color:#ead8ff}.message-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}.message-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.small{font-size:12px;color:#cbbbdc}.empty{padding:18px;text-align:center;border:1px dashed rgba(220,190,255,.4);border-radius:12px;color:#e0d0ee;background:rgba(25,17,37,.78)}#status{min-height:20px;overflow-wrap:anywhere}.reply-note{font-size:13px;color:#604b82;margin:8px 0}footer{text-align:center;color:#d7c7e8;padding:20px;border-top:1px solid rgba(220,190,255,.2)}@media(max-width:520px){header{padding:12px}nav{gap:8px}nav a{font-size:12px}.gem-message.reply{margin-left:10px}}
-</style></head><body>
+.reaction-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.reaction-button{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;background:rgba(74,55,94,.78);border:1px solid rgba(214,190,244,.35);color:#f7efff;font-size:13px}.reaction-button.active{background:#72528f;border-color:#e2c8ff;box-shadow:0 0 0 1px rgba(226,200,255,.25)}.reaction-button:disabled{opacity:.65;cursor:wait}</style></head><body>
 <header><a class="logo" href="index.html">✦ STELLORIA</a><nav><a href="community.html">Communauté</a><a href="enchanted-gallery.html">Galerie Enchantée</a><a href="discovery.html">Découverte</a><a href="profile.html">Profil</a><a id="gemAdminLink" href="gem-admin.html" hidden>Modération</a></nav></header>
 <main><section class="hero"><h1>✧ Coffre à Gemmes</h1><p>Une chaîne où les voix se rencontrent sans dévoiler les profils. Chaque membre écrit sous un nom de gemme unique : Saphir, Opale, Rubis, Émeraude…</p><p class="notice"><strong>À savoir :</strong> les messages sont publics et anonymes vis-à-vis des autres membres, mais pas privés. L’équipe de modération peut retrouver le compte en cas de signalement ou d’abus. Respecte les autres gemmes.</p><p id="account" class="muted">Vérification de la connexion…</p><p id="status" role="status" aria-live="polite"></p></section>
 <section class="composer" id="composer" hidden><div class="message-top"><strong id="myGem" class="gem-name">Ta gemme</strong><span class="gem-kind" id="myGemKind"></span></div><p id="replyNote" class="reply-note" hidden></p><form id="messageForm"><textarea id="messageText" maxlength="1200" required placeholder="Dépose tes mots dans le coffre…"></textarea><div class="actions"><button id="sendButton" type="submit">Publier anonymement</button><button id="cancelReply" class="secondary" type="button" hidden>Annuler la réponse</button><button id="refresh" class="secondary" type="button">Actualiser la chaîne</button></div></form></section>
@@ -10,7 +10,7 @@
 <script type="module">
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
-let user=null,identity=null,parentId=null,messages=[],channel=null;
+let user=null,identity=null,parentId=null,messages=[],channel=null,myReactions=new Map(),reactionBusy=new Set();
 const gems=[["amethyste","Améthyste"],["saphir","Saphir"],["emeraude","Émeraude"],["rubis","Rubis"],["opale","Opale"],["topaze","Topaze"],["diamant","Diamant"],["aigue-marine","Aigue-marine"],["grenat","Grenat"],["perle","Perle"]];
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
 const gemLabel=k=>gems.find(x=>x[0]===k)?.[1]||"Gemme";
@@ -34,6 +34,16 @@ function render(){
   const card=el("article","gem-message"+(m.parent_message_id&&byId.has(m.parent_message_id)?" reply":""));
   const top=el("div","message-top");top.append(el("strong","gem-name","✧ "+m.gem_name),el("span","gem-kind",gemLabel(m.gem_kind)));card.append(top,el("p","small",date(m.created_at)),el("p","message-text",m.content));
   if(m.parent_message_id&&byId.has(m.parent_message_id)){const p=byId.get(m.parent_message_id);card.insertBefore(el("p","small","En réponse à "+p.gem_name),card.children[1]);}
+  const reactionRow=el("div","reaction-row");
+  const reactionDefs=[["gem","💎"],["heart","❤️"],["sparkle","✨"],["white_heart","🤍"]];
+  const counts=m.reaction_counts||{};
+  reactionDefs.forEach(([kind,emoji])=>{
+   const count=Number(counts[kind]||0),mine=myReactions.get(m.id)===kind;
+   const b=el("button","reaction-button"+(mine?" active":""),emoji+" "+count);
+   b.type="button";b.setAttribute("aria-label",emoji+" "+count+" réaction(s)");
+   b.disabled=!user||reactionBusy.has(m.id);b.onclick=()=>toggleReaction(m.id,kind);reactionRow.append(b);
+  });
+  card.append(reactionRow);
   const actions=el("div","actions");
   const reply=el("button","secondary","Répondre");reply.type="button";reply.onclick=()=>{parentId=m.id;$("replyNote").textContent="Tu réponds à "+m.gem_name+"."; $("replyNote").hidden=false;$("cancelReply").hidden=false;$("messageText").focus();};actions.append(reply);
   const report=el("button","secondary","Signaler");report.type="button";report.onclick=()=>reportMessage(m.id);actions.append(report);
@@ -42,8 +52,29 @@ function render(){
  });
 }
 async function loadMessages(){
- const r=await db.from("novelia_gem_messages").select("id,identity_id,gem_name,gem_kind,parent_message_id,content,created_at").eq("moderation_hidden",false).order("created_at",{ascending:true}).limit(120);
- if(r.error)throw r.error;messages=r.data||[];render();
+ const r=await db.from("novelia_gem_messages").select("id,identity_id,gem_name,gem_kind,parent_message_id,content,created_at,reaction_counts").eq("moderation_hidden",false).order("created_at",{ascending:true}).limit(120);
+ if(r.error)throw r.error;messages=r.data||[];myReactions=new Map();
+ if(user&&messages.length){
+  const own=await db.from("novelia_gem_reactions").select("message_id,reaction").eq("user_id",user.id).in("message_id",messages.map(m=>m.id));
+  if(own.error)throw own.error;(own.data||[]).forEach(x=>myReactions.set(x.message_id,x.reaction));
+ }
+ render();
+}
+async function toggleReaction(messageId,reaction){
+ if(!user)return status("Connecte-toi pour réagir à un message.");
+ if(reactionBusy.has(messageId))return;
+ reactionBusy.add(messageId);render();
+ try{
+  const current=myReactions.get(messageId);let result;
+  if(current===reaction){
+   result=await db.from("novelia_gem_reactions").delete().eq("message_id",messageId).eq("user_id",user.id);
+  }else{
+   result=await db.from("novelia_gem_reactions").upsert({message_id:messageId,user_id:user.id,reaction},{onConflict:"message_id,user_id"});
+  }
+  if(result.error)throw result.error;
+  await loadMessages();status(current===reaction?"Réaction retirée.":"Réaction enregistrée.");
+ }catch(e){status("Réaction impossible : "+e.message);}
+ finally{reactionBusy.delete(messageId);render();}
 }
 async function reportMessage(id){
  if(!user)return status("Connecte-toi pour signaler un message.");
