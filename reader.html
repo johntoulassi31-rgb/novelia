@@ -599,41 +599,71 @@ function savedChapterIndex() {
   La progression cloud utilise last_chapter à partir de 1.
   La progression locale utilise chapter à partir de 0.
 */
-async function saveLibraryToCloud() {
+async function saveLibraryToCloud(options = {}) {
   if (!currentUser || !storyKey || !librarySyncReady) return;
-
+  const userId = currentUser.id;
+  const key = storyKey;
   const progress = getProgress();
-  const localChapter = progress[storyKey]?.chapter;
-  const lastChapter = Number.isInteger(localChapter) && localChapter >= 0
-    ? localChapter + 1
-    : 0;
+  const local = progress[key] || null;
+  const localChapter = local && Number.isInteger(local.chapter) && local.chapter >= 0 ? local.chapter + 1 : 0;
+  const localTime = progressTime(local?.updatedAt);
+  const favoriteChanged = options.favoriteChanged === true;
 
-  const payload = {
-    user_id: currentUser.id,
-    story_key: storyKey,
-    is_favorite: isFavorite(),
-    last_chapter: lastChapter,
-    updated_at: new Date().toISOString()
-  };
+  librarySyncQueue = librarySyncQueue.then(async () => {
+    if (currentUser?.id !== userId || storyKey !== key || !navigator.onLine) return;
+    const { data: remote, error: readError } = await supabase
+      .from("user_library")
+      .select("is_favorite,is_archived,last_chapter,updated_at")
+      .eq("user_id", userId)
+      .eq("story_key", key)
+      .maybeSingle();
+    if (readError) throw readError;
 
-  // Mise en file des écritures pour éviter qu'elles se remplacent dans le désordre.
-  librarySyncQueue = librarySyncQueue
-    .then(async () => {
-      const { error } = await supabase
-        .from("user_library")
-        .upsert(payload, { onConflict: "user_id,story_key" });
+    const remoteTime = progressTime(remote?.updated_at);
+    const localIsNewer = !remote || localTime > remoteTime;
+    if (remote && !localIsNewer && !favoriteChanged) return;
 
-      if (error) {
-        console.error("Synchronisation de la bibliothèque impossible :", error.message);
-        $("savedMessage").textContent =
-          "Progression enregistrée sur cet appareil. Synchronisation cloud indisponible.";
+    const payload = {
+      user_id: userId,
+      story_key: key,
+      is_favorite: favoriteChanged || !remote ? isFavorite() : Boolean(remote.is_favorite),
+      is_archived: Boolean(remote?.is_archived),
+      last_chapter: localIsNewer ? localChapter : Math.max(0, Number(remote?.last_chapter) || 0),
+      updated_at: favoriteChanged || localIsNewer ? new Date().toISOString() : remote.updated_at
+    };
+    const { error: libraryError } = await supabase
+      .from("user_library")
+      .upsert(payload, { onConflict: "user_id,story_key" });
+    if (libraryError) throw libraryError;
+
+    if (localChapter > 0 && localIsNewer) {
+      const { data: historyRemote, error: historyReadError } = await supabase
+        .from("reading_history")
+        .select("last_read_at")
+        .eq("user_id", userId)
+        .eq("story_key", key)
+        .maybeSingle();
+      if (historyReadError) throw historyReadError;
+      if (!historyRemote || progressTime(local?.updatedAt) > progressTime(historyRemote.last_read_at)) {
+        const { error: historyWriteError } = await supabase
+          .from("reading_history")
+          .upsert({
+            user_id: userId,
+            story_key: key,
+            last_chapter: localChapter,
+            last_read_at: local?.updatedAt || new Date().toISOString()
+          }, { onConflict: "user_id,story_key" });
+        if (historyWriteError) throw historyWriteError;
       }
-    })
-    .catch(error => console.error("Erreur de synchronisation :", error));
+    }
+  }).catch(error => {
+    console.error("Synchronisation de la bibliothèque impossible :", error.message || error);
+    if ($("savedMessage")) $("savedMessage").textContent =
+      "Progression conservée sur cet appareil. Synchronisation cloud à réessayer.";
+  });
 
   await librarySyncQueue;
 }
-
 function currentContentScrollPercent() {
   const el = $("content");
   if (!el || !chapters.length) return 0;
@@ -776,36 +806,39 @@ async function syncLibraryFromCloud() {
     return;
   }
 
+  let shouldUploadLocalProgress = false;
   if (data) {
-    // Le compte connecté devient la référence pour cette histoire.
-    let favorites = getFavorites();
-    favorites = favorites.filter(key => key !== storyKey);
+    const favorites = getFavorites().filter(key => key !== storyKey);
     if (data.is_favorite) favorites.push(storyKey);
     localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
 
     const progress = getProgress();
-    if (!progress[storyKey] && Number.isInteger(data.last_chapter) && data.last_chapter > 0 && chapters.length) {
+    const local = progress[storyKey];
+    const localIsNewer = Boolean(local) && progressTime(local.updatedAt) > progressTime(data.updated_at);
+    if (localIsNewer) {
+      shouldUploadLocalProgress = true;
+    } else if (Number.isInteger(data.last_chapter) && data.last_chapter > 0 && chapters.length) {
       const index = Math.min(data.last_chapter - 1, chapters.length - 1);
-      progress[storyKey] = {
-        chapter: index,
-        chapterId: chapters[index]?.id || null,
-        total: chapters.length,
-        scrollPercent: 0,
-        updatedAt: data.updated_at || new Date().toISOString(),
-        syncSource: 'library'
-      };
+      if (!local || progressTime(data.updated_at) >= progressTime(local.updatedAt) || local.syncSource === "library") {
+        progress[storyKey] = {
+          ...(local || {}),
+          chapter: index,
+          chapterId: chapters[index]?.id || null,
+          total: chapters.length,
+          scrollPercent: 0,
+          updatedAt: data.updated_at || new Date().toISOString(),
+          syncSource: 'library'
+        };
+      }
     }
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
   } else {
-    // Première connexion sur cet appareil : importer les données locales si elles existent.
     const hasLocalData = isFavorite() || savedChapterIndex() !== null;
-    if (hasLocalData) {
-      librarySyncReady = true;
-      await saveLibraryToCloud();
-    }
+    if (hasLocalData) shouldUploadLocalProgress = true;
   }
 
   librarySyncReady = true;
+  if (shouldUploadLocalProgress) await saveLibraryToCloud();
   updateFavoriteButton();
   updateResumeButton();
 
@@ -1770,7 +1803,7 @@ $("favoriteButton").addEventListener("click", async () => {
 
     if (currentUser && librarySyncReady) {
       $("favoriteMessage").textContent += " Synchronisation avec ton compte…";
-      await saveLibraryToCloud();
+      await saveLibraryToCloud({ favoriteChanged: true });
       $("favoriteMessage").textContent = wasSaved
         ? "Retirée des favoris et synchronisée."
         : "Ajoutée aux favoris et synchronisée.";
