@@ -687,7 +687,7 @@ function progressTime(value) {
 }
 
 async function saveDetailedProgressToCloud() {
-  if (!currentUser || !isDatabaseStory || !story?.id || !chapters[currentChapter]?.id || isOfflineMode || !navigator.onLine) return;
+  if (!currentUser || !isDatabaseStory || !story?.id || !chapters[currentChapter]?.id || !navigator.onLine) return;
   const userId = currentUser.id;
   const storyId = story.id;
   const progressKey = storyKey;
@@ -2496,7 +2496,7 @@ $("offlineChapterList")?.addEventListener("change",()=>{const inputs=[...$("offl
 $("offlineDownloadSelected")?.addEventListener("click",async()=>{const button=$("offlineDownloadSelected"),status=$("offlineSelectionStatus");const selected=[...$("offlineChapterList").querySelectorAll(".offline-chapter-choice:checked")].map(input=>chapters[Number(input.value)]).filter(Boolean);button.disabled=true;status.textContent="Enregistrement des chapitres et récupération des images…";try{const result=await saveSelectedOffline(selected);status.textContent=result.count+" chapitre(s) ajouté(s), "+result.saved+" nouvelle(s) image(s) copiée(s) localement"+(result.missingCount?" ; "+result.missingCount+" image(s) restent indisponibles hors connexion.":".")+" Total : "+result.total+" chapitre(s).";$("offlineSaveButton").textContent="Supprimer la copie hors connexion";}catch(error){status.textContent=error.message||"Téléchargement impossible.";}finally{button.disabled=false;}});
 window.addEventListener("online", async () => {
   const expectedUserId = currentUser?.id || null;
-  if (!expectedUserId || !isDatabaseStory || isOfflineMode) return;
+  if (!expectedUserId || !isDatabaseStory) return;
   try {
     const {data,error}=await supabase.auth.getSession();
     if(error)throw error;
