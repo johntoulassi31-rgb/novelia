@@ -20,8 +20,11 @@
     .intro{color:#675937;line-height:1.55;margin:8px 0 18px}
     .panel{background:#fffdf8;border:1px solid #ede0c1;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #392b0808}
     .wallet{background:linear-gradient(135deg,#352812,#72551b 58%,#c3941c);color:#fff8e7;border:0;padding:22px}
-    .wallet-label{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
-    .balance{font-size:42px;font-weight:800;margin:8px 0 3px;overflow-wrap:anywhere}
+    .wallet-label{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.9;display:flex;align-items:center;gap:8px}
+    .balance{font-size:42px;font-weight:800;margin:8px 0 3px;overflow-wrap:anywhere;display:flex;align-items:center;gap:12px}
+    .coin-emblem{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 4px 5px #24170466);flex:0 0 auto}
+    .coin-emblem.small{width:22px;height:22px;filter:drop-shadow(0 2px 2px #24170444)}
+    .coin-emblem.daily{width:25px;height:25px;vertical-align:middle;margin-left:3px}
     .wallet-sub{font-size:13px;color:#f4e7c6}
     .wallet-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
     .wallet-stat{padding:9px 12px;border:1px solid #ffffff45;border-radius:11px;background:#ffffff12;font-size:13px}
@@ -59,9 +62,9 @@
   <p class="intro">Récupère ta récompense chaque jour et suis tous tes gains. Les Coins sont gratuits, personnels et ne peuvent pas être transférés.</p>
 
   <section class="panel wallet" aria-label="Solde de Coins">
-    <div class="wallet-label">Mon solde</div>
-    <div class="balance"><span id="balance">—</span> <span style="font-size:22px">✦</span></div>
-    <div class="wallet-sub">Coins Stelloria disponibles</div>
+    <div class="wallet-label"><img class="coin-emblem small" src="./icons/stelloria-coin.svg" alt=""> Mon solde</div>
+    <div class="balance"><img class="coin-emblem" src="./icons/stelloria-coin.svg" alt=""><span id="balance">—</span></div>
+    <div class="wallet-sub">Coins royaux Stelloria disponibles</div>
     <div class="wallet-stats">
       <div class="wallet-stat">Total gagné : <strong id="totalEarned">—</strong></div>
       <div class="wallet-stat">Série actuelle : <strong id="streak">—</strong></div>
@@ -116,9 +119,13 @@
       title.textContent = "Jour " + dayNumber;
       const value = document.createElement("b");
       value.textContent = "+" + reward;
+      const coin = document.createElement("img");
+      coin.className = "coin-emblem daily";
+      coin.src = "./icons/stelloria-coin.svg";
+      coin.alt = "Coins";
       const caption = document.createElement("small");
       caption.textContent = dayNumber <= streak ? "Validé" : "Coins";
-      card.append(title, value, caption);
+      card.append(title, value, coin, caption);
       box.append(card);
     });
   }
