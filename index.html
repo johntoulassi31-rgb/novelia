@@ -914,6 +914,7 @@ async function loadHomeShelves(dbStories) {
     genreCounts.set(genre,(genreCounts.get(genre)||0)+1);
   }
   const source = stories;
+  if (!rankedRecommended.length) rankedRecommended.push(...source.slice().sort((a,b) => recentScore(b)-recentScore(a)).slice(0,12));
   renderShelf("recommendedShelf", rankedRecommended);
   renderSpotlight(rankedRecommended[0] || null);
   renderShelf("followedShelf", followedShelfRows);
