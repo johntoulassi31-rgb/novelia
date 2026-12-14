@@ -245,7 +245,7 @@ body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#21180
   <section class="comments-panel" id="commentsPanel">
     <h2>Commentaires du chapitre</h2>
     <p id="commentsStatus" role="status" aria-live="polite"></p>
-    <button id="loadMoreComments" class="button secondary" type="button" hidden>Charger les commentaires précédents</button>
+    <button id="loadMoreComments" class="button secondary" type="button" hidden>Charger plus de commentaires</button>
     <form id="commentForm" hidden>
       <div id="replyTargetNotice" class="reply-target" hidden>
         Réponse à <strong id="replyTargetAuthor"></strong>
@@ -2144,7 +2144,7 @@ async function loadComments({reset = true} = {}) {
 
     roots.forEach(comment => $("commentsList").appendChild(renderComment(comment)));
     $("loadMoreComments").hidden = !commentsHasMore;
-    $("loadMoreComments").textContent = "Charger les commentaires précédents";
+    $("loadMoreComments").textContent = "Charger plus de commentaires";
   } catch (error) {
     if (commentsChapterId === chapterId) $("commentsStatus").textContent = "Impossible de charger les commentaires : " + (error?.message || "erreur inconnue");
   } finally {
