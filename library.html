@@ -75,12 +75,17 @@ async function deleteList(list){if(!confirm("Supprimer la liste « "+list.name+"
 function setTab(tab){activeTab=tab;$("activeView").hidden=tab!=="active";$("archiveView").hidden=tab!=="archive";$("listsView").hidden=tab!=="lists";document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("active",b.dataset.tab===tab);b.setAttribute("aria-selected",String(b.dataset.tab===tab))})}
 document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>setTab(button.dataset.tab)));
 $("createListForm").addEventListener("submit",async e=>{e.preventDefault();if(!user)return;const name=$("listName").value.trim();if(!name)return;try{const {data,error}=await supabase.from("novelia_reading_lists").insert({user_id:user.id,name}).select("id,user_id,name,created_at,updated_at").single();if(error)throw error;lists.unshift(data);$("listName").value="";renderLists();$("listStatus").textContent="Liste créée."}catch(err){$("listStatus").textContent="Impossible de créer la liste. Vérifie le SQL, ou si ce nom existe déjà : "+err.message}});
+let libraryLoadVersion=0;
 async function load(){
+ const loadVersion=++libraryLoadVersion;
  try{
   let session=null;
   try{const {data}=await supabase.auth.getSession();session=data?.session||null;}catch{}
+  if(loadVersion!==libraryLoadVersion)return;
   user=session?.user||null;
+  const loadUserId=user?.id||null;
   const offlineRecords=await getOfflineLibraryRecords().catch(()=>[]);
+  if(loadVersion!==libraryLoadVersion)return;
   library=[];historyRows=[];lists=[];listItems=[];
   storyMap.clear();chapterCounts.clear();chapterDates.clear();chapterDetails.clear();
   if(navigator.onLine&&user){
@@ -90,6 +95,7 @@ async function load(){
     supabase.from("novelia_reading_lists").select("id,user_id,name,created_at,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}),
     supabase.from("novelia_reading_list_items").select("id,list_id,user_id,story_key,added_at").eq("user_id",user.id)
    ]);
+   if(loadVersion!==libraryLoadVersion||user?.id!==loadUserId)return;
    if(libR.error)throw libR.error;if(histR.error)throw histR.error;if(listsR.error)throw listsR.error;if(itemsR.error)throw itemsR.error;
    library=libR.data||[];historyRows=histR.data||[];lists=listsR.data||[];listItems=itemsR.data||[];
    const keys=[...new Set([...library.map(x=>String(x.story_key)),...historyRows.map(x=>String(x.story_key)),...listItems.map(x=>String(x.story_key))])];
@@ -121,13 +127,16 @@ async function load(){
     historyRows.push({story_key:key,last_chapter:localChapter,last_read_at:localChapter&&localTime?local.updatedAt:(record.savedAt||new Date().toISOString()),offline_download:true});
    }
   });
+  if(loadVersion!==libraryLoadVersion||user?.id!==(loadUserId||null))return;
   renderBooks();renderLists();
   if(!navigator.onLine)setStatus(offlineRecords.length?"Mode hors connexion : "+offlineRecords.length+" histoire(s) téléchargée(s) disponibles dans ta bibliothèque.":"Hors connexion : aucune histoire téléchargée sur cet appareil.",offlineRecords.length?"success":"");
   else if(!user)setStatus(offlineRecords.length?"Connecte-toi pour synchroniser ta bibliothèque. Tes téléchargements restent accessibles ici.":"Connecte-toi pour synchroniser ta bibliothèque.");
   else setStatus("Bibliothèque chargée.","success");
  }catch(e){
+  if(loadVersion!==libraryLoadVersion)return;
   console.error(e);
   const offlineRecords=await getOfflineLibraryRecords().catch(()=>[]);
+  if(loadVersion!==libraryLoadVersion)return;
   library=[];historyRows=offlineRecords.filter(r=>r?.id&&r?.story&&r?.chapters?.length).map(r=>{
    const id=String(r.id),key="db_"+id;storyMap.set(id,{id,title:r.story.title||"Histoire téléchargée",description:r.story.description||"",cover_url:(r.media&&r.media[r.story.cover])||r.story.cover||"",genre:r.story.genre||"Autre",story_type:r.story.type==="Webtoon"?"webtoon":"roman",status:"published"});
    chapterCounts.set(id,r.chapters.length);return{story_key:key,last_read_at:r.savedAt||new Date().toISOString(),offline_download:true};
@@ -136,6 +145,7 @@ async function load(){
   setStatus(offlineRecords.length?"Mode hors connexion : tes téléchargements restent accessibles.":"Impossible de charger la bibliothèque : "+(e.message||"erreur inconnue"),offlineRecords.length?"success":"error");
  }
 }
+supabase.auth.onAuthStateChange((_event)=>{setTimeout(()=>load(),0);});
 load();
 </script><script src="bottom-nav.js" defer></script>
 <script src="./analytics.js" defer></script>
