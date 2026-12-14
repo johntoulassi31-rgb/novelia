@@ -36,10 +36,10 @@ async function loadEditions(){
 async function setEditionStatus(id,status){const r=await db.from("novelia_gallery_editions").update({status}).eq("id",id);if(r.error){$("status").textContent="Mise à jour impossible : "+r.error.message;return;}await loadEditions();}
 async function loadEntries(){
  const id=$("editionSelect").value,root=$("entries");root.replaceChildren();if(!id)return;
- const r=await db.from("novelia_gallery_entries").select("id,edition_id,author_id,story_id,pitch,status,slot_number,points,submitted_at,stories(title,cover_url),profiles(username,display_name)").eq("edition_id",id).order("submitted_at",{ascending:true});
- if(r.error){root.append(el("p","muted",r.error.message));return;}if(!r.data?.length){root.append(el("p","muted","Aucune candidature pour cette édition."));return;}
+ const r=await db.from("novelia_gallery_entries").select("id,edition_id,author_id,story_id,pitch,status,slot_number,points,submitted_at,stories(title,cover_url)").eq("edition_id",id).order("submitted_at",{ascending:true});
+ if(r.error){root.append(el("p","muted",r.error.message));return;}if(!r.data?.length){root.append(el("p","muted","Aucune candidature pour cette édition."));return;}const profileIds=[...new Set(r.data.map(x=>x.author_id).filter(Boolean))];let profileMap=new Map();if(profileIds.length){const pr=await db.from("profiles").select("id,username,display_name").in("id",profileIds);if(!pr.error)(pr.data||[]).forEach(p=>profileMap.set(p.id,p));}
  r.data.forEach(entry=>{
-  const card=el("article","entry"),row=el("div","row"),story=entry.stories||{},author=entry.profiles?.display_name||entry.profiles?.username||"Auteur";
+  const card=el("article","entry"),row=el("div","row"),story=entry.stories||{},authorProfile=profileMap.get(entry.author_id),author=authorProfile?.display_name||authorProfile?.username||"Auteur";
   card.append(el("strong","",story.title||"Histoire"),el("p","muted",author+" · "+entry.status+" · "+entry.points+" point(s)"));
   if(entry.pitch)card.append(el("p","",entry.pitch));
   const slot=document.createElement("select");for(let n=1;n<=10;n++)slot.add(new Option("Place "+n,String(n)));if(entry.slot_number)slot.value=String(entry.slot_number);
