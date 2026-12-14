@@ -59,6 +59,8 @@
 <label for="newRoomVisibility">Confidentialité</label><select id="newRoomVisibility"><option value="public">Public — tout le monde peut rejoindre</option><option value="private">Privé — sur invitation</option></select>
 <div class="modal-actions"><button class="btn secondary" id="cancelCreate" type="button">Annuler</button><button class="btn" type="submit">Créer le groupe</button></div></form></section></div>
 <div class="modal-backdrop" id="inviteModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><h2 id="inviteTitle">Inviter un membre</h2><form id="inviteForm"><label for="inviteUsername">Nom d'utilisateur Stelloria</label><input id="inviteUsername" required maxlength="40" placeholder="@pseudo"><p class="hint">Le membre doit déjà posséder un compte Stelloria.</p><div class="modal-actions"><button class="btn secondary" id="cancelInvite" type="button">Annuler</button><button class="btn" type="submit">Envoyer l'invitation</button></div></form></section></div>
+<div class="modal-backdrop" id="membersModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="membersTitle"><h2 id="membersTitle">Membres du salon</h2><div id="membersList"><p class="muted tiny">Chargement…</p></div><div class="modal-actions"><button class="btn secondary" id="closeMembers" type="button">Fermer</button></div></section></div>
+
 
 <script type="module">
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
@@ -91,7 +93,7 @@ async function selectRoom(room,refresh=true){
  activeMembership=null;
  if(user){const {data,error}=await supabase.from("novelia_community_room_members").select("role").eq("room_id",room.id).eq("user_id",user.id).maybeSingle();if(error)throw error;activeMembership=data;}
  const isMember=Boolean(activeMembership),leader=isAdmin||["owner","moderator"].includes(activeMembership?.role);
- $("joinBtn").hidden=room.visibility!=="public"||isMember;$("inviteBtn").hidden=!leader;$("membersBtn").hidden=!isMember&&!isAdmin;
+ $("joinBtn").hidden=room.visibility!=="public"||isMember;$("inviteBtn").hidden=!leader;$("membersBtn").hidden=!isMember&&(!isAdmin||room.visibility==="private");
  $("postForm").hidden=!user||!isMember;
  $("roomRole").append(node("span","role",isAdmin?"Administrateur":activeMembership?.role==="owner"?"Créateur":activeMembership?.role==="moderator"?"Modérateur":isMember?"Membre":room.visibility==="private"?"Privé":"Public"));
  if(refresh)await loadPosts();
