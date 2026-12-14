@@ -41,7 +41,7 @@ function storyIdFromKey(key){return String(key||"").startsWith("db_")?String(key
 function isDbKey(key){const id=storyIdFromKey(key);return /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)}
 function storyLink(key){return isDbKey(key)?"reader.html?db_story="+encodeURIComponent(storyIdFromKey(key)):"reader.html?story="+encodeURIComponent(key)}
 const OFFLINE_LIBRARY_DB="novelia-reader-offline";
-function getLocalReadingProgress(){try{const value=JSON.parse(localStorage.getItem("novelia_progress")||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return{}}}
+function getLocalReadingProgress(){try{const key=user?.id?"novelia_progress_user_"+user.id:"novelia_progress";const value=JSON.parse(localStorage.getItem(key)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return{}}}
 function getOfflineLibraryRecords(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){resolve([]);return;}const req=indexedDB.open(OFFLINE_LIBRARY_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("stories"))req.result.createObjectStore("stories",{keyPath:"id"});};req.onsuccess=()=>{const db=req.result;try{const tx=db.transaction("stories","readonly"),get=tx.objectStore("stories").getAll();get.onsuccess=()=>{resolve(get.result||[]);db.close();};get.onerror=()=>{reject(get.error);db.close();};}catch(error){db.close();reject(error);}};req.onerror=()=>reject(req.error||new Error("Stockage hors connexion inaccessible."));});}
 function titleFor(key){const id=storyIdFromKey(key);return storyMap.get(id)?.title||demoNames[key]||demoNames[id]||"Histoire Stelloria"}
 function safe(tag,text,cls=""){const e=document.createElement(tag);e.textContent=text??"";if(cls)e.className=cls;return e}
