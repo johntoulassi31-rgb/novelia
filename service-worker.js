@@ -14,7 +14,7 @@ self.addEventListener("notificationclick", event => {
 });
 
 
-const CACHE_NAME = "novelia-shell-v171";
+const CACHE_NAME = "novelia-shell-v172";
 const CACHE_PREFIX = "novelia-shell-";
 const CDN_CACHE = "novelia-cdn-v2";
 const CDN_ORIGIN = "https://cdn.jsdelivr.net";
@@ -40,6 +40,7 @@ const APP_FILES = [
   "./earnings.html",
   "./enchanted-gallery.html",
   "./gallery-admin.html",
+  "./gem-admin.html",
   "./gemstone-vault.html",
   "./google146687a5c8cbb290.html",
   "./histoire/1fc0ac71-36e6-40b9-bd69-e530f2c680fc.html",
