@@ -32,7 +32,7 @@ async function load(){
  const now=Date.now();const er=await db.from("novelia_gallery_editions").select("id,title,week_start,submission_open_at,submission_close_at,opens_at,closes_at,status").order("week_start",{ascending:false}).limit(12);
  if(er.error)throw er.error;const editions=er.data||[];
  edition=editions.find(e=>e.status==="open"&&now>=new Date(e.opens_at).getTime()&&now<new Date(e.closes_at).getTime())||editions.find(e=>now>=new Date(e.submission_open_at).getTime()&&now<new Date(e.submission_close_at).getTime())||editions.find(e=>e.status==="open"&&now<new Date(e.opens_at).getTime())||editions.find(e=>e.status==="closed")||null;
- if(!edition){if(galleryChannel){await db.removeChannel(galleryChannel);galleryChannel=null;}$("gallery").replaceChildren(el("p","empty","Aucune édition n’est programmée pour le moment. Reviens bientôt découvrir les prochaines œuvres."));$("leaderboardPanel").hidden=true;setStatus("La prochaine exposition sera annoncée ici.");$("editionDates").textContent="";$("submitPanel").hidden=true;updateCountdown();return;}
+ if(!edition){if(galleryChannel){await db.removeChannel(galleryChannel);galleryChannel=null;}$("gallery").replaceChildren(el("p","empty","Aucune édition n’est programmée pour le moment. Reviens bientôt découvrir les prochaines œuvres."));$("leaderboardPanel").hidden=true;$("authorsSpotlight").hidden=true;$("authorsGrid").replaceChildren();setStatus("La prochaine exposition sera annoncée ici.");$("editionDates").textContent="";$("submitPanel").hidden=true;updateCountdown();return;}
  if(galleryChannel){await db.removeChannel(galleryChannel);galleryChannel=null;}galleryChannel=db.channel("stelloria-gallery-"+edition.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"novelia_gallery_entries",filter:"edition_id=eq."+edition.id},()=>load().catch(console.error)).subscribe();
  $("editionTitle").textContent=edition.title;$("editionDates").textContent="Candidatures : "+fmt(edition.submission_open_at)+" — "+fmt(edition.submission_close_at)+" · Exposition : "+fmt(edition.opens_at)+" — "+fmt(edition.closes_at);
  const submissionOpen=now>=new Date(edition.submission_open_at).getTime()&&now<new Date(edition.submission_close_at).getTime();
@@ -44,7 +44,7 @@ async function load(){
  ]);
  if(entriesResult.error)throw entriesResult.error;if(votesResult.error)throw votesResult.error;myVotes=new Set((votesResult.data||[]).map(v=>v.entry_id));
  const rows=entriesResult.data||[];const profileIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))];let profileMap=new Map();if(profileIds.length){const pr=await db.from("profiles").select("id,username,display_name,avatar_url,bio").in("id",profileIds);if(!pr.error)(pr.data||[]).forEach(p=>profileMap.set(p.id,p));}const root=$("gallery");root.replaceChildren();updateCountdown();
- if(!rows.length){$("leaderboardPanel").hidden=true;root.append(el("p","empty","Les dix œuvres seront dévoilées à l’ouverture de l’exposition."));setStatus(submissionOpen?"Les candidatures sont ouvertes.":edition.status==="open"&&now<new Date(edition.opens_at).getTime()?"L’exposition est programmée. Les œuvres seront visibles vendredi à 00 h.":"L’équipe prépare encore la sélection.");return;}
+ if(!rows.length){$("leaderboardPanel").hidden=true;$("authorsSpotlight").hidden=true;$("authorsGrid").replaceChildren();root.append(el("p","empty","Les dix œuvres seront dévoilées à l’ouverture de l’exposition."));setStatus(submissionOpen?"Les candidatures sont ouvertes.":edition.status==="open"&&now<new Date(edition.opens_at).getTime()?"L’exposition est programmée. Les œuvres seront visibles vendredi à 00 h.":"L’équipe prépare encore la sélection.");return;}
  const voting=edition.status==="open"&&now>=new Date(edition.opens_at).getTime()&&now<new Date(edition.closes_at).getTime();
  const leaderboard=$("leaderboard");leaderboard.replaceChildren();$("leaderboardPanel").hidden=false;
  [...rows].sort((a,b)=>b.points-a.points||a.slot_number-b.slot_number).forEach((entry,rankIndex)=>{const item=el("li","");const jump=el("a","rank-link");
@@ -55,10 +55,11 @@ async function load(){
   item.append(jump);leaderboard.append(item);});
  setStatus(voting?"L’exposition est ouverte : découvre les œuvres et attribue tes points.":now>=new Date(edition.closes_at).getTime()?"Cette exposition est terminée. Les points restent consultables.":"Les œuvres sélectionnées sont dévoilées en avant-première.");
  const authorsGrid=$("authorsGrid");authorsGrid.replaceChildren();const authorSeen=new Set();
- rows.forEach(entry=>{const p=profileMap.get(entry.author_id);if(!p||authorSeen.has(p.id))return;authorSeen.add(p.id);
-  const authorCard=el("article","author-card"),fallback=el("div","author-avatar author-avatar-fallback",(p.display_name||p.username||"S").trim().slice(0,1).toUpperCase());
-  if(/^https?:\/\//i.test(p.avatar_url||"")){const avatar=el("img","author-avatar");avatar.src=p.avatar_url;avatar.alt="Portrait de "+(p.display_name||p.username||"l’auteur");avatar.loading="lazy";avatar.addEventListener("error",()=>{avatar.replaceWith(fallback);});authorCard.append(avatar);}else authorCard.append(fallback);
-  const copy=el("div","author-card-copy"),name=el("a","author-card-name",p.display_name||p.username||"Auteur Stelloria");name.href=p.username?"public-profile.html?username="+encodeURIComponent(p.username):"#";
+ rows.forEach(entry=>{const p=profileMap.get(entry.author_id)||{};const key=entry.author_id||("entry-"+entry.id);if(authorSeen.has(key))return;authorSeen.add(key);
+  const authorName=p.display_name||p.username||"Auteur Stelloria",authorCard=el("article","author-card");
+  const fallback=el("div","author-avatar author-avatar-fallback",authorName.trim().slice(0,1).toUpperCase()||"S");
+  if(/^https?:\/\//i.test(p.avatar_url||"")){const avatar=el("img","author-avatar");avatar.src=p.avatar_url;avatar.alt="Portrait de "+authorName;avatar.loading="lazy";avatar.addEventListener("error",()=>{avatar.replaceWith(fallback);});authorCard.append(avatar);}else authorCard.append(fallback);
+  const copy=el("div","author-card-copy"),name=el(p.username?"a":"strong","author-card-name",authorName);if(p.username)name.href="public-profile.html?username="+encodeURIComponent(p.username);
   copy.append(name);if(p.username)copy.append(el("p","author-card-handle","@"+p.username));
   const bio=(p.bio||"").trim();if(bio)copy.append(el("p","author-card-bio",bio.length>180?bio.slice(0,177).trimEnd()+"…":bio));
   else copy.append(el("p","author-card-bio","Auteur sélectionné pour cette édition de la Galerie Enchantée."));
