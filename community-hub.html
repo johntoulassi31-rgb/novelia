@@ -64,7 +64,7 @@
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
 const supabase=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
 const $=id=>document.getElementById(id);
-let user=null,rooms=[],activeRoom=null,activeMembership=null,realtime=null,refreshTimer=null,busy=false;
+let user=null,rooms=[],activeRoom=null,activeMembership=null,realtime=null,refreshTimer=null,busy=false,isAdmin=false;
 const icons={channel:"✦",forum:"☷",group:"♧"};
 const reactionLabels={like:"♡ J’aime",love:"♥ J’adore",laugh:"😂",fire:"🔥",book:"📖"};
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
@@ -90,10 +90,10 @@ async function selectRoom(room,refresh=true){
  $("postTitle").required=room.room_type==="forum";$("postTitle").placeholder=room.room_type==="forum"?"Ex. Vos romances préférées de l'année":"Donne un titre à ta discussion";
  activeMembership=null;
  if(user){const {data,error}=await supabase.from("novelia_community_room_members").select("role").eq("room_id",room.id).eq("user_id",user.id).maybeSingle();if(error)throw error;activeMembership=data;}
- const isMember=Boolean(activeMembership),leader=["owner","moderator"].includes(activeMembership?.role);
- $("joinBtn").hidden=room.visibility!=="public"||isMember;$("inviteBtn").hidden=!leader;$("membersBtn").hidden=!isMember;
+ const isMember=Boolean(activeMembership),leader=isAdmin||["owner","moderator"].includes(activeMembership?.role);
+ $("joinBtn").hidden=room.visibility!=="public"||isMember;$("inviteBtn").hidden=!leader;$("membersBtn").hidden=!isMember&&!isAdmin;
  $("postForm").hidden=!user||!isMember;
- $("roomRole").append(node("span","role",activeMembership?.role==="owner"?"Créateur":activeMembership?.role==="moderator"?"Modérateur":isMember?"Membre":room.visibility==="private"?"Privé":"Public"));
+ $("roomRole").append(node("span","role",isAdmin?"Administrateur":activeMembership?.role==="owner"?"Créateur":activeMembership?.role==="moderator"?"Modérateur":isMember?"Membre":room.visibility==="private"?"Privé":"Public"));
  if(refresh)await loadPosts();
 }
 async function loadPosts(){
@@ -152,7 +152,27 @@ $("createForm").addEventListener("submit",async e=>{e.preventDefault();if(!user)
 $("inviteBtn").addEventListener("click",()=>{$("inviteModal").hidden=false;$("inviteUsername").focus();});
 $("cancelInvite").addEventListener("click",()=>{$("inviteModal").hidden=true;});
 $("inviteForm").addEventListener("submit",async e=>{e.preventDefault();if(!activeRoom||!user)return;const username=$("inviteUsername").value.trim().replace(/^@/,"");const b=$("inviteForm").querySelector('button[type="submit"]');b.disabled=true;try{const {data:profile,error:profileError}=await supabase.from("profiles").select("id,username").ilike("username",username).maybeSingle();if(profileError)throw profileError;if(!profile)throw new Error("Aucun membre trouvé avec ce pseudo.");if(profile.id===user.id)throw new Error("Tu es déjà membre de ce groupe.");const {error}=await supabase.from("novelia_community_room_members").insert({room_id:activeRoom.id,user_id:profile.id,role:"member"});if(error&&error.code!=="23505")throw error;$("inviteModal").hidden=true;$("inviteForm").reset();status("@"+(profile.username||username)+" a été ajouté au groupe.","success");}catch(err){status("Invitation impossible : "+err.message,"error");}finally{b.disabled=false;}});
-$("membersBtn").addEventListener("click",async()=>{if(!activeRoom)return;try{const {data,error}=await supabase.from("novelia_community_room_members").select("user_id,role").eq("room_id",activeRoom.id).order("joined_at");if(error)throw error;const profiles=await profileMap((data||[]).map(x=>x.user_id));const lines=(data||[]).map(m=>"• "+safeUsername(profiles.get(m.user_id))+" — "+m.role).join("\n");alert("Membres de "+activeRoom.title+"\n\n"+(lines||"Aucun membre"));}catch(err){status("Liste des membres indisponible : "+err.message,"error");}});
+async function loadRoomMembers(){
+ if(!activeRoom)return;
+ const box=$("membersList");box.replaceChildren(node("p","muted tiny","Chargement des membres…"));
+ const {data,error}=await supabase.from("novelia_community_room_members").select("user_id,role,joined_at").eq("room_id",activeRoom.id).order("joined_at");
+ if(error)throw error;
+ const profiles=await profileMap((data||[]).map(x=>x.user_id));box.replaceChildren();
+ if(!data?.length){box.append(node("p","muted tiny","Aucun membre affichable."));return;}
+ data.forEach(m=>{
+  const row=node("div","member-row"),name=node("strong","",safeUsername(profiles.get(m.user_id))),role=node("span","role",m.role==="owner"?"Créateur":m.role==="moderator"?"Modérateur":"Membre");
+  row.append(name,role);
+  if((isAdmin||["owner","moderator"].includes(activeMembership?.role))&&m.user_id!==user?.id&&m.role!=="owner"){
+   const toggle=node("button","btn secondary",m.role==="moderator"?"Retirer modération":"Nommer modérateur");toggle.type="button";
+   toggle.addEventListener("click",async()=>{toggle.disabled=true;const {error:updateError}=await supabase.from("novelia_community_room_members").update({role:m.role==="moderator"?"member":"moderator"}).eq("room_id",activeRoom.id).eq("user_id",m.user_id);if(updateError){status("Modification impossible : "+updateError.message,"error");toggle.disabled=false;return;}status("Rôle du membre actualisé.","success");await loadRoomMembers();});
+   const remove=node("button","btn danger","Retirer");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("Retirer ce membre du salon ?"))return;remove.disabled=true;const {error:deleteError}=await supabase.from("novelia_community_room_members").delete().eq("room_id",activeRoom.id).eq("user_id",m.user_id);if(deleteError){status("Retrait impossible : "+deleteError.message,"error");remove.disabled=false;return;}status("Membre retiré du salon.","success");await loadRoomMembers();});
+   row.append(toggle,remove);
+  }
+  box.append(row);
+ });
+}
+$("membersBtn").addEventListener("click",async()=>{if(!activeRoom)return;$("membersModal").hidden=false;try{await loadRoomMembers();}catch(err){$("membersList").replaceChildren(node("p","error",err.message));}});
+$("closeMembers").addEventListener("click",()=>$("membersModal").hidden=true);
 async function loadReputation(){
  if(!user)return;
  const {data,error}=await supabase.from("novelia_community_reputation").select("user_id,post_count,reply_count,received_reactions,reputation_score").eq("user_id",user.id).maybeSingle();
@@ -168,7 +188,7 @@ async function startRealtime(){
  realtime=supabase.channel("stelloria-community-live").on("postgres_changes",{event:"*",schema:"public",table:"novelia_community_posts"},()=>{if(activeRoom&&!document.hidden)loadPosts().catch(()=>{});loadReputation().catch(()=>{});}).subscribe();
 }
 async function start(){
- try{const {data,error}=await supabase.auth.getUser();if(error)throw error;user=data.user;
+ try{const {data,error}=await supabase.auth.getUser();if(error)throw error;user=data.user;if(user){const adminResult=await supabase.rpc("novelia_is_admin");isAdmin=!adminResult.error&&adminResult.data===true;}
   if(!user){$("roomRole").textContent="Mode visiteur";$("status").textContent="Tu peux lire les salons publics. Connecte-toi pour publier, réagir ou créer un groupe.";}
   await loadRooms();await loadReputation();
   const slug=new URLSearchParams(location.search).get("salon");const initial=rooms.find(r=>r.slug===slug)||rooms.find(r=>r.slug==="general")||rooms[0];if(initial)await selectRoom(initial);
