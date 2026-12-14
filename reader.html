@@ -350,6 +350,9 @@ const demoStories = {
 const FAVORITES_KEY = "novelia_favorites";
 const PROGRESS_KEY = "novelia_progress";
 const READER_PREFS_KEY = "novelia_reader_preferences_v1";
+function accountStorageKey(key) {
+  return currentUser?.id ? key + "_user_" + currentUser.id : key;
+}
 let readerPrefs = {fontSize:18, theme:"dark", lineHeight:"2", fontFamily:"Georgia, Times New Roman, serif"};
 let scrollSaveTimer = null;
 let lastPreferenceSave = Promise.resolve();
@@ -498,7 +501,7 @@ function readJSON(key, fallback) {
 }
 
 function getReaderPrefs() {
-  const raw = readJSON(READER_PREFS_KEY, {});
+  const raw = readJSON(accountStorageKey(READER_PREFS_KEY), {});
   const size = Number(raw.fontSize);
   const line = String(raw.lineHeight ?? "2");
   return {
@@ -532,7 +535,7 @@ function applyReaderPrefs() {
   $("readerFontLabel").textContent = readerPrefs.fontSize + ' px';
   $("readerTheme").value = readerPrefs.theme;
   $("readerLineHeight").value = readerPrefs.lineHeight;
-  try { localStorage.setItem(READER_PREFS_KEY, JSON.stringify(readerPrefs)); } catch {}
+  try { localStorage.setItem(accountStorageKey(READER_PREFS_KEY), JSON.stringify(readerPrefs)); } catch {}
 }
 
 async function saveReaderPrefsToCloud() {
@@ -570,12 +573,12 @@ async function loadReaderPrefsFromCloud() {
 }
 
 function getFavorites() {
-  const value = readJSON(FAVORITES_KEY, []);
+  const value = readJSON(accountStorageKey(FAVORITES_KEY), []);
   return Array.isArray(value) ? value : [];
 }
 
 function getProgress() {
-  const value = readJSON(PROGRESS_KEY, {});
+  const value = readJSON(accountStorageKey(PROGRESS_KEY), {});
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
@@ -799,7 +802,7 @@ async function loadDetailedProgressFromCloud() {
     updatedAt: data.updated_at || new Date().toISOString(),
     syncSource: 'cloud'
   };
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  localStorage.setItem(accountStorageKey(PROGRESS_KEY), JSON.stringify(progress));
   updateResumeButton();
   $("progressMessage").textContent = 'Dernière lecture synchronisée : chapitre ' + (chapterIndex + 1) + '.';
 }
@@ -828,7 +831,7 @@ async function syncLibraryFromCloud() {
   if (data) {
     const favorites = getFavorites().filter(key => key !== storyKey);
     if (data.is_favorite) favorites.push(storyKey);
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    localStorage.setItem(accountStorageKey(FAVORITES_KEY), JSON.stringify(favorites));
 
     const progress = getProgress();
     const local = progress[storyKey];
@@ -849,7 +852,7 @@ async function syncLibraryFromCloud() {
         };
       }
     }
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    localStorage.setItem(accountStorageKey(PROGRESS_KEY), JSON.stringify(progress));
   } else {
     const hasLocalData = isFavorite() || savedChapterIndex() !== null;
     if (hasLocalData) shouldUploadLocalProgress = true;
@@ -890,7 +893,7 @@ function saveProgress() {
       updatedAt: new Date().toISOString(),
       syncSource: 'local'
     };
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    localStorage.setItem(accountStorageKey(PROGRESS_KEY), JSON.stringify(progress));
 
     $("savedMessage").textContent = currentUser
       ? "Progression enregistrée. Synchronisation avec ton compte…"
@@ -1581,7 +1584,7 @@ function openReader(index, restorePosition = true) {
       saved.panelIndex = null;
       saved.panelOffset = null;
       saved.chapterId = chapters[currentChapter]?.id || null;
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+      localStorage.setItem(accountStorageKey(PROGRESS_KEY), JSON.stringify(progress));
     }
   }
   // En mode lecture, on masque la fiche de présentation et les avis :
@@ -1604,7 +1607,7 @@ function openReader(index, restorePosition = true) {
     saved.chapter = targetIndex;
     const progress = getProgress();
     progress[storyKey] = saved;
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    localStorage.setItem(accountStorageKey(PROGRESS_KEY), JSON.stringify(progress));
   }
   if (percent > 0 || Number.isInteger(saved?.panelIndex)) {
     const savedPanelIndex = Number.isInteger(saved?.panelIndex) ? saved.panelIndex : null;
@@ -1812,7 +1815,7 @@ $("favoriteButton").addEventListener("click", async () => {
     : [...list, storyKey];
 
   try {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(updated));
+    localStorage.setItem(accountStorageKey(FAVORITES_KEY), JSON.stringify(updated));
     updateFavoriteButton();
 
     $("favoriteMessage").textContent = wasSaved
@@ -1916,7 +1919,7 @@ function persistCurrentReadingPosition({syncCloud=true}={}) {
       updatedAt: new Date().toISOString(),
       syncSource: "local"
     };
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    localStorage.setItem(accountStorageKey(PROGRESS_KEY), JSON.stringify(progress));
     updateResumeButton();
     if (syncCloud && currentUser && librarySyncReady && navigator.onLine) saveDetailedProgressToCloud();
   } catch (error) {
