@@ -23,6 +23,9 @@ h1,h2{line-height:1.2}h1{margin:0 0 8px;font-size:clamp(26px,5vw,38px)}h2{font-s
 .discovery-filters{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(140px,1fr));gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel);margin:0 0 22px}
 .discovery-filters label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
 .discovery-filters input,.discovery-filters select{width:100%;min-width:0;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fffdf8;color:var(--text);font:inherit}
+.load-more-wrap{display:flex;justify-content:center;margin:18px 0 28px}
+.load-more-button{border:1px solid #c9b98f;border-radius:999px;background:#f7f1e4;color:#503d0c;padding:11px 18px;font-weight:700;cursor:pointer}
+.load-more-button:disabled{opacity:.6;cursor:wait}
 .filter-summary{grid-column:1/-1;margin:0;font-size:12px;color:var(--muted)}
 @media(max-width:480px){header{padding:12px}nav{gap:9px;font-size:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:14px 12px 35px}.discovery-filters{grid-template-columns:1fr 1fr}.discovery-filters .search-filter{grid-column:1/-1}}
 </style>
@@ -62,6 +65,9 @@ h1,h2{line-height:1.2}h1{margin:0 0 8px;font-size:clamp(26px,5vw,38px)}h2{font-s
     <div class="section-head"><h2>Résultats de recherche</h2><span class="muted">Jusqu’à 24 œuvres affichées</span></div>
     <div class="grid" id="searchResults"></div>
   </section>
+  <div class="load-more-wrap">
+    <button id="loadMoreStories" class="load-more-button" type="button" hidden>Charger plus d’histoires</button>
+  </div>
   <section class="discovery-filters" aria-label="Filtres de découverte">
     <div class="search-filter"><label for="storySearch">Rechercher une histoire</label><input id="storySearch" type="search" placeholder="Titre, résumé ou genre…" autocomplete="off"></div>
     <div><label for="genreFilter">Genre</label><select id="genreFilter"><option value="">Tous les genres</option></select></div>
@@ -92,6 +98,10 @@ const supabase = createClient(
 const $ = id => document.getElementById(id);
 let currentUser = null;
 let allStories = [];
+let nextStoryOffset = 0;
+const DISCOVERY_PAGE_SIZE = 100;
+let hasMoreStories = true;
+let loadingMoreStories = false;
 let personalStories = [];
 let trendingStories = [];
 let latestStories = [];
@@ -199,12 +209,69 @@ function applyDiscoveryFilters() {
   const results=sortItems(allStories.filter(matches));
   const hasFilters=Boolean(query||genre||format);
   $("searchResultsSection").hidden=!hasFilters;
-  if(hasFilters)renderCards("searchResults",results.slice(0,24),"Aucune histoire ne correspond à ces critères.");
+  if(hasFilters)renderCards("searchResults",results,"Aucune histoire ne correspond à ces critères.");
   $("filterSummary").textContent=results.length+" résultat"+(results.length>1?"s":"")+" parmi les histoires chargées.";
 }
 function populateGenreFilter(stories) {
   const select=$("genreFilter"),chosen=select.value,genres=[...new Set(stories.map(s=>safeText(s.genre)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
   select.replaceChildren(new Option("Tous les genres",""));genres.forEach(g=>select.add(new Option(g,g)));if(genres.includes(chosen))select.value=chosen;
+}
+
+async function loadMoreStories() {
+  if (loadingMoreStories || !hasMoreStories) return;
+  const button = $("loadMoreStories");
+  loadingMoreStories = true;
+  button.disabled = true;
+  button.textContent = "Chargement…";
+  try {
+    const from = nextStoryOffset;
+    const to = from + DISCOVERY_PAGE_SIZE - 1;
+    const { data, error } = await supabase.from("stories")
+      .select("id,title,description,cover_url,story_type,genre,status,created_at,author_id,moderation_hidden")
+      .eq("status", "published").eq("moderation_hidden", false)
+      .order("created_at", { ascending: false }).order("id", { ascending: true })
+      .range(from, to);
+    if (error) throw error;
+    const page = data || [];
+    const knownIds = new Set(allStories.map(story => String(story.id)));
+    const newStories = page.filter(story => !knownIds.has(String(story.id)));
+    nextStoryOffset = from + page.length;
+    hasMoreStories = page.length === DISCOVERY_PAGE_SIZE;
+
+    if (newStories.length) {
+      const ids = newStories.map(story => story.id);
+      const [likesResult, reviewsResult] = await Promise.all([
+        supabase.from("story_likes").select("story_id").in("story_id", ids).limit(10000),
+        supabase.from("novelia_story_review_stats").select("story_id,review_count,average_rating").in("story_id", ids)
+      ]);
+      const likeCounts = new Map();
+      if (!likesResult.error) (likesResult.data || []).forEach(row => {
+        const key = String(row.story_id);
+        likeCounts.set(key, (likeCounts.get(key) || 0) + 1);
+      });
+      const reviewStats = new Map();
+      if (!reviewsResult.error) (reviewsResult.data || []).forEach(row => reviewStats.set(String(row.story_id), row));
+      newStories.forEach(story => {
+        story.likesCount = likeCounts.get(String(story.id)) || 0;
+        const stats = reviewStats.get(String(story.id));
+        story.reviewCount = Number(stats?.review_count || 0);
+        story.reviewAverage = Number(stats?.average_rating || 0);
+      });
+      allStories.push(...newStories);
+      populateGenreFilter(allStories);
+      applyDiscoveryFilters();
+    }
+    button.hidden = !hasMoreStories;
+    button.textContent = "Charger plus d’histoires";
+    $("filterSummary").textContent = allStories.length + " histoires chargées. Les résultats affichés correspondent aux histoires déjà chargées.";
+  } catch (error) {
+    console.error("Stelloria — chargement supplémentaire :", error);
+    button.textContent = "Réessayer";
+    $("status").textContent = "Impossible de charger la suite : " + (error?.message || "erreur inconnue");
+  } finally {
+    loadingMoreStories = false;
+    button.disabled = false;
+  }
 }
 
 async function loadDiscovery() {
@@ -215,10 +282,13 @@ async function loadDiscovery() {
     const { data: stories, error } = await supabase.from("stories")
       .select("id,title,description,cover_url,story_type,genre,status,created_at,author_id,moderation_hidden")
       .eq("status", "published").eq("moderation_hidden", false)
-      .order("created_at", { ascending: false }).limit(100);
+       .order("created_at", { ascending: false }).order("id", { ascending: true }).range(0, DISCOVERY_PAGE_SIZE - 1);
     if (error) throw error;
     const items = stories || [];
     allStories=items;
+    nextStoryOffset = items.length;
+    hasMoreStories = items.length === DISCOVERY_PAGE_SIZE;
+    $("loadMoreStories").hidden = !hasMoreStories;
     populateGenreFilter(items);
     if (!items.length) {
       ["recommended","trending","latest"].forEach(id => renderCards(id, [], "Aucune histoire publiée n’est disponible pour le moment."));
@@ -348,6 +418,7 @@ $("storySearch").addEventListener("input",applyDiscoveryFilters);
 $("genreFilter").addEventListener("change",applyDiscoveryFilters);
 $("formatFilter").addEventListener("change",applyDiscoveryFilters);
 $("sortFilter").addEventListener("change",applyDiscoveryFilters);
+$("loadMoreStories").addEventListener("click", loadMoreStories);
 loadDiscovery();
 </script>
 <script src="bottom-nav.js" defer></script>
