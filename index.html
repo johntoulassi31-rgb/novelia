@@ -886,6 +886,7 @@ async function loadHomeShelves(dbStories) {
     if (followedIds.has(String(story.author_id))) score += 28;
     if (likedStoryIds.has(id)) score -= 35;
     if (libraryIds.has(id)) score -= 12;
+    if (readingIds.has(id)) score -= 8;
     if (progress >= 95) score -= 30;
     else if (progress >= 25) score -= 8;
     if (ageDays <= 14) score += 8;
