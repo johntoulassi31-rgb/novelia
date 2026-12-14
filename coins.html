@@ -48,6 +48,19 @@
     .amount.negative{color:#a13b32}
     .empty{padding:18px;text-align:center;color:#796b4c;background:#faf5e8;border-radius:11px;font-size:13px}
     .notice{font-size:12px;color:#786b50;line-height:1.5;margin-top:12px}
+    .history-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+    .history-filter{border:1px solid #e5d5ae;background:#fffaf0;color:#705411;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer}
+    .history-filter[aria-pressed="true"]{background:#76570e;color:#fff8e7;border-color:#76570e}
+    .history-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 15px}
+    .history-total{border:1px solid #eee4ce;background:#fffaf0;border-radius:11px;padding:11px}
+    .history-total small{display:block;color:#796b4c;font-size:11px}
+    .history-total strong{display:block;margin-top:5px;font-size:16px;color:#267342}
+    .history-total.spent strong{color:#a13b32}
+    .transaction{transition:transform .18s ease,box-shadow .18s ease}
+    .transaction:hover{transform:translateY(-1px);box-shadow:0 4px 12px #392b0810}
+    .wallet.reward-pulse{animation:rewardPulse .7s ease}
+    @keyframes rewardPulse{0%,100%{box-shadow:0 5px 18px #392b0808}35%{box-shadow:0 0 0 5px #e7c45b66,0 8px 25px #392b0822}}
+    @media(prefers-reduced-motion:reduce){.transaction,.wallet.reward-pulse{animation:none;transition:none}}
     @media(min-width:560px){body{padding:28px 20px}.days{grid-template-columns:repeat(7,minmax(0,1fr))}.panel{padding:22px}}
     @media(max-width:360px){.days{grid-template-columns:repeat(4,minmax(0,1fr))}.balance{font-size:35px}}
   .loyalty{background:#fffdf8;border:1px solid #ede0c1;border-radius:18px;padding:18px;margin:14px 0}.loyalty h2{font-size:19px;margin:0 0 6px;color:#76570e}.loyalty-rank{display:flex;align-items:center;gap:12px;margin:12px 0}.loyalty-icon{font-size:34px}.loyalty-rank strong{display:block;font-size:17px;color:#705411}.loyalty-rank small{display:block;color:#746442;margin-top:3px}.loyalty-track{height:11px;background:#eee5d1;border-radius:99px;overflow:hidden}.loyalty-fill{height:100%;width:0;background:linear-gradient(90deg,#b58a24,#e4c66e);border-radius:99px;transition:width .25s}.loyalty-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#746442;font-size:12px}</style>
@@ -86,7 +99,16 @@
 
   <section class="panel" aria-labelledby="historyTitle">
     <h2 id="historyTitle">Historique des transactions</h2>
-    <p class="hint">Tes 20 derniers mouvements de Coins.</p>
+    <p class="hint">Retrouve tes récompenses et dépenses récentes. Les filtres portent sur les 20 derniers mouvements chargés.</p>
+    <div class="history-summary" aria-live="polite">
+      <div class="history-total"><small>Coins gagnés dans la liste</small><strong id="historyGained">—</strong></div>
+      <div class="history-total spent"><small>Coins dépensés dans la liste</small><strong id="historySpent">—</strong></div>
+    </div>
+    <div class="history-tools" role="group" aria-label="Filtrer l’historique">
+      <button class="history-filter" type="button" data-history-filter="all" aria-pressed="true">Tout</button>
+      <button class="history-filter" type="button" data-history-filter="gains" aria-pressed="false">Gains</button>
+      <button class="history-filter" type="button" data-history-filter="spending" aria-pressed="false">Dépenses</button>
+    </div>
     <div class="history" id="history"><div class="empty">Chargement de ton historique…</div></div>
   </section>
 </main>
@@ -130,13 +152,30 @@
     });
   }
 
+  let historyRows = [];
+  let historyFilter = "all";
+
   function renderHistory(rows) {
+    historyRows = Array.isArray(rows) ? rows : [];
+    const gained = historyRows.reduce((sum, row) => sum + Math.max(0, Number(row.amount) || 0), 0);
+    const spent = historyRows.reduce((sum, row) => sum + Math.max(0, -(Number(row.amount) || 0)), 0);
+    $("historyGained").textContent = "+" + number(gained) + " Coins";
+    $("historySpent").textContent = "−" + number(spent) + " Coins";
+    drawHistory();
+  }
+
+  function drawHistory() {
     const box = $("history");
     box.replaceChildren();
-    if (!Array.isArray(rows) || !rows.length) {
+    const rows = historyRows.filter(row => historyFilter === "all" ||
+      (historyFilter === "gains" && Number(row.amount) > 0) ||
+      (historyFilter === "spending" && Number(row.amount) < 0));
+    if (!rows.length) {
       const empty = document.createElement("div");
       empty.className = "empty";
-      empty.textContent = "Aucune transaction pour le moment. Ta première récompense apparaîtra ici.";
+      empty.textContent = historyRows.length
+        ? "Aucun mouvement dans cette catégorie pour le moment."
+        : "Aucune transaction pour le moment. Ta première récompense apparaîtra ici.";
       box.append(empty);
       return;
     }
@@ -147,15 +186,27 @@
       const title = document.createElement("strong");
       title.textContent = row.description || "Mouvement de Coins";
       const date = document.createElement("small");
-      date.textContent = row.created_at ? new Date(row.created_at).toLocaleString("fr-FR") : "";
+      const parsedDate = row.created_at ? new Date(row.created_at) : null;
+      date.textContent = parsedDate && !Number.isNaN(parsedDate.getTime())
+        ? parsedDate.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "";
       info.append(title, date);
       const amount = document.createElement("span");
-      amount.className = "amount" + (Number(row.amount) < 0 ? " negative" : "");
-      amount.textContent = (Number(row.amount) > 0 ? "+" : "") + number(row.amount) + " Coins";
+      const value = Number(row.amount) || 0;
+      amount.className = "amount" + (value < 0 ? " negative" : "");
+      amount.textContent = (value > 0 ? "+" : "") + number(value) + " Coins";
       item.append(info, amount);
       box.append(item);
     });
   }
+
+  document.querySelectorAll("[data-history-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+      historyFilter = button.dataset.historyFilter;
+      document.querySelectorAll("[data-history-filter]").forEach(item =>
+        item.setAttribute("aria-pressed", String(item === button)));
+      drawHistory();
+    });
+  });
 
 
   function renderLoyaltyLevel(totalEarned) {
@@ -219,6 +270,12 @@
     $("claimStatus").textContent = result.claimed
       ? "Bravo ! " + number(result.reward) + " Coins ont été ajoutés à ton portefeuille."
       : "Tu as déjà récupéré ta récompense aujourd’hui.";
+    if (result.claimed) {
+      const wallet = document.querySelector(".wallet");
+      wallet.classList.remove("reward-pulse");
+      void wallet.offsetWidth;
+      wallet.classList.add("reward-pulse");
+    }
     loading = false;
     try { await loadStatus(); } catch (e) { $("claimStatus").textContent += " Actualise la page pour voir ton solde."; }
   });
