@@ -9,7 +9,7 @@
 <script type="module">
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
-let user=null,edition=null,myVotes=new Set(),myEntries=new Set();
+let user=null,edition=null,myVotes=new Set(),myEntries=new Set(),galleryChannel=null;
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
 const fmt=v=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lome"}).format(new Date(v));
 function setStatus(t){$("status").textContent=t;}
@@ -22,7 +22,8 @@ async function load(){
  const now=Date.now();const er=await db.from("novelia_gallery_editions").select("id,title,week_start,submission_open_at,submission_close_at,opens_at,closes_at,status").order("week_start",{ascending:false}).limit(12);
  if(er.error)throw er.error;const editions=er.data||[];
  edition=editions.find(e=>e.status==="open"&&now>=new Date(e.opens_at).getTime()&&now<new Date(e.closes_at).getTime())||editions.find(e=>e.status==="open"&&now<new Date(e.closes_at).getTime())||editions.find(e=>now>=new Date(e.submission_open_at).getTime()&&now<new Date(e.submission_close_at).getTime())||editions.find(e=>e.status==="closed")||null;
- if(!edition){$("gallery").replaceChildren(el("p","empty","Aucune édition n’est programmée pour le moment. Reviens bientôt découvrir les prochaines œuvres."));setStatus("La prochaine exposition sera annoncée ici.");$("editionDates").textContent="";$("submitPanel").hidden=true;return;}
+ if(!edition){if(galleryChannel){await db.removeChannel(galleryChannel);galleryChannel=null;}$("gallery").replaceChildren(el("p","empty","Aucune édition n’est programmée pour le moment. Reviens bientôt découvrir les prochaines œuvres."));setStatus("La prochaine exposition sera annoncée ici.");$("editionDates").textContent="";$("submitPanel").hidden=true;return;}
+ if(galleryChannel){await db.removeChannel(galleryChannel);galleryChannel=null;}galleryChannel=db.channel("stelloria-gallery-"+edition.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"novelia_gallery_entries",filter:"edition_id=eq."+edition.id},()=>load().catch(console.error)).subscribe();
  $("editionTitle").textContent=edition.title;$("editionDates").textContent="Candidatures : "+fmt(edition.submission_open_at)+" — "+fmt(edition.submission_close_at)+" · Exposition : "+fmt(edition.opens_at)+" — "+fmt(edition.closes_at);
  const submissionOpen=now>=new Date(edition.submission_open_at).getTime()&&now<new Date(edition.submission_close_at).getTime();
  if(user&&submissionOpen){$("submitPanel").hidden=false;await loadStoriesForSubmission();const own=await db.from("novelia_gallery_entries").select("story_id").eq("edition_id",edition.id).eq("author_id",user.id).neq("status","withdrawn");if(!own.error){myEntries=new Set((own.data||[]).map(x=>x.story_id));[...$("storySelect").options].forEach(o=>{if(myEntries.has(o.value))o.disabled=true;});}}
