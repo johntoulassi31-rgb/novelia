@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbf8f1"><title>Administration Galerie | Stelloria</title><link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3"><script src="./auth-gate.js?v=2" defer></script><style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#392b08;font:15px/1.5 Arial,sans-serif}header{padding:14px 18px;background:#f9f4ea;border-bottom:1px solid #eee3c9}a{color:#76570c}main{max-width:950px;margin:auto;padding:20px 14px 50px}.panel,.entry{background:#f8f3e6;border:1px solid #eee3c9;border-radius:14px;padding:16px;margin:12px 0}h1,h2{color:#76570c}.field{margin:10px 0}.field label{display:block;font-weight:bold;font-size:13px}.field input,.field select{width:100%;padding:10px;border:1px solid #dfd2b4;border-radius:8px;background:#fffdf8;font:inherit}button{border:0;border-radius:8px;background:#c3941c;padding:9px 12px;font-weight:bold;cursor:pointer;margin:3px}button.secondary{background:#eee5d0}button:disabled{opacity:.5}.muted{color:#756746;font-size:13px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row select{max-width:110px;padding:8px}.entry{background:#fffdf8}.entry strong{display:block}#status{min-height:22px}
+</style></head><body><header><a href="enchanted-gallery.html">← Retour à la Galerie Enchantée</a></header><main><h1>Administration — Galerie Enchantée</h1><p id="status">Vérification des droits…</p><section id="panel" hidden>
+<div class="panel"><h2>Créer une édition hebdomadaire</h2><p class="muted">Saisis les dates et heures en heure locale du Togo (Africa/Lomé). Prévois une période de candidature avant le vendredi, puis une exposition du vendredi au dimanche soir.</p><form id="createForm">
+<div class="field"><label for="title">Titre de l’édition</label><input id="title" required maxlength="120" placeholder="Galerie Enchantée — Édition 01"></div>
+<div class="field"><label for="week">Date du vendredi (début de semaine de galerie)</label><input id="week" type="date" required></div>
+<div class="field"><label for="subOpen">Ouverture des candidatures</label><input id="subOpen" type="datetime-local" required></div>
+<div class="field"><label for="subClose">Clôture des candidatures</label><input id="subClose" type="datetime-local" required></div>
+<div class="field"><label for="open">Ouverture publique (vendredi 00 h)</label><input id="open" type="datetime-local" required></div>
+<div class="field"><label for="close">Fermeture publique (dimanche soir)</label><input id="close" type="datetime-local" required></div>
+<button id="createButton">Créer l’édition</button></form><p class="muted" id="createStatus"></p></div>
+<h2>Éditions</h2><div id="editions"></div>
+<h2>Candidatures à sélectionner</h2><div class="field"><label for="editionSelect">Édition à gérer</label><select id="editionSelect"><option value="">Choisir une édition…</option></select></div><div id="entries"></div>
+</section></main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
+let editions=[];
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
+const iso=id=>$(id).value?new Date($(id).value).toISOString():null;
+async function loadEditions(){
+ const r=await db.from("novelia_gallery_editions").select("*").order("week_start",{ascending:false});if(r.error)throw r.error;editions=r.data||[];
+ const sel=$("editionSelect"),old=sel.value;sel.replaceChildren(new Option("Choisir une édition…",""));
+ const root=$("editions");root.replaceChildren();
+ editions.forEach(e=>{
+  sel.add(new Option(e.title,e.id));const card=el("article","entry"),row=el("div","row");
+  card.append(el("strong","",e.title),el("p","muted",e.status+" · "+e.week_start+" · "+new Date(e.opens_at).toLocaleString("fr-FR")+" → "+new Date(e.closes_at).toLocaleString("fr-FR")));
+  const open=el("button","",e.status==="open"?"Déjà publiée":"Publier l’édition");open.disabled=e.status==="open";open.onclick=()=>setEditionStatus(e.id,"open");
+  const close=el("button","secondary","Clôturer");close.disabled=e.status==="closed";close.onclick=()=>setEditionStatus(e.id,"closed");
+  row.append(open,close);card.append(row);root.append(card);
+ });
+ if(editions.some(e=>e.id===old))sel.value=old;else if(editions[0])sel.value=editions[0].id;
+ await loadEntries();
+}
+async function setEditionStatus(id,status){const r=await db.from("novelia_gallery_editions").update({status}).eq("id",id);if(r.error){$("status").textContent="Mise à jour impossible : "+r.error.message;return;}await loadEditions();}
+async function loadEntries(){
+ const id=$("editionSelect").value,root=$("entries");root.replaceChildren();if(!id)return;
+ const r=await db.from("novelia_gallery_entries").select("id,edition_id,author_id,story_id,pitch,status,slot_number,points,submitted_at,stories(title,cover_url),profiles(username,display_name)").eq("edition_id",id).order("submitted_at",{ascending:true});
+ if(r.error){root.append(el("p","muted",r.error.message));return;}if(!r.data?.length){root.append(el("p","muted","Aucune candidature pour cette édition."));return;}
+ r.data.forEach(entry=>{
+  const card=el("article","entry"),row=el("div","row"),story=entry.stories||{},author=entry.profiles?.display_name||entry.profiles?.username||"Auteur";
+  card.append(el("strong","",story.title||"Histoire"),el("p","muted",author+" · "+entry.status+" · "+entry.points+" point(s)"));
+  if(entry.pitch)card.append(el("p","",entry.pitch));
+  const slot=document.createElement("select");for(let n=1;n<=10;n++)slot.add(new Option("Place "+n,String(n)));if(entry.slot_number)slot.value=String(entry.slot_number);
+  const select=el("button","",entry.status==="selected"?"Modifier la place":"Sélectionner");select.onclick=()=>updateEntry(entry.id,{status:"selected",slot_number:Number(slot.value),selected_at:new Date().toISOString()});
+  const reject=el("button","secondary","Refuser / retirer");reject.onclick=()=>updateEntry(entry.id,{status:"rejected",slot_number:null,selected_at:null});
+  row.append(slot,select,reject);card.append(row);root.append(card);
+ });
+}
+async function updateEntry(id,values){const r=await db.from("novelia_gallery_entries").update(values).eq("id",id);if(r.error){$("status").textContent="Action impossible : "+r.error.message;return;} $("status").textContent="Candidature mise à jour.";await loadEntries();}
+$("editionSelect").addEventListener("change",loadEntries);
+$("createForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("createButton").disabled=true;
+ const data={title:$("title").value.trim(),week_start:$("week").value,submission_open_at:iso("subOpen"),submission_close_at:iso("subClose"),opens_at:iso("open"),closes_at:iso("close"),created_by:(await db.auth.getUser()).data.user.id,status:"draft"};
+ const r=await db.from("novelia_gallery_editions").insert(data);$("createButton").disabled=false;
+ $("createStatus").textContent=r.error?"Erreur : "+r.error.message:"Édition créée. Tu peux maintenant examiner les candidatures.";if(!r.error){$("createForm").reset();await loadEditions();}
+});
+async function init(){const s=await db.auth.getSession(),u=s.data?.session?.user;if(!u){$("status").textContent="Connecte-toi avec un compte administrateur.";return;}const a=await db.rpc("novelia_is_admin");if(a.error||a.data!==true){$("status").textContent="Accès réservé aux administrateurs Stelloria.";return;}$("status").textContent="Accès administrateur confirmé.";$("panel").hidden=false;await loadEditions();}
+init().catch(e=>$("status").textContent="Erreur : "+e.message);
+</script></body></html>
