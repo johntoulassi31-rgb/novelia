@@ -62,6 +62,12 @@
       "sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg",
       { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
     );
+    const referralFromUrl = new URLSearchParams(window.location.search).get("ref");
+    if (referralFromUrl && /^[A-F0-9]{10}$/i.test(referralFromUrl)) localStorage.setItem("novelia_pending_referral_code", referralFromUrl.toUpperCase());
+    const pendingReferralCode = () => {
+      const value = localStorage.getItem("novelia_pending_referral_code") || "";
+      return /^[A-F0-9]{10}$/.test(value) ? value : null;
+    };
     const form = document.getElementById("authForm");
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
@@ -160,7 +166,7 @@
       try {
         const { data, error } = await supabase.auth.signUp({
           email, password,
-          options: { data: { username }, emailRedirectTo: "https://johntoulassi31-rgb.github.io/novelia/?welcome=1" }
+          options: { data: { username, ...(pendingReferralCode() ? { referral_code: pendingReferralCode() } : {}) }, emailRedirectTo: "https://johntoulassi31-rgb.github.io/novelia/?welcome=1" }
         });
         if (error) {
           const code = String(error.code || "");
