@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbf8f1"><title>Modération du Coffre à Gemmes | Stelloria</title><link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3"><script src="./auth-gate.js?v=2" defer></script><style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#392b08;font:15px/1.5 Arial,sans-serif}header{padding:14px 18px;background:#f9f4ea;border-bottom:1px solid #eee3c9}a{color:#76570c}main{max-width:900px;margin:auto;padding:20px 14px 50px}h1,h2{color:#604b82}.report{background:#f8f3e6;border:1px solid #eee3c9;border-radius:14px;padding:16px;margin:12px 0}.meta{font-size:12px;color:#756746}.message{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffdf8;border-left:3px solid #a68abd;padding:12px;border-radius:8px}.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:8px;background:#c3941c;padding:9px 12px;font-weight:bold;cursor:pointer}button.secondary{background:#eee5d0}#status{min-height:22px}
+</style></head><body><header><a href="gemstone-vault.html">← Retour au Coffre à Gemmes</a></header><main><h1>Modération — Coffre à Gemmes</h1><p id="status">Vérification des droits…</p><section id="panel" hidden><h2>Signalements en attente</h2><div id="reports"></div></section></main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
+async function load(){
+ const r=await db.from("novelia_gem_reports").select("id,message_id,reporter_id,reason,details,status,created_at,novelia_gem_messages(content,gem_name,gem_kind,created_at,moderation_hidden)").eq("status","pending").order("created_at",{ascending:true});
+ if(r.error)throw r.error;const root=$("reports");root.replaceChildren();if(!r.data?.length){root.append(el("p","meta","Aucun signalement en attente."));return;}
+ r.data.forEach(x=>{
+  const card=el("article","report"),m=x.novelia_gem_messages||{};
+  card.append(el("strong","",m.gem_name||"Gemme anonyme"),el("p","meta","Motif : "+x.reason+" · reçu le "+new Date(x.created_at).toLocaleString("fr-FR")));
+  card.append(el("p","message",m.content||"Message indisponible"),el("p","meta",x.details||"Aucun détail supplémentaire."));
+  const actions=el("div","actions"),hide=el("button","","Masquer le message"),dismiss=el("button","secondary","Classer sans masquer");
+  hide.onclick=()=>moderate(x,true);dismiss.onclick=()=>moderate(x,false);actions.append(hide,dismiss);card.append(actions);root.append(card);
+ });
+}
+async function moderate(report,hide){
+ if(hide){const m=await db.from("novelia_gem_messages").update({moderation_hidden:true}).eq("id",report.message_id);if(m.error){$("status").textContent="Masquage impossible : "+m.error.message;return;}}
+ const r=await db.from("novelia_gem_reports").update({status:hide?"reviewed":"dismissed"}).eq("id",report.id);
+ if(r.error){$("status").textContent="Mise à jour du signalement impossible : "+r.error.message;return;}
+ $("status").textContent=hide?"Message masqué et signalement traité.":"Signalement classé.";await load();
+}
+async function init(){const s=await db.auth.getSession(),u=s.data?.session?.user;if(!u){$("status").textContent="Connexion administrateur requise.";return;}const a=await db.rpc("novelia_is_admin");if(a.error||a.data!==true){$("status").textContent="Accès réservé aux administrateurs.";return;}$("status").textContent="Accès administrateur confirmé.";$("panel").hidden=false;await load();}
+init().catch(e=>$("status").textContent="Erreur : "+e.message);
+</script></body></html>
