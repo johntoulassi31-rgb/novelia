@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#c3941c"><title>Candidature au jury — Stelloria</title>
+<link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3"><link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
+<script src="./auth-gate.js?v=2" defer></script>
+<style>*{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#392b08;font:15px/1.55 Arial,sans-serif;padding:18px 14px 40px}main{max-width:720px;margin:auto}.back{color:#80600f;text-decoration:none;font-weight:bold}.card{margin-top:18px;padding:22px;background:#fffdf8;border:1px solid #ede0c1;border-radius:18px}h1{color:#72530d;font-size:26px;margin:18px 0 8px}p{color:#675937}.field{margin:16px 0}.field label{display:block;font-weight:bold;margin-bottom:7px}.field textarea{width:100%;min-height:130px;padding:12px;border:1px solid #d9cba9;border-radius:10px;background:#fffefa;color:#392b08;font:inherit}.field small{display:block;color:#7a6b4b;margin-top:5px}button{border:0;border-radius:10px;background:#c3941c;color:#211b18;font-weight:bold;padding:12px 17px;cursor:pointer}button:disabled{opacity:.6}#status{min-height:24px;font-size:13px}.notice{padding:12px;border-radius:10px;background:#f5edd9;font-size:13px}</style></head>
+<body><main><a class="back" href="missions.html">← Retour aux missions</a><h1>Rejoindre le jury de Stelloria</h1>
+<p>Nous recherchons des lecteurs sérieux, impartiaux et passionnés, capables d’évaluer les histoires avec attention et respect.</p>
+<section class="card"><p class="notice">Ta candidature sera examinée par l’équipe Stelloria. Une candidature ne garantit pas une nomination. Les décisions et les affectations sont réservées à l’administration.</p>
+<div id="existing" hidden></div><form id="applicationForm">
+<div class="field"><label for="motivation">Pourquoi souhaites-tu rejoindre le jury ?</label><textarea id="motivation" minlength="80" maxlength="2000" required placeholder="Présente ta motivation, ta façon d’évaluer une histoire et ce que tu peux apporter au jury."></textarea><small>80 à 2 000 caractères.</small></div>
+<div class="field"><label for="experience">Expérience de lecture ou d’écriture (facultatif)</label><textarea id="experience" maxlength="1200" placeholder="Genres lus, expérience d’auteur, bêta-lecture, concours…"></textarea><small>1 200 caractères maximum.</small></div>
+<button id="submit" type="submit">Envoyer ma candidature</button></form><p id="status" role="status" aria-live="polite">Vérification de ta session…</p></section></main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
+let user=null;
+async function init(){const {data,error}=await db.auth.getUser();if(error||!data.user){location.replace("login.html?next="+encodeURIComponent("jury-candidature.html"));return;}user=data.user;
+const {data:old,error:readError}=await db.from("novelia_jury_applications").select("status,created_at").eq("user_id",user.id).eq("status","pending").maybeSingle();
+if(readError){$("status").textContent="Impossible de vérifier une candidature existante.";return;}
+if(old){$("applicationForm").hidden=true;$("existing").hidden=false;$("existing").textContent="Ta candidature est déjà en attente d’examen depuis le "+new Date(old.created_at).toLocaleDateString("fr-FR")+".";
+$("status").textContent="Une seule candidature en attente est autorisée.";}else $("status").textContent="Tu peux déposer ta candidature.";
+}
+$("applicationForm").addEventListener("submit",async e=>{e.preventDefault();if(!user)return;const motivation=$("motivation").value.trim(),experience=$("experience").value.trim();
+if(motivation.length<80){$("status").textContent="Ta motivation doit contenir au moins 80 caractères.";return;}
+$("submit").disabled=true;$("status").textContent="Envoi de ta candidature…";
+const {error}=await db.from("novelia_jury_applications").insert({user_id:user.id,motivation,experience:experience||null});
+if(error){$("status").textContent=error.code==="23505"?"Une candidature est déjà en attente.":"Impossible d’envoyer la candidature : "+error.message;}
+else{$("applicationForm").hidden=true;$("status").textContent="Candidature envoyée. L’équipe Stelloria pourra l’examiner depuis l’administration.";}
+$("submit").disabled=false;
+});
+init().catch(()=>{$("status").textContent="Une erreur est survenue. Réessaie plus tard.";});
+</script><script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script></body></html>
