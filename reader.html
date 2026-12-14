@@ -369,6 +369,7 @@ let chapters = [];
 let currentChapter = 0;
 let readerRestoreToken = 0;
 let currentUser = null;
+let readerAuthVersion = 0;
 let isDatabaseStory = Boolean(dbStoryId);
 let isOfflineMode = false;
 let librarySyncReady = false;
@@ -623,6 +624,7 @@ async function saveLibraryToCloud(options = {}) {
       .eq("story_key", key)
       .maybeSingle();
     if (readError) throw readError;
+    if (currentUser?.id !== userId || storyKey !== key || !navigator.onLine) return;
 
     const remoteTime = progressTime(remote?.updated_at);
     const localIsNewer = !remote || localTime > remoteTime;
@@ -649,6 +651,7 @@ async function saveLibraryToCloud(options = {}) {
         .eq("story_key", key)
         .maybeSingle();
       if (historyReadError) throw historyReadError;
+      if (currentUser?.id !== userId || storyKey !== key || !navigator.onLine) return;
       if (!historyRemote || progressTime(local?.updatedAt) > progressTime(historyRemote.last_read_at)) {
         const { error: historyWriteError } = await supabase
           .from("reading_history")
@@ -725,6 +728,7 @@ async function saveDetailedProgressToCloud() {
     const {data:remote,error:readError} = await supabase.from("novelia_reading_progress")
       .select("updated_at").eq("user_id", userId).eq("story_id", storyId).maybeSingle();
     if (readError) throw readError;
+    if (currentUser?.id !== userId || story?.id !== storyId || !navigator.onLine) return;
     const localTime = progressTime(payload.updated_at);
     if (remote && progressTime(remote.updated_at) >= localTime) return;
     if (remote) {
@@ -740,6 +744,7 @@ async function saveDetailedProgressToCloud() {
         const {data:latest,error:latestError} = await supabase.from("novelia_reading_progress")
           .select("updated_at").eq("user_id",userId).eq("story_id",storyId).maybeSingle();
         if (latestError) throw latestError;
+        if (currentUser?.id !== userId || story?.id !== storyId || !navigator.onLine) return;
         if (latest && progressTime(latest.updated_at) < localTime) {
           const retry = await supabase.from("novelia_reading_progress")
             .update(payload).eq("user_id",userId).eq("story_id",storyId)
@@ -762,8 +767,12 @@ async function saveDetailedProgressToCloud() {
 
 async function loadDetailedProgressFromCloud() {
   if (!currentUser || !isDatabaseStory || !story?.id || isOfflineMode) return;
+  const userId = currentUser.id;
+  const storyId = story.id;
+  const key = storyKey;
   const {data,error} = await supabase.from('novelia_reading_progress')
-    .select('chapter_id,progress_percent,position_hint,updated_at').eq('user_id', currentUser.id).eq('story_id', story.id).maybeSingle();
+    .select('chapter_id,progress_percent,position_hint,updated_at').eq('user_id', userId).eq('story_id', storyId).maybeSingle();
+  if (currentUser?.id !== userId || story?.id !== storyId || storyKey !== key) return;
   if (error) {
     console.warn('Historique détaillé cloud indisponible :', error.message);
     return;
@@ -811,17 +820,19 @@ async function loadDetailedProgressFromCloud() {
 
 async function syncLibraryFromCloud() {
   if (!currentUser || !storyKey) return;
-
+  const userId = currentUser.id;
+  const key = storyKey;
   librarySyncReady = false;
   $("status").textContent = "Synchronisation de ta bibliothèque…";
 
   const { data, error } = await supabase
     .from("user_library")
     .select("story_key,is_favorite,last_chapter,updated_at")
-    .eq("user_id", currentUser.id)
-    .eq("story_key", storyKey)
+    .eq("user_id", userId)
+    .eq("story_key", key)
     .maybeSingle();
 
+  if (currentUser?.id !== userId || storyKey !== key) return;
   if (error) {
     console.error("Lecture de la bibliothèque cloud impossible :", error.message);
     $("status").textContent = "La synchronisation est indisponible. Les données locales restent utilisables.";
@@ -2111,11 +2122,27 @@ $("reviewForm").addEventListener("submit",async event=>{
   }
 });
 
-async function refreshUser() {
-  const {data, error} = await supabase.auth.getUser();
-  if (error) console.warn("Vérification du compte :", error.message);
-
-  currentUser = data?.user || null;
+async function refreshUser(sessionOverride) {
+  const authVersion = ++readerAuthVersion;
+  let session = sessionOverride;
+  if (arguments.length === 0) {
+    const {data, error} = await supabase.auth.getSession();
+    if (error) {
+      console.warn("Vérification du compte :", error.message);
+      return;
+    }
+    session = data?.session || null;
+  }
+  if (authVersion !== readerAuthVersion) return;
+  const previousUserId = currentUser?.id || null;
+  const nextUser = session?.user || null;
+  currentUser = nextUser;
+  if (previousUserId !== (nextUser?.id || null)) {
+    librarySyncReady = false;
+    replyToCommentId = null;
+    replyToCommentAuthor = "";
+    $("replyTargetNotice").hidden = true;
+  }
   $("webtoonUploadBox").hidden = !(
     currentUser?.id === "e2cf85f2-5f0d-45c0-8a5c-4ad1aeb2b24c" &&
     isDatabaseStory &&
@@ -2136,14 +2163,20 @@ async function refreshUser() {
   }
 
   if (currentUser && storyKey && story) {
+    const activeUserId = currentUser.id;
     await syncLibraryFromCloud();
+    if (authVersion !== readerAuthVersion || currentUser?.id !== activeUserId) return;
     await loadDetailedProgressFromCloud();
+    if (authVersion !== readerAuthVersion || currentUser?.id !== activeUserId) return;
     await loadReaderPrefsFromCloud();
+    if (authVersion !== readerAuthVersion || currentUser?.id !== activeUserId) return;
   } else {
     librarySyncReady = false;
   }
 
+  if (authVersion !== readerAuthVersion) return;
   await loadStoryReviews();
+  if (authVersion !== readerAuthVersion) return;
   // Le total est public ; le statut du J’aime dépend du compte connecté.
   await refreshStoryLikes();
 }
@@ -2462,23 +2495,27 @@ $("offlineSelectAll")?.addEventListener("change",event=>{$("offlineChapterList")
 $("offlineChapterList")?.addEventListener("change",()=>{const inputs=[...$("offlineChapterList").querySelectorAll(".offline-chapter-choice")];$("offlineSelectAll").checked=inputs.length>0&&inputs.every(input=>input.checked);});
 $("offlineDownloadSelected")?.addEventListener("click",async()=>{const button=$("offlineDownloadSelected"),status=$("offlineSelectionStatus");const selected=[...$("offlineChapterList").querySelectorAll(".offline-chapter-choice:checked")].map(input=>chapters[Number(input.value)]).filter(Boolean);button.disabled=true;status.textContent="Enregistrement des chapitres et récupération des images…";try{const result=await saveSelectedOffline(selected);status.textContent=result.count+" chapitre(s) ajouté(s), "+result.saved+" nouvelle(s) image(s) copiée(s) localement"+(result.missingCount?" ; "+result.missingCount+" image(s) restent indisponibles hors connexion.":".")+" Total : "+result.total+" chapitre(s).";$("offlineSaveButton").textContent="Supprimer la copie hors connexion";}catch(error){status.textContent=error.message||"Téléchargement impossible.";}finally{button.disabled=false;}});
 window.addEventListener("online", async () => {
-  if (!currentUser || !isDatabaseStory || isOfflineMode) return;
+  const expectedUserId = currentUser?.id || null;
+  if (!expectedUserId || !isDatabaseStory || isOfflineMode) return;
   try {
-    // Envoyer d'abord la bibliothèque locale avant de relire l'état distant,
-    // afin qu'une ancienne progression cloud ne remplace pas la progression récente.
+    const {data,error}=await supabase.auth.getSession();
+    if(error)throw error;
+    if(data?.session?.user?.id!==expectedUserId||currentUser?.id!==expectedUserId)return;
     await saveLibraryToCloud();
+    if(currentUser?.id!==expectedUserId)return;
     await saveDetailedProgressToCloud();
-    await refreshUser();
-    if ($("savedMessage")) $("savedMessage").textContent = "Ta progression et ta bibliothèque sont synchronisées.";
+    if(currentUser?.id!==expectedUserId)return;
+    await refreshUser(data.session);
+    if(currentUser?.id===expectedUserId&&$("savedMessage")) $("savedMessage").textContent = "Ta progression et ta bibliothèque sont synchronisées.";
   } catch (error) {
     console.warn("Reconnexion : synchronisation différée.", error);
-    if ($("savedMessage")) $("savedMessage").textContent = "Progression conservée sur cet appareil. Synchronisation à réessayer.";
+    if (currentUser?.id===expectedUserId&&$("savedMessage")) $("savedMessage").textContent = "Progression conservée sur cet appareil. Synchronisation à réessayer.";
   }
 });
 
-supabase.auth.onAuthStateChange(() => {
+supabase.auth.onAuthStateChange((_event, session) => {
   setTimeout(() => {
-    refreshUser().catch(error => console.error("Actualisation du compte :", error));
+    refreshUser(session).catch(error => console.error("Actualisation du compte :", error));
   }, 0);
 });
 
