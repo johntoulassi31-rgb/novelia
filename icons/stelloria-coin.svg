@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+<title id="title">Coin royal Stelloria</title><desc id="desc">Médaille dorée avec couronne et initiale S.</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff2ad"/><stop offset=".22" stop-color="#e9bd4e"/><stop offset=".52" stop-color="#a96e12"/><stop offset=".76" stop-color="#f5d878"/><stop offset="1" stop-color="#8b560d"/></linearGradient>
+ <linearGradient id="face" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff0a5"/><stop offset=".45" stop-color="#dca52e"/><stop offset="1" stop-color="#9b6515"/></linearGradient>
+ <radialGradient id="shine" cx=".3" cy=".2" r=".9"><stop stop-color="#fff9d7" stop-opacity=".8"/><stop offset="1" stop-color="#fff9d7" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<ellipse cx="64" cy="116" rx="39" ry="6" fill="#4b3109" opacity=".22" filter="url(#shadow)"/>
+<circle cx="64" cy="62" r="57" fill="#6f470d"/>
+<circle cx="64" cy="60" r="56" fill="url(#gold)" stroke="#fff0a8" stroke-width="2"/>
+<circle cx="64" cy="60" r="48" fill="url(#face)" stroke="#8b5a12" stroke-width="2.5"/>
+<circle cx="64" cy="60" r="42" fill="none" stroke="#fff0a2" stroke-width="1.6" stroke-dasharray="2.5 3.5"/>
+<circle cx="64" cy="60" r="37" fill="none" stroke="#8b5a12" stroke-opacity=".55" stroke-width="1.2"/>
+<path d="m43 43 5-13 10 8 6-13 6 13 10-8 5 13-8-3-5 7H56l-5-7z" fill="#fff0a5" stroke="#8b5a12" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M43 83c7 8 14 11 21 11s14-3 21-11" fill="none" stroke="#fff0a5" stroke-width="2" stroke-linecap="round"/>
+<path d="M52 56c2-6 20-8 24-1 5 9-19 8-20 17-1 8 15 11 22 3" fill="none" stroke="#fff9d7" stroke-width="7" stroke-linecap="round"/>
+<path d="M52 56c2-6 20-8 24-1 5 9-19 8-20 17-1 8 15 11 22 3" fill="none" stroke="#8b5a12" stroke-width="2" stroke-linecap="round"/>
+<circle cx="64" cy="60" r="55" fill="url(#shine)"/>
+<path d="M19 62c0-25 20-45 45-45" fill="none" stroke="#fff8cf" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+</svg>
