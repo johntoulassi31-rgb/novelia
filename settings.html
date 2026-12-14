@@ -43,43 +43,43 @@ button{margin-top:18px;background:#6c4a8c;color:#fff;border:0;border-radius:10px
 <label for="line">Espacement des lignes</label><select id="line"><option value="1.5">Compact</option><option value="1.8">Confortable</option><option value="2">Aéré</option></select>
 <div class="preview" id="preview">« Chaque histoire ouvre une porte vers un nouvel univers. »</div>
 <button id="save" type="button">Enregistrer mes préférences</button><p class="status" id="status" role="status" aria-live="polite"></p></section></main>
-<script>
-(function(){
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const supabase=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
 const KEY="novelia_reader_preferences_v1";
 const defaults={fontSize:18,theme:"light",lineHeight:"2",fontFamily:"Georgia, Times New Roman, serif"};
 const allowed=["Georgia, Times New Roman, serif","Arial, sans-serif","Times New Roman, serif","Verdana, sans-serif","Tahoma, sans-serif","Trebuchet MS, sans-serif"];
-let prefs=defaults;try{prefs=Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+let prefs={...defaults},currentUser=null;
 const $=id=>document.getElementById(id);
-$("theme").value=["light","dark","sepia"].includes(prefs.theme)?prefs.theme:"light";
-$("font").value=allowed.includes(prefs.fontFamily)?prefs.fontFamily:defaults.fontFamily;
-$("size").value=Math.max(14,Math.min(30,Number(prefs.fontSize)||18));
-$("line").value=["1.5","1.8","2"].includes(String(prefs.lineHeight))?String(prefs.lineHeight):"2";
+function storageKey(){return currentUser?.id?KEY+"_user_"+currentUser.id:KEY;}
+function normalise(raw={}){return{fontSize:Math.max(14,Math.min(30,Number(raw.fontSize)||18)),theme:["light","dark","sepia"].includes(raw.theme)?raw.theme:"light",lineHeight:["1.5","1.8","2"].includes(String(raw.lineHeight))?String(raw.lineHeight):"2",fontFamily:allowed.includes(raw.fontFamily)?raw.fontFamily:defaults.fontFamily};}
+function applyControls(){ $("theme").value=prefs.theme;$("font").value=prefs.fontFamily;$("size").value=prefs.fontSize;$("line").value=prefs.lineHeight;preview(); }
 function preview(){ $("sizeLabel").textContent=$("size").value+" px";const t={light:["#fffdf6","#2a2011"],dark:["#100b18","#f7f1ff"],sepia:["#f1e4cc","#4b3524"]}[$("theme").value];$("preview").style.cssText="background:"+t[0]+";color:"+t[1]+";font-family:"+$("font").value+";font-size:"+$("size").value+"px;line-height:"+$("line").value}
-["theme","font","size","line"].forEach(id=>$(id).addEventListener("input",preview));preview();
-
-const appVersionEl=$("installedAppVersion"), appUpdateStatus=$("appUpdateStatus");
-if(window.NoveliaNativeApp && typeof window.NoveliaNativeApp.getVersionName==="function"){
-  try{appVersionEl.textContent=window.NoveliaNativeApp.getVersionName()+" (Android)";}catch(e){appVersionEl.textContent="Non disponible";}
-}else{appVersionEl.textContent="Application Android uniquement";}
-$("checkAppUpdate").addEventListener("click",async()=>{
-  appUpdateStatus.textContent="Vérification en cours…";
-  try{
-    const response=await fetch("./updates.json?manual="+Date.now(),{cache:"no-store"});
-    if(!response.ok)throw new Error("Service indisponible");
-    const update=await response.json();
-    if(window.NoveliaNativeApp && typeof window.NoveliaNativeApp.getVersionCode==="function"){
-      const installed=Number(window.NoveliaNativeApp.getVersionCode());
-      if(Number(update.versionCode)>installed){
-        appUpdateStatus.textContent="La version "+(update.versionName||update.versionCode)+" est disponible. Retourne à l’accueil pour afficher la notification de téléchargement.";
-      }else{
-        appUpdateStatus.textContent="Tu utilises la dernière version disponible ("+(update.versionName||"à jour")+").";
-      }
-    }else{
-      appUpdateStatus.textContent="Dernière version Android publiée : "+(update.versionName||update.versionCode)+".";
-    }
-  }catch(e){appUpdateStatus.textContent="Impossible de vérifier les mises à jour pour le moment.";}
-});
-$("save").addEventListener("click",()=>{const value={theme:$("theme").value,fontFamily:$("font").value,fontSize:Number($("size").value),lineHeight:$("line").value};try{localStorage.setItem(KEY,JSON.stringify(value));$("status").textContent="Préférences enregistrées sur cet appareil. Elles seront appliquées à ta prochaine lecture."}catch(e){$("status").textContent="Impossible d’enregistrer les préférences sur cet appareil."}});
-})();
+["theme","font","size","line"].forEach(id=>$(id).addEventListener("input",preview));
+async function loadPrefs(){
+  const {data:sessionData}=await supabase.auth.getSession().catch(()=>({data:{session:null}}));
+  currentUser=sessionData?.session?.user||null;
+  try{prefs=normalise(JSON.parse(localStorage.getItem(storageKey())||"{}"));}catch{prefs={...defaults};}
+  if(currentUser&&navigator.onLine){
+    const {data,error}=await supabase.from("novelia_reader_preferences").select("font_size,theme,line_height,font_family,updated_at").eq("user_id",currentUser.id).maybeSingle();
+    if(!error&&data){prefs=normalise({fontSize:data.font_size,theme:data.theme,lineHeight:data.line_height,fontFamily:data.font_family});}
+    else if(!error){await saveCloudPrefs();}
+    else console.warn("Préférences cloud indisponibles :",error.message);
+  }
+  try{localStorage.setItem(storageKey(),JSON.stringify(prefs));}catch{}
+  applyControls();
+}
+async function saveCloudPrefs(){
+  if(!currentUser||!navigator.onLine)return;
+  const payload={user_id:currentUser.id,font_size:prefs.fontSize,theme:prefs.theme,line_height:Number(prefs.lineHeight),font_family:prefs.fontFamily,updated_at:new Date().toISOString()};
+  const {error}=await supabase.from("novelia_reader_preferences").upsert(payload,{onConflict:"user_id"});
+  if(error)throw error;
+}
+const appVersionEl=$("installedAppVersion"),appUpdateStatus=$("appUpdateStatus");
+if(window.NoveliaNativeApp&&typeof window.NoveliaNativeApp.getVersionName==="function"){try{appVersionEl.textContent=window.NoveliaNativeApp.getVersionName()+" (Android)";}catch{appVersionEl.textContent="Non disponible";}}else{appVersionEl.textContent="Application Android uniquement";}
+$("checkAppUpdate").addEventListener("click",async()=>{appUpdateStatus.textContent="Vérification en cours…";try{const response=await fetch("./updates.json?manual="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("Service indisponible");const update=await response.json();if(window.NoveliaNativeApp&&typeof window.NoveliaNativeApp.getVersionCode==="function"){const installed=Number(window.NoveliaNativeApp.getVersionCode());appUpdateStatus.textContent=Number(update.versionCode)>installed?"La version "+(update.versionName||update.versionCode)+" est disponible. Retourne à l’accueil pour afficher la notification de téléchargement.":"Tu utilises la dernière version disponible ("+(update.versionName||"à jour")+").";}else{appUpdateStatus.textContent="Dernière version Android publiée : "+(update.versionName||update.versionCode)+".";}}catch{appUpdateStatus.textContent="Impossible de vérifier les mises à jour pour le moment."; }});
+$("save").addEventListener("click",async()=>{prefs=normalise({theme:$("theme").value,fontFamily:$("font").value,fontSize:Number($("size").value),lineHeight:$("line").value});try{localStorage.setItem(storageKey(),JSON.stringify(prefs));if(currentUser){await saveCloudPrefs();$("status").textContent="Préférences enregistrées et synchronisées avec ton compte.";}else{$("status").textContent="Préférences enregistrées sur cet appareil. Connecte-toi pour les synchroniser entre appareils.";}}catch(e){$("status").textContent="Préférences locales conservées ; synchronisation impossible : "+(e.message||"erreur");}});
+supabase.auth.onAuthStateChange(()=>{setTimeout(()=>loadPrefs().catch(e=>console.warn("Chargement des préférences :",e)),0);});
+await loadPrefs();
 </script><script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
 </body></html>
