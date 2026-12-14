@@ -202,6 +202,7 @@ body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#21180
   </form>
   <p id="loginReviewNotice" hidden>Connecte-toi pour noter et donner ton avis sur cette œuvre.</p>
   <div id="reviewsList"></div>
+  <button class="button secondary" id="loadMoreReviews" type="button" hidden>Charger plus d’avis</button>
 </section>
 
 <section class="reader" id="reader" hidden>
@@ -1851,6 +1852,13 @@ function changeReaderChapter(index,{playAudio=false,scroll=true}={}) {
 
 let selectedReviewRating = 0;
 let myStoryReviewId = null;
+const STORY_REVIEWS_PAGE_SIZE = 50;
+let storyReviewsOffset = 0;
+let storyReviewsHasMore = false;
+let storyReviewsLoading = false;
+let storyReviewsCache = [];
+let storyReviewsRequestToken = 0;
+
 function updateReviewStars() {
   document.querySelectorAll("#reviewRating button").forEach(button => {
     const value=Number(button.dataset.rating);
@@ -1861,36 +1869,8 @@ function updateReviewStars() {
 document.querySelectorAll("#reviewRating button").forEach(button=>button.addEventListener("click",()=>{
   selectedReviewRating=Number(button.dataset.rating);updateReviewStars();
 }));
-async function loadStoryReviews() {
-  if(!isDatabaseStory||!story?.id||isOfflineMode||!navigator.onLine){
-    $("reviewsPanel").hidden=!isDatabaseStory;
-    $("reviewsStatus").textContent=isDatabaseStory?"Les avis sont indisponibles hors connexion.":"";
-    return;
-  }
-  $("reviewsPanel").hidden=false;$("reviewsStatus").textContent="Chargement des avis…";
-  const [reviewResult,statsResult]=await Promise.all([
-    supabase.from("novelia_story_reviews")
-      .select("id,user_id,rating,title,body,created_at,profiles(username,display_name)")
-      .eq("story_id",story.id).eq("moderation_hidden",false).order("created_at",{ascending:false}).limit(100),
-    supabase.from("novelia_story_review_stats").select("review_count,average_rating").eq("story_id",story.id).maybeSingle()
-  ]);
-  if(reviewResult.error){$("reviewsStatus").textContent="Impossible de charger les avis : "+reviewResult.error.message;return;}
-  const reviews=reviewResult.data||[];
-  const total=Number(statsResult.data?.review_count??reviews.length);
-  const average=Number(statsResult.data?.average_rating??(reviews.length?reviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/reviews.length:0));
-  $("reviewsSummary").replaceChildren();
-  const avg=document.createElement("strong");avg.className="reviews-average";avg.textContent=total?average.toFixed(1)+"/5":"—";
-  const count=document.createElement("span");count.textContent=total+" avis · "+(total?"Moyenne de toutes les notes":"Pas encore de note");
-  $("reviewsSummary").append(avg,count);
-  const mine=reviews.find(r=>r.user_id===currentUser?.id);myStoryReviewId=mine?.id||null;
-  $("reviewForm").hidden=!currentUser||story.authorId===currentUser.id;
-  $("loginReviewNotice").hidden=Boolean(currentUser)||story.authorId===currentUser.id;
-  $("reviewFormHeading").textContent=mine?"Modifier mon avis":"Donner mon avis";
-  $("submitReview").textContent=mine?"Mettre à jour mon avis":"Publier mon avis";
-  if(mine){selectedReviewRating=Number(mine.rating);$("reviewTitle").value=mine.title||"";$("reviewBody").value=mine.body||"";}
-  else{selectedReviewRating=0;$("reviewTitle").value="";$("reviewBody").value="";}
-  updateReviewStars();
-  $("reviewsStatus").textContent=reviews.length?"":"Sois le premier à donner ton avis sur cette œuvre.";
+
+function renderStoryReviews(reviews) {
   $("reviewsList").replaceChildren();
   reviews.forEach(review=>{
     const profile=Array.isArray(review.profiles)?review.profiles[0]:review.profiles;
@@ -1904,14 +1884,100 @@ async function loadStoryReviews() {
     reportButton.type="button";reportButton.className="button secondary report-button";reportButton.textContent="Signaler cet avis";
     reportButton.addEventListener("click",()=>openReportModal({type:"review",id:review.id,title:story.title+" — avis de "+author.textContent,excerpt:review.body||""}));
     card.append(reportButton);
-    if(currentUser?.id===review.user_id){const remove=document.createElement("button");remove.type="button";remove.className="button secondary";remove.textContent="Supprimer mon avis";remove.addEventListener("click",async()=>{
-      if(!confirm("Supprimer ton avis ?"))return;
-      const {error:deleteError}=await supabase.from("novelia_story_reviews").delete().eq("id",review.id);
-      if(deleteError){$("reviewsStatus").textContent="Suppression impossible : "+deleteError.message;return;}await loadStoryReviews();
-    });card.append(remove);}
+    if(currentUser?.id===review.user_id){
+      const remove=document.createElement("button");remove.type="button";remove.className="button secondary";remove.textContent="Supprimer mon avis";
+      remove.addEventListener("click",async()=>{
+        if(!confirm("Supprimer ton avis ?"))return;
+        remove.disabled=true;
+        const {error:deleteError}=await supabase.from("novelia_story_reviews").delete().eq("id",review.id);
+        if(deleteError){remove.disabled=false;$("reviewsStatus").textContent="Suppression impossible : "+deleteError.message;return;}
+        await loadStoryReviews({reset:true});
+      });
+      card.append(remove);
+    }
     $("reviewsList").append(card);
   });
 }
+
+async function loadStoryReviews({reset=true}={}) {
+  if(!isDatabaseStory||!story?.id||isOfflineMode||!navigator.onLine){
+    $("reviewsPanel").hidden=!isDatabaseStory;
+    $("reviewsStatus").textContent=isDatabaseStory?"Les avis sont indisponibles hors connexion.":"";
+    $("loadMoreReviews").hidden=true;
+    return;
+  }
+  if(storyReviewsLoading&&!reset)return;
+  if(reset){
+    storyReviewsRequestToken++;
+    storyReviewsOffset=0;
+    storyReviewsHasMore=false;
+    storyReviewsCache=[];
+  }
+  const token=storyReviewsRequestToken;
+  storyReviewsLoading=true;
+  $("reviewsPanel").hidden=false;
+  $("reviewsStatus").textContent=reset?"Chargement des avis…":"Chargement d’autres avis…";
+  $("loadMoreReviews").disabled=true;
+  try {
+    const from=storyReviewsOffset;
+    const to=from+STORY_REVIEWS_PAGE_SIZE-1;
+    const requests=[
+      supabase.from("novelia_story_reviews")
+        .select("id,user_id,rating,title,body,created_at,profiles(username,display_name)")
+        .eq("story_id",story.id).eq("moderation_hidden",false)
+        .order("created_at",{ascending:false}).order("id",{ascending:false})
+        .range(from,to),
+      supabase.from("novelia_story_review_stats").select("review_count,average_rating").eq("story_id",story.id).maybeSingle()
+    ];
+    if(reset&&currentUser)requests.push(
+      supabase.from("novelia_story_reviews")
+        .select("id,user_id,rating,title,body,created_at,profiles(username,display_name)")
+        .eq("story_id",story.id).eq("user_id",currentUser.id).maybeSingle()
+    );
+    const results=await Promise.all(requests);
+    if(token!==storyReviewsRequestToken)return;
+    const reviewResult=results[0],statsResult=results[1],mineResult=results[2];
+    if(reviewResult.error)throw reviewResult.error;
+    if(statsResult.error)console.warn("Statistiques des avis indisponibles :",statsResult.error.message);
+    const page=reviewResult.data||[];
+    storyReviewsOffset+=page.length;
+    storyReviewsHasMore=page.length===STORY_REVIEWS_PAGE_SIZE;
+    const reviewsById=new Map(storyReviewsCache.map(review=>[review.id,review]));
+    page.forEach(review=>reviewsById.set(review.id,review));
+    if(reset&&mineResult&&!mineResult.error&&mineResult.data)reviewsById.set(mineResult.data.id,mineResult.data);
+    storyReviewsCache=Array.from(reviewsById.values()).sort((a,b)=>{
+      const dateDiff=new Date(b.created_at).getTime()-new Date(a.created_at).getTime();
+      return dateDiff||String(b.id).localeCompare(String(a.id));
+    });
+    const total=Number(statsResult.data?.review_count??storyReviewsCache.length);
+    const average=Number(statsResult.data?.average_rating??(storyReviewsCache.length?storyReviewsCache.reduce((sum,r)=>sum+Number(r.rating||0),0)/storyReviewsCache.length:0));
+    $("reviewsSummary").replaceChildren();
+    const avg=document.createElement("strong");avg.className="reviews-average";avg.textContent=total?average.toFixed(1)+"/5":"—";
+    const count=document.createElement("span");count.textContent=total+" avis · "+(total?"Moyenne de toutes les notes":"Pas encore de note");
+    $("reviewsSummary").append(avg,count);
+    const mine=storyReviewsCache.find(r=>r.user_id===currentUser?.id);
+    myStoryReviewId=mine?.id||null;
+    $("reviewForm").hidden=!currentUser||story.authorId===currentUser.id;
+    $("loginReviewNotice").hidden=Boolean(currentUser)||story.authorId===currentUser.id;
+    $("reviewFormHeading").textContent=mine?"Modifier mon avis":"Donner mon avis";
+    $("submitReview").textContent=mine?"Mettre à jour mon avis":"Publier mon avis";
+    if(mine){selectedReviewRating=Number(mine.rating);$("reviewTitle").value=mine.title||"";$("reviewBody").value=mine.body||"";}
+    else if(reset){selectedReviewRating=0;$("reviewTitle").value="";$("reviewBody").value="";}
+    updateReviewStars();
+    renderStoryReviews(storyReviewsCache);
+    $("reviewsStatus").textContent=storyReviewsCache.length?"":"Sois le premier à donner ton avis sur cette œuvre.";
+    $("loadMoreReviews").hidden=!storyReviewsHasMore;
+  } catch(error) {
+    if(token===storyReviewsRequestToken)$("reviewsStatus").textContent="Impossible de charger les avis : "+(error.message||error);
+  } finally {
+    if(token===storyReviewsRequestToken){
+      storyReviewsLoading=false;
+      $("loadMoreReviews").disabled=false;
+    }
+  }
+}
+$("loadMoreReviews").addEventListener("click",()=>loadStoryReviews({reset:false}));
+
 $("reviewForm").addEventListener("submit",async event=>{
   event.preventDefault();if(!currentUser||!isDatabaseStory||!story?.id)return;
   const body=$("reviewBody").value.trim();
@@ -1919,12 +1985,18 @@ $("reviewForm").addEventListener("submit",async event=>{
   if(body.length<20){$("reviewsStatus").textContent="Ton avis doit contenir au moins 20 caractères.";return;}
   const button=$("submitReview");button.disabled=true;
   const payload={story_id:story.id,user_id:currentUser.id,rating:selectedReviewRating,title:$("reviewTitle").value.trim()||null,body};
-  const result=myStoryReviewId
-    ?await supabase.from("novelia_story_reviews").update({rating:payload.rating,title:payload.title,body:payload.body}).eq("id",myStoryReviewId)
-    :await supabase.from("novelia_story_reviews").insert(payload);
-  button.disabled=false;
-  if(result.error){$("reviewsStatus").textContent="Publication impossible : "+result.error.message;return;}
-  $("reviewsStatus").textContent="Ton avis a été enregistré.";await loadStoryReviews();
+  try {
+    const result=myStoryReviewId
+      ?await supabase.from("novelia_story_reviews").update({rating:payload.rating,title:payload.title,body:payload.body}).eq("id",myStoryReviewId)
+      :await supabase.from("novelia_story_reviews").insert(payload);
+    if(result.error)throw result.error;
+    $("reviewsStatus").textContent="Ton avis a été enregistré.";
+    await loadStoryReviews({reset:true});
+  } catch(error) {
+    $("reviewsStatus").textContent="Publication impossible : "+(error.message||error);
+  } finally {
+    button.disabled=false;
+  }
 });
 
 async function refreshUser() {
