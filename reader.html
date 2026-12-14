@@ -2000,9 +2000,10 @@ let commentsOffset = 0;
 let commentsHasMore = false;
 let commentsLoading = false;
 let commentsChapterId = null;
+let commentsRequestToken = 0;
 
 async function loadComments({reset = true} = {}) {
-  if (!isDatabaseStory || !chapters[currentChapter]?.id || commentsLoading) return;
+  if (!isDatabaseStory || !chapters[currentChapter]?.id || (commentsLoading && !reset)) return;
   if (isOfflineMode || !navigator.onLine) {
     $("commentsList").replaceChildren();
     $("commentsStatus").textContent = "Commentaires indisponibles hors connexion. Ils réapparaîtront dès le retour d’Internet.";
@@ -2011,6 +2012,7 @@ async function loadComments({reset = true} = {}) {
   }
 
   const chapterId = chapters[currentChapter].id;
+  const requestToken = ++commentsRequestToken;
   if (reset || commentsChapterId !== chapterId) {
     commentsCache = [];
     commentsOffset = 0;
@@ -2034,7 +2036,7 @@ async function loadComments({reset = true} = {}) {
       .order("id", {ascending:true})
       .range(from, to);
 
-    if (chapters[currentChapter]?.id !== chapterId || commentsChapterId !== chapterId) return;
+    if (requestToken !== commentsRequestToken || chapters[currentChapter]?.id !== chapterId || commentsChapterId !== chapterId) return;
     if (error) throw error;
 
     const page = data || [];
@@ -2146,8 +2148,10 @@ async function loadComments({reset = true} = {}) {
   } catch (error) {
     if (commentsChapterId === chapterId) $("commentsStatus").textContent = "Impossible de charger les commentaires : " + (error?.message || "erreur inconnue");
   } finally {
-    commentsLoading = false;
-    $("loadMoreComments").disabled = false;
+    if (requestToken === commentsRequestToken) {
+      commentsLoading = false;
+      $("loadMoreComments").disabled = false;
+    }
   }
 }
 
