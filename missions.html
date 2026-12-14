@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#c3941c">
+  <title>Centre des missions — Stelloria</title>
+  <link rel="stylesheet" href="theme-gold.css">
+  <link rel="stylesheet" href="palette.css?v=3">
+  <link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
+  <script src="./auth-gate.js?v=2" defer></script>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;padding:18px 14px 34px;background:#fbf8f1;color:#392b08;font-family:Arial,sans-serif}
+    main{max-width:760px;margin:0 auto}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 18px}
+    a{color:#80600f}
+    .back{text-decoration:none;font-weight:700}
+    h1{font-size:25px;margin:0;color:#72530d}
+    .intro{color:#675937;line-height:1.55;margin:8px 0 18px}
+    .panel{background:#fffdf8;border:1px solid #ede0c1;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #392b0808}
+    h2{font-size:19px;margin:0 0 8px;color:#76570e}
+    .hint{font-size:13px;line-height:1.5;color:#746442;margin:0 0 14px}
+    .mission{display:flex;align-items:flex-start;gap:13px}
+    .symbol{flex:0 0 44px;height:44px;border-radius:13px;background:#f5ebd2;display:grid;place-items:center;font-size:23px}
+    .content{flex:1;min-width:0}
+    .content h2{margin:0 0 5px}
+    .content p{font-size:13px;line-height:1.5;color:#746442;margin:0 0 10px}
+    .reward{font-weight:800;color:#8a6510;white-space:nowrap}
+    .status{font-size:12px;color:#6a5c3d;margin:0 0 10px}
+    .status.done{color:#267342;font-weight:700}
+    .action{display:inline-block;border-radius:10px;background:#c3941c;color:#211b18;text-decoration:none;padding:10px 13px;font-weight:800;font-size:13px}
+    .action.disabled{background:#e9dfc6;color:#756746;pointer-events:none}
+    .note{font-size:12px;line-height:1.5;color:#786b50;margin:12px 0 0}
+    .wallet-link{display:inline-block;margin-top:8px;font-weight:700;text-decoration:none}
+    #pageStatus{font-size:13px;color:#746442;min-height:18px}
+    @media(min-width:560px){body{padding:28px 20px}.panel{padding:22px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="back" href="coins.html">← Mon portefeuille</a><span aria-hidden="true">✦ Stelloria</span></div>
+  <h1>Centre des missions</h1>
+  <p class="intro">Participe à la vie de Stelloria et gagne des Coins supplémentaires. Les récompenses sont créditées automatiquement lorsque l’action est validée.</p>
+  <p id="pageStatus" role="status" aria-live="polite">Chargement des missions…</p>
+
+  <section class="panel">
+    <div class="mission">
+      <div class="symbol" aria-hidden="true">💬</div>
+      <div class="content">
+        <h2>Un commentaire qui compte</h2>
+        <p>Partage un avis constructif sur un chapitre publié. Le commentaire doit contenir au moins 40 caractères et ne pas porter sur ta propre histoire.</p>
+        <p class="status" id="commentStatus">Vérification…</p>
+        <a class="action" href="discovery.html">Découvrir une histoire</a>
+      </div>
+      <div class="reward">+5 ✦</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="mission">
+      <div class="symbol" aria-hidden="true">🌸</div>
+      <div class="content">
+        <h2>Participer à la Galerie Enchantée</h2>
+        <p>Vote pour une œuvre pendant une édition ouverte. Un seul bonus est accordé par membre et par édition, même si tu votes pour plusieurs œuvres.</p>
+        <p class="status" id="galleryStatus">Vérification…</p>
+        <a class="action" id="galleryLink" href="enchanted-gallery.html">Ouvrir la Galerie Enchantée</a>
+      </div>
+      <div class="reward">+10 ✦</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Comment ça fonctionne ?</h2>
+    <p class="hint">Les missions sont contrôlées par Stelloria. Il n’existe pas de bouton pour réclamer manuellement les bonus : le portefeuille est crédité après validation de l’action.</p>
+    <p class="note">Les récompenses sont gratuites, personnelles et non transférables. Les commentaires courts, les commentaires sur ses propres histoires et les votes hors période ne donnent pas de Coins.</p>
+    <a class="wallet-link" href="coins.html">Voir mon solde et mon historique →</a>
+  </section>
+</main>
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+  const supabase = createClient(
+    "https://czwaokqpqgrghxeeyguq.supabase.co",
+    "sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"
+  );
+  const $ = id => document.getElementById(id);
+
+  async function init() {
+    const { data:auth, error:authError } = await supabase.auth.getUser();
+    if (authError || !auth?.user) {
+      window.location.replace("login.html?next=" + encodeURIComponent("missions.html"));
+      return;
+    }
+    const { data, error } = await supabase.rpc("novelia_get_coin_missions");
+    if (error) {
+      $("pageStatus").textContent = "Les missions sont momentanément indisponibles. Réessaie plus tard.";
+      $("commentStatus").textContent = "Statut indisponible.";
+      $("galleryStatus").textContent = "Statut indisponible.";
+      return;
+    }
+    const result = typeof data === "string" ? JSON.parse(data) : data;
+    $("commentStatus").textContent = result.daily_comment.completed
+      ? "Mission accomplie aujourd’hui : 5 Coins déjà crédités."
+      : "À accomplir aujourd’hui — récompense versée automatiquement.";
+    if (result.daily_comment.completed) $("commentStatus").classList.add("done");
+
+    if (!result.gallery_vote.available) {
+      $("galleryStatus").textContent = "Aucune édition ouverte pour le moment. Reviens pendant une prochaine édition.";
+      $("galleryLink").classList.add("disabled");
+      $("galleryLink").setAttribute("aria-disabled","true");
+      $("galleryLink").textContent = "Aucune édition ouverte";
+    } else {
+      const title = result.gallery_vote.edition_title ? " — " + result.gallery_vote.edition_title : "";
+      $("galleryStatus").textContent = result.gallery_vote.completed
+        ? "Mission accomplie pour cette édition : 10 Coins déjà crédités." + title
+        : "Édition ouverte" + title + " — bonus disponible après ton premier vote.";
+      if (result.gallery_vote.completed) $("galleryStatus").classList.add("done");
+    }
+    $("pageStatus").textContent = "Missions actualisées selon l’heure du Togo.";
+  }
+  init();
+</script>
+<script src="bottom-nav.js" defer></script>
+<script src="./analytics.js" defer></script>
+</body>
+</html>
