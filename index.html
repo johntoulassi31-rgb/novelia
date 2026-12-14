@@ -1505,6 +1505,10 @@ logoutButton.addEventListener("click", async () => {
   message.textContent = "Tu es déconnecté de Stelloria.";
 });
 
+// Charge les œuvres indépendamment de la synchronisation du compte :
+ // une session lente ou bloquée ne doit jamais laisser l’accueil vide.
+const homeStoriesPromise = loadPublishedStories();
+
 try {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) {
@@ -1527,8 +1531,10 @@ supabase.auth.onAuthStateChange((_event, session) => {
 
 updateFavoriteButtons();
 $("homeLoadMore").addEventListener("click", loadMoreHomeStories);
-await loadPublishedStories();
-filterStories();
+await homeStoriesPromise;
+if (currentUser && loadedHomeStories.length) {
+  await loadHomeShelves(loadedHomeStories);
+}
 </script>
 <p style="text-align:center;padding:24px 16px;font-size:13px"><a href="ambassadeur.html" style="color:#9a7414">Devenir ambassadeur</a> · <a href="confidentialite.html" style="color:#7d6835">Politique de confidentialité</a> · <a href="copyright.html" style="color:#7d6835">Droits d’auteur</a></p>
 <script>
