@@ -53,10 +53,18 @@ h2{font-size:19px;margin:0 0 8px;color:#76570e}.hint{font-size:13px;line-height:
 <p class="status" id="chapterStatus">Calcul de ta progression…</p><div class="progress" aria-hidden="true"><span id="chapterProgress"></span></div>
 <p class="note" id="chapterCount">—</p><a class="action" href="write.html">Gérer mes chapitres</a></div><div class="reward">+3 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"> / 4 chap.</div></div></section>
 
+<section class="panel"><div class="mission"><div class="symbol" aria-hidden="true">⭐</div><div class="content">
+<h2>Donner un avis de lecture constructif</h2><p>Rédige un avis d’au moins 80 caractères sur un roman publié par un autre auteur. Une seule récompense par semaine, après validation automatique.</p>
+<p class="status" id="reviewStatus">Vérification…</p><a class="action" href="discovery.html">Choisir un roman à découvrir</a></div><div class="reward">+5 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"></div></div></section>
+
+<section class="panel"><div class="mission"><div class="symbol" aria-hidden="true">🧭</div><div class="content">
+<h2>Découvrir un nouvel auteur</h2><p>Abonne-toi à un auteur qui possède au moins une histoire publiée. Une seule récompense par semaine, pour encourager de vraies découvertes.</p>
+<p class="status" id="followStatus">Vérification…</p><a class="action" href="authors.html">Explorer les auteurs</a></div><div class="reward">+3 <img class="coin-reward" src="./icons/stelloria-coin.svg" alt="Coins"></div></div></section>
+
 <section class="jury-banner" aria-labelledby="juryTitle"><div><h2 id="juryTitle">✦ Stelloria recrute son prochain jury</h2><p>Tu aimes lire, analyser les récits et donner des avis constructifs ? Rejoins l’équipe de jurés et participe à la sélection des œuvres lors des concours.</p></div><a class="action" href="jury-candidature.html">Déposer ma candidature</a></section>
 
 <section class="panel"><h2>Comment ça fonctionne ?</h2><p class="hint">Les missions sont contrôlées par Stelloria. Aucun bouton ne permet de réclamer manuellement les récompenses : le portefeuille est crédité après validation automatique.</p>
-<p class="note">Les Coins sont gratuits, personnels et non transférables. Les invitations sont validées après confirmation de l’adresse e-mail. Les récompenses de publication sont calculées à partir des preuves de publication enregistrées par Stelloria.</p>
+<p class="note">Les Coins sont gratuits, personnels et non transférables. Les invitations sont validées après confirmation de l’adresse e-mail. Les avis et abonnements sont récompensés au maximum une fois par semaine. Les récompenses de publication sont calculées à partir des preuves de publication enregistrées par Stelloria.</p>
 <a class="wallet-link" href="coins.html">Voir mon solde et mon historique →</a></section>
 </main>
 <script type="module">
@@ -67,11 +75,19 @@ async function init(){
  const {data:auth,error:authError}=await supabase.auth.getUser();
  if(authError||!auth?.user){window.location.replace("login.html?next="+encodeURIComponent("missions.html"));return;}
  const [base,expanded]=await Promise.all([supabase.rpc("novelia_get_coin_missions"),supabase.rpc("novelia_get_expanded_missions")]);
- if(base.error||expanded.error){$("pageStatus").textContent="Les missions sont momentanément indisponibles. Réessaie plus tard.";for(const id of ["commentStatus","galleryStatus","inviteStatus","storyStatus","chapterStatus"])$(id).textContent="Statut indisponible.";return;}
+ if(base.error||expanded.error){$("pageStatus").textContent="Les missions sont momentanément indisponibles. Réessaie plus tard.";for(const id of ["commentStatus","galleryStatus","inviteStatus","storyStatus","chapterStatus","reviewStatus","followStatus"])$(id).textContent="Statut indisponible.";return;}
  const result=typeof base.data==="string"?JSON.parse(base.data):base.data;
  const extra=typeof expanded.data==="string"?JSON.parse(expanded.data):expanded.data;
  $("commentStatus").textContent=result.daily_comment.completed?"Mission accomplie aujourd’hui : 5 Coins déjà crédités.":"À accomplir aujourd’hui — récompense versée automatiquement.";
  if(result.daily_comment.completed)$("commentStatus").classList.add("done");
+ $("reviewStatus").textContent=result.weekly_story_review?.completed
+   ?"Mission accomplie cette semaine : 5 Coins déjà crédités."
+   :"À accomplir : publier un avis d’au moins 80 caractères sur un roman d’un autre auteur. Bonus hebdomadaire automatique.";
+ if(result.weekly_story_review?.completed)$("reviewStatus").classList.add("done");
+ $("followStatus").textContent=result.weekly_author_follow?.completed
+   ?"Mission accomplie cette semaine : 3 Coins déjà crédités."
+   :"À accomplir : suivre un auteur ayant au moins une histoire publiée. Bonus hebdomadaire automatique.";
+ if(result.weekly_author_follow?.completed)$("followStatus").classList.add("done");
  if(!result.gallery_vote.available){$("galleryStatus").textContent="Aucune édition ouverte pour le moment."; $("galleryLink").classList.add("disabled");$("galleryLink").setAttribute("aria-disabled","true");$("galleryLink").textContent="Aucune édition ouverte";}
  else{$("galleryStatus").textContent=result.gallery_vote.completed?"Mission accomplie pour cette édition : 10 Coins déjà crédités.":"Édition ouverte — bonus après ton premier vote.";if(result.gallery_vote.completed)$("galleryStatus").classList.add("done");}
  const inviteUrl=new URL("login.html",location.href);inviteUrl.searchParams.set("ref",extra.invite_code);
