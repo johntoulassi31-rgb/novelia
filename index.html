@@ -830,10 +830,44 @@ async function loadHomeShelves(dbStories) {
   };
 
   let followedIds = new Set();
-  if (currentUser) {
-    const { data, error } = await supabase.from("follows")
-      .select("followed_id").eq("follower_id", currentUser.id).limit(1000);
-    if (!error) followedIds = new Set((data || []).map(row => String(row.followed_id)));
+  let readingIds = new Set();
+  let progressByStory = new Map();
+  let libraryIds = new Set();
+  let preferredGenres = new Map();
+  if (currentUser && !stories.every(story => story.isDemo)) {
+    const [followsResult, historyResult, progressResult, libraryResult] = await Promise.all([
+      supabase.from("follows").select("followed_id").eq("follower_id", currentUser.id).limit(1000),
+      supabase.from("reading_history").select("story_key,last_read_at").eq("user_id", currentUser.id).order("last_read_at", {ascending:false}).limit(1000),
+      supabase.from("novelia_reading_progress").select("story_id,progress_percent,updated_at").eq("user_id", currentUser.id).order("updated_at", {ascending:false}).limit(1000),
+      supabase.from("user_library").select("story_key,is_favorite,is_archived").eq("user_id", currentUser.id).eq("is_archived", false).limit(1000)
+    ]);
+    if (!followsResult.error) followedIds = new Set((followsResult.data || []).map(row => String(row.followed_id)));
+    if (!historyResult.error) (historyResult.data || []).forEach((row,index) => {
+      const id = String(row.story_key || "").replace(/^db_/, "");
+      if (id) readingIds.add(id);
+      const story = stories.find(item => String(item.id) === id);
+      if (story?.genre) preferredGenres.set(story.genre, (preferredGenres.get(story.genre) || 0) + Math.max(1, 5 - Math.floor(index / 5)));
+    });
+    if (!progressResult.error) (progressResult.data || []).forEach(row => {
+      const id = String(row.story_id);
+      const previous = progressByStory.get(id);
+      if (!previous || Date.parse(row.updated_at || "") > Date.parse(previous.updated_at || "")) progressByStory.set(id, row);
+    });
+    if (!libraryResult.error) (libraryResult.data || []).forEach(row => {
+      const id = String(row.story_key || "").replace(/^db_/, "");
+      if (id) libraryIds.add(id);
+      if (row.is_favorite) {
+        const story = stories.find(item => String(item.id) === id);
+        if (story?.genre) preferredGenres.set(story.genre, (preferredGenres.get(story.genre) || 0) + 4);
+      }
+    });
+    stories.forEach(story => {
+      const progress = Number(progressByStory.get(String(story.id))?.progress_percent || 0);
+      if (progress > 0 && story.genre) preferredGenres.set(story.genre, (preferredGenres.get(story.genre) || 0) + (progress >= 80 ? 4 : progress >= 25 ? 2 : 1));
+      if ((likedStoryIds.has(String(story.id)) || favorites.includes(String(story.id))) && story.genre) {
+        preferredGenres.set(story.genre, (preferredGenres.get(story.genre) || 0) + 3);
+      }
+    });
   }
   const followed = stories.filter(story => !story.isDemo && followedIds.has(String(story.author_id)));
   const followedShelfRows = followed;
@@ -842,24 +876,43 @@ async function loadHomeShelves(dbStories) {
   const followedTitle = document.getElementById("followedTitle");
   if (followedTitle && !followed.length) followedTitle.textContent = "Découvre les auteurs à suivre";
 
-  let preferredGenres = new Map();
-  if (currentUser) {
-    const liked = stories.filter(story => likedStoryIds.has(String(story.id)) || favorites.includes(String(story.id)));
-    liked.forEach(story => {
-      if (story.genre) preferredGenres.set(story.genre, (preferredGenres.get(story.genre) || 0) + 1);
-    });
-  }
   const bestGenre = [...preferredGenres.entries()].sort((a,b) => b[1]-a[1])[0]?.[0] || null;
   const recommended = stories.filter(story => !story.isDemo).map(story => {
+    const id = String(story.id);
+    const progress = Number(progressByStory.get(id)?.progress_percent || 0);
+    const ageDays = Math.max(0, (Date.now() - (Date.parse(story.created_at || "") || Date.now())) / 86400000);
     let score = recentScore(story);
-    if (bestGenre && story.genre === bestGenre) score += 25;
-    if (followedIds.has(String(story.author_id))) score += 40;
-    if (likedStoryIds.has(String(story.id))) score -= 30;
+    score += (preferredGenres.get(story.genre) || 0) * 5;
+    if (followedIds.has(String(story.author_id))) score += 28;
+    if (likedStoryIds.has(id)) score -= 35;
+    if (libraryIds.has(id)) score -= 12;
+    if (progress >= 95) score -= 30;
+    else if (progress >= 25) score -= 8;
+    if (ageDays <= 14) score += 8;
     return {...story, _score:score};
   }).sort((a,b) => b._score-a._score);
 
+  const rankedRecommended = [];
+  const authorCounts = new Map();
+  const genreCounts = new Map();
+  const remaining = [...recommended];
+  while (remaining.length && rankedRecommended.length < 12) {
+    let bestIndex = 0, bestScore = -Infinity;
+    remaining.forEach((story,index) => {
+      const author = String(story.author_id || "unknown");
+      const genre = String(story.genre || "Autre");
+      const adjusted = story._score - Math.max(0, (authorCounts.get(author) || 0) - 1) * 18
+        - Math.max(0, (genreCounts.get(genre) || 0) - 2) * 8;
+      if (adjusted > bestScore) { bestScore = adjusted; bestIndex = index; }
+    });
+    const [chosen] = remaining.splice(bestIndex,1);
+    rankedRecommended.push(chosen);
+    const author = String(chosen.author_id || "unknown");
+    const genre = String(chosen.genre || "Autre");
+    authorCounts.set(author,(authorCounts.get(author)||0)+1);
+    genreCounts.set(genre,(genreCounts.get(genre)||0)+1);
+  }
   const source = stories;
-  const rankedRecommended = recommended.length ? recommended : source.slice().sort((a,b) => recentScore(b)-recentScore(a));
   renderShelf("recommendedShelf", rankedRecommended);
   renderSpotlight(rankedRecommended[0] || null);
   renderShelf("followedShelf", followedShelfRows);
