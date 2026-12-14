@@ -386,7 +386,8 @@ async function loadDiscovery() {
       const recommendationReason = genreAffinity > 0 ? "Selon tes genres préférés"
         : formatAffinity > 0 ? "Selon tes formats de lecture"
         : ageDays <= 14 ? "Nouvelle découverte"
-        : s.likesCount <= 5 ? "À découvrir";
+        : s.likesCount <= 5 ? "À découvrir"
+        : "À explorer";
       return {...s, recommendationScore: score, recommendationReason, explorationBoost, impressions:metrics.impressions, clicks:metrics.clicks, clickRate};
     });
     const personal = selectDiverseRecommendations(scoredPersonal, 12);
