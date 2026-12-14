@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f0df">
+<meta name="description" content="Les salons, forums et groupes de la communauté Stelloria Plumes.">
+<meta name="robots" content="noindex,nofollow">
+<title>Stelloria Community — Salons et forums</title>
+<link rel="stylesheet" href="theme-gold.css">
+<link rel="stylesheet" href="palette.css?v=3">
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
+<script src="./auth-gate.js?v=2" defer></script>
+<style>
+:root{--bg:#fbf8f1;--panel:#fffdf8;--soft:#f4ecd9;--line:#eadfc8;--ink:#392b08;--muted:#776844;--gold:#a77c17;--gold2:#c3941c;--danger:#8b2920}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Arial,sans-serif}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(14px,calc((100vw - 1180px)/2));background:#fbf8f1ed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.brand{font-weight:900;letter-spacing:.8px;color:var(--gold);text-decoration:none}.topnav{display:flex;gap:12px;flex-wrap:wrap}.topnav a{color:#654d13;text-decoration:none;font-weight:700;font-size:12px}
+.shell{max-width:1180px;margin:22px auto;padding:0 14px 70px}.hero{padding:22px;border:1px solid #e6d9b9;border-radius:20px;background:radial-gradient(circle at 90% 15%,#e5d6ae 0,transparent 35%),linear-gradient(130deg,#f0e5ca,#fffaf0);margin-bottom:16px}.eyebrow{color:#8a6a18;font-size:11px;font-weight:800;letter-spacing:1.6px}.hero h1{margin:5px 0;color:#745610;font:700 clamp(25px,5vw,38px) Georgia,serif}.hero p{margin:0;color:#6c5a32;max-width:720px}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr) 230px;gap:14px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}.panel h2{font-size:16px;color:#795d14;margin:0 0 12px}.sidebar{position:sticky;top:76px}.room-list{display:grid;gap:5px}.room{width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}.room:hover{background:#f8f1e2}.room.active{background:#f2e7cc;border-color:#d9c48d;color:#644b0f;font-weight:800}.room-icon{width:29px;height:29px;display:grid;place-items:center;background:#eee3c7;border-radius:9px;flex:0 0 29px}.room-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.room-count{font-size:10px;color:var(--muted)}.muted{color:var(--muted)}.tiny{font-size:11px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.btn{border:0;border-radius:9px;padding:10px 13px;background:var(--gold2);color:#2a2011;font-weight:800;cursor:pointer;font-size:12px}.btn.secondary{background:var(--soft);border:1px solid #d9c99f;color:#5b4510}.btn.danger{background:#f4e3de;color:var(--danger);border:1px solid #e6c8bf}.btn:disabled{opacity:.55;cursor:wait}.status{min-height:19px;margin:8px 0;color:var(--muted);overflow-wrap:anywhere}.status.error{color:var(--danger)}.status.success{color:#28733a}.room-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.room-head h2{font:700 23px Georgia,serif;margin:0 0 3px;color:#755711}.room-head p{margin:0;color:var(--muted);font-size:12px}.composer{border:1px solid var(--line);background:#fcf8ee;border-radius:13px;padding:13px;margin-bottom:15px}.composer label,.modal label{display:block;font-size:12px;font-weight:800;color:#614b12;margin:8px 0 5px}.composer input,.composer textarea,.modal input,.modal textarea,.modal select{width:100%;border:1px solid #d9c99f;border-radius:9px;padding:11px;background:white;color:var(--ink);font:inherit}.composer textarea{min-height:78px;resize:vertical}.composer-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}.feed{display:grid;gap:11px}.post{padding:14px;border:1px solid var(--line);border-radius:14px;background:#fffefa;min-width:0}.post.pinned{border-color:#c9aa5e;background:#fffaf0}.post-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.author{font-weight:800;color:#624b12}.post time{font-size:10px;color:var(--muted)}.post h3{font:700 17px Georgia,serif;margin:8px 0 5px;color:#49370d;overflow-wrap:anywhere}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 10px}.post-actions{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #f0e7d5;padding-top:9px}.post-actions button{border:1px solid #e6dcc6;background:#f8f2e5;color:#5e4915;border-radius:20px;padding:6px 9px;font-size:11px;cursor:pointer}.post-actions button.active{background:#efe0b9;border-color:#c6a34e;font-weight:800}.reply-box{margin:10px 0 0 16px;padding:10px;border-left:2px solid #d5bd7d;background:#fcf8ee;border-radius:0 9px 9px 0}.reply{padding:8px 0;border-bottom:1px solid #eee4d1}.reply:last-child{border:0}.reply p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.reply-form{display:flex;gap:7px;margin-top:8px}.reply-form input{flex:1;min-width:0;border:1px solid #d9c99f;border-radius:8px;padding:9px;font:inherit}.empty{padding:26px 12px;text-align:center;color:var(--muted);border:1px dashed #ddcfad;border-radius:13px}.side-stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0e7d5;font-size:12px}.side-stat strong{color:#775a12}.member-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0e7d5;font-size:12px}.avatar{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#e6d5a9;color:#624b12;font-weight:800;flex:0 0 27px;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.role{font-size:9px;padding:3px 6px;border-radius:20px;background:#f1e6c9;color:#72550e}.modal-backdrop{position:fixed;inset:0;background:#17120dcc;z-index:60;display:grid;place-items:center;padding:16px}.modal-backdrop[hidden]{display:none}.modal{width:min(480px,100%);max-height:90vh;overflow:auto;background:#fffdf8;border:1px solid #d9c99f;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0005}.modal h2{margin:0;color:#795d14}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.hint{font-size:11px;color:var(--muted);line-height:1.5}
+@media(max-width:900px){.layout{grid-template-columns:230px minmax(0,1fr)}.rightbar{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.rightbar .panel{margin:0}}
+@media(max-width:620px){.top{padding:11px 13px}.topnav{gap:8px}.topnav a{font-size:11px}.shell{margin-top:12px}.hero{padding:17px}.layout{grid-template-columns:1fr}.sidebar{position:static}.room-list{display:flex;overflow-x:auto;padding-bottom:5px}.room{flex:0 0 auto;width:auto;max-width:210px}.room-name{max-width:140px}.rightbar{grid-template-columns:1fr}.room-head{flex-direction:column}.post{padding:12px}.reply-box{margin-left:7px}}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="index.html">✦ STELLORIA PLUMES</a>
+<nav class="topnav"><a href="community.html">Fil</a><a href="messages.html">Messages</a><a href="clubs.html">Clubs</a><a href="members.html">Membres</a><a href="menu.html">Menu</a></nav>
+</header>
+<main class="shell">
+<section class="hero"><div class="eyebrow">L'ESPACE DES PASSIONNÉS</div><h1>Stelloria Community</h1><p>Des salons pour échanger, des forums pour débattre et des groupes privés pour bâtir vos propres cercles littéraires.</p></section>
+<div class="layout">
+<aside class="panel sidebar">
+<div class="toolbar"><button class="btn" id="createRoomBtn" type="button">＋ Créer un groupe</button><button class="btn secondary" id="refreshBtn" type="button">Actualiser</button></div>
+<h2>Salons et forums</h2><div id="roomList" class="room-list"><p class="muted tiny">Chargement des salons…</p></div>
+<p class="hint">Les salons publics sont ouverts à tous les membres. Les groupes privés sont accessibles sur invitation.</p>
+</aside>
+<section class="panel">
+<div class="room-head"><div><h2 id="roomTitle">Bienvenue</h2><p id="roomDescription">Choisis un salon pour commencer.</p></div><div id="roomRole"></div></div>
+<div class="toolbar"><button class="btn secondary" id="joinBtn" type="button" hidden>Rejoindre le salon</button><button class="btn secondary" id="inviteBtn" type="button" hidden>Inviter un membre</button><button class="btn secondary" id="membersBtn" type="button" hidden>Voir les membres</button></div>
+<form id="postForm" class="composer" hidden>
+<label id="postTitleLabel" for="postTitle">Sujet (facultatif)</label><input id="postTitle" maxlength="120" placeholder="Donne un titre à ta discussion">
+<label for="postBody">Ton message</label><textarea id="postBody" maxlength="5000" required placeholder="Partage ton idée, ton avis ou ta question…"></textarea>
+<div class="composer-actions"><span class="hint">Respecte les autres membres. Les contenus signalés peuvent être modérés.</span><button class="btn" id="publishBtn" type="submit">Publier</button></div>
+</form>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<div id="feed" class="feed"><div class="empty">Sélectionne un salon dans la liste.</div></div>
+</section>
+<aside class="rightbar">
+<section class="panel"><h2>Ta réputation</h2><div class="side-stat"><span>Publications</span><strong id="myPosts">—</strong></div><div class="side-stat"><span>Réponses</span><strong id="myReplies">—</strong></div><div class="side-stat"><span>Réactions reçues</span><strong id="myReactions">—</strong></div><p class="hint">La réputation valorise l'entraide et les contributions. Elle est indépendante des Coins.</p></section>
+<section class="panel"><h2>Contributeurs actifs</h2><div id="topMembers"><p class="muted tiny">Chargement…</p></div></section>
+</aside>
+</div>
+</main>
+
+<div class="modal-backdrop" id="createModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="createTitle"><h2 id="createTitle">Créer un groupe</h2><form id="createForm">
+<label for="newRoomTitle">Nom du groupe</label><input id="newRoomTitle" maxlength="70" minlength="3" required placeholder="Ex. Les lecteurs du dimanche">
+<label for="newRoomDescription">Présentation</label><textarea id="newRoomDescription" maxlength="500" placeholder="Présente le thème de ton groupe."></textarea>
+<label for="newRoomVisibility">Confidentialité</label><select id="newRoomVisibility"><option value="public">Public — tout le monde peut rejoindre</option><option value="private">Privé — sur invitation</option></select>
+<div class="modal-actions"><button class="btn secondary" id="cancelCreate" type="button">Annuler</button><button class="btn" type="submit">Créer le groupe</button></div></form></section></div>
+<div class="modal-backdrop" id="inviteModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><h2 id="inviteTitle">Inviter un membre</h2><form id="inviteForm"><label for="inviteUsername">Nom d'utilisateur Stelloria</label><input id="inviteUsername" required maxlength="40" placeholder="@pseudo"><p class="hint">Le membre doit déjà posséder un compte Stelloria.</p><div class="modal-actions"><button class="btn secondary" id="cancelInvite" type="button">Annuler</button><button class="btn" type="submit">Envoyer l'invitation</button></div></form></section></div>
+
+<script type="module">
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const supabase=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+const $=id=>document.getElementById(id);
+let user=null,rooms=[],activeRoom=null,activeMembership=null,realtime=null,refreshTimer=null,busy=false;
+const icons={channel:"✦",forum:"☷",group:"♧"};
+const reactionLabels={like:"♡ J’aime",love:"♥ J’adore",laugh:"😂",fire:"🔥",book:"📖"};
+function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function status(message,kind=""){const el=$("status");el.textContent=message;el.className="status "+kind;}
+function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short"}).format(d);}
+function roomSlug(title){return "g-"+title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+"-"+crypto.randomUUID().slice(0,8);}
+function safeUsername(profile){return profile?.display_name||profile?.username||"Membre Stelloria";}
+async function profileMap(ids){const clean=[...new Set(ids.filter(Boolean))];if(!clean.length)return new Map();const {data,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",clean);if(error)throw error;return new Map((data||[]).map(p=>[p.id,p]));}
+async function loadRooms(){
+ const {data,error}=await supabase.from("novelia_community_rooms").select("id,slug,title,description,room_type,visibility,created_by,created_at,is_archived").eq("is_archived",false).order("room_type").order("title");
+ if(error)throw error;rooms=data||[];renderRooms();
+ if(activeRoom){const fresh=rooms.find(r=>r.id===activeRoom.id);if(fresh)await selectRoom(fresh,false);else{activeRoom=null;$("feed").replaceChildren(node("div","empty","Ce salon n'est plus disponible."));}}
+}
+function renderRooms(){
+ const box=$("roomList");box.replaceChildren();
+ if(!rooms.length){box.append(node("p","empty","Aucun salon disponible."));return;}
+ const sections=[["channel","Salons"],["forum","Forums"],["group","Groupes"]];
+ sections.forEach(([type,label])=>{const list=rooms.filter(r=>r.room_type===type);if(!list.length)return;const heading=node("div","tiny muted",label.toUpperCase());heading.style.cssText="font-weight:800;letter-spacing:1px;padding:8px 5px 3px";box.append(heading);list.forEach(r=>{const b=node("button","room"+(activeRoom?.id===r.id?" active":""));b.type="button";b.append(node("span","room-icon",icons[r.room_type]||"✦"),node("span","room-name",r.title),node("span","room-count",r.visibility==="private"?"🔒":""));b.addEventListener("click",()=>selectRoom(r));box.append(b);});});
+}
+async function selectRoom(room,refresh=true){
+ activeRoom=room;renderRooms();$("roomTitle").textContent=room.title;$("roomDescription").textContent=room.description||"Espace de discussion Stelloria.";
+ $("roomRole").replaceChildren();$("postTitleLabel").textContent=room.room_type==="forum"?"Titre du sujet":"Titre (facultatif)";
+ $("postTitle").required=room.room_type==="forum";$("postTitle").placeholder=room.room_type==="forum"?"Ex. Vos romances préférées de l'année":"Donne un titre à ta discussion";
+ activeMembership=null;
+ if(user){const {data,error}=await supabase.from("novelia_community_room_members").select("role").eq("room_id",room.id).eq("user_id",user.id).maybeSingle();if(error)throw error;activeMembership=data;}
+ const isMember=Boolean(activeMembership),leader=["owner","moderator"].includes(activeMembership?.role);
+ $("joinBtn").hidden=room.visibility!=="public"||isMember;$("inviteBtn").hidden=!leader;$("membersBtn").hidden=!isMember;
+ $("postForm").hidden=!user||(!isMember&&room.visibility==="private");
+ $("roomRole").append(node("span","role",activeMembership?.role==="owner"?"Créateur":activeMembership?.role==="moderator"?"Modérateur":isMember?"Membre":room.visibility==="private"?"Privé":"Public"));
+ if(refresh)await loadPosts();
+}
+async function loadPosts(){
+ if(!activeRoom)return;
+ $("feed").replaceChildren(node("div","empty","Chargement des discussions…"));
+ const {data,error}=await supabase.from("novelia_community_posts").select("id,room_id,parent_id,author_id,title,body,created_at,updated_at,is_pinned").eq("room_id",activeRoom.id).is("parent_id",null).order("is_pinned",{ascending:false}).order("created_at",{ascending:false}).limit(50);
+ if(error)throw error;
+ const roots=data||[];if(!roots.length){$("feed").replaceChildren(node("div","empty","Aucune discussion pour le moment. Lance le premier sujet !"));return;}
+ const ids=roots.map(p=>p.id);const [profilesResult,repliesResult,reactionsResult]=await Promise.all([
+  profileMap(roots.map(p=>p.author_id)),
+  supabase.from("novelia_community_posts").select("id,room_id,parent_id,author_id,body,created_at").in("parent_id",ids).order("created_at",{ascending:true}).limit(150),
+  supabase.from("novelia_community_reactions").select("post_id,user_id,reaction").in("post_id",ids)
+ ]);
+ if(repliesResult.error)throw repliesResult.error;if(reactionsResult.error)throw reactionsResult.error;
+ const replyRows=repliesResult.data||[],replyProfiles=await profileMap(replyRows.map(p=>p.author_id));
+ replyProfiles.forEach((v,k)=>profilesResult.set(k,v));
+ const repliesByParent=new Map();replyRows.forEach(r=>{if(!repliesByParent.has(r.parent_id))repliesByParent.set(r.parent_id,[]);repliesByParent.get(r.parent_id).push(r);});
+ const reactionsByPost=new Map();(reactionsResult.data||[]).forEach(r=>{if(!reactionsByPost.has(r.post_id))reactionsByPost.set(r.post_id,[]);reactionsByPost.get(r.post_id).push(r);});
+ const box=$("feed");box.replaceChildren();
+ roots.forEach(post=>box.append(renderPost(post,profilesResult,repliesByParent.get(post.id)||[],reactionsByPost.get(post.id)||[])));
+}
+function renderPost(post,profiles,replies,reactions){
+ const card=node("article","post"+(post.is_pinned?" pinned":"")),profile=profiles.get(post.author_id);
+ const top=node("div","post-top"),author=node("div","author",safeUsername(profile)),date=node("time","",dateLabel(post.created_at));
+ top.append(author,date);card.append(top);
+ if(post.is_pinned)card.append(node("span","role","✦ Sujet épinglé"));
+ if(post.title)card.append(node("h3","",post.title));
+ card.append(node("p","post-body",post.body));
+ const actions=node("div","post-actions");
+ const mine=reactions.filter(r=>r.user_id===user?.id);
+ Object.entries(reactionLabels).forEach(([key,label])=>{const count=reactions.filter(r=>r.reaction===key).length;const b=node("button",mine.some(r=>r.reaction===key)?"active":"",label+(count?" · "+count:""));b.type="button";b.disabled=!user;b.title=user?"Réagir":"Connecte-toi pour réagir";b.addEventListener("click",()=>toggleReaction(post.id,key));actions.append(b);});
+ const replyButton=node("button","","↩ Répondre"+(replies.length?" · "+replies.length:""));replyButton.type="button";replyButton.disabled=!user;replyButton.addEventListener("click",()=>toggleReplyForm(card,post.id));actions.append(replyButton);
+ if(user&&(post.author_id===user.id||["owner","moderator"].includes(activeMembership?.role))){const del=node("button","", "Supprimer");del.type="button";del.addEventListener("click",()=>deletePost(post.id));actions.append(del);}
+ if(user&&["owner","moderator"].includes(activeMembership?.role)){const pin=node("button","",post.is_pinned?"Désépingler":"Épingler");pin.type="button";pin.addEventListener("click",()=>togglePin(post));actions.append(pin);}
+ card.append(actions);
+ if(replies.length){const wrap=node("div","reply-box");replies.forEach(reply=>{const r=node("div","reply"),p=profiles.get(reply.author_id);r.append(node("strong","author",safeUsername(p)),node("time"," tiny",dateLabel(reply.created_at)),node("p","",reply.body));wrap.append(r);});card.append(wrap);}
+ return card;
+}
+function toggleReplyForm(card,parentId){
+ const existing=card.querySelector(".reply-form");if(existing){existing.remove();return;}
+ const form=node("form","reply-form"),input=node("input");input.maxLength=5000;input.required=true;input.placeholder="Écrire une réponse…";const button=node("button","btn","Répondre");button.type="submit";form.append(input,button);form.addEventListener("submit",async e=>{e.preventDefault();button.disabled=true;try{const {error}=await supabase.from("novelia_community_posts").insert({room_id:activeRoom.id,parent_id:parentId,author_id:user.id,body:input.value.trim()});if(error)throw error;await loadPosts();status("Réponse publiée.","success");}catch(err){status("Réponse impossible : "+err.message,"error");button.disabled=false;}});card.append(form);input.focus();
+}
+async function toggleReaction(postId,reaction){
+ if(!user)return;
+ const {data,error}=await supabase.from("novelia_community_reactions").select("post_id").eq("post_id",postId).eq("user_id",user.id).eq("reaction",reaction).maybeSingle();if(error){status(error.message,"error");return;}
+ const result=data?await supabase.from("novelia_community_reactions").delete().eq("post_id",postId).eq("user_id",user.id).eq("reaction",reaction):await supabase.from("novelia_community_reactions").insert({post_id:postId,user_id:user.id,reaction});
+ if(result.error){status("Réaction impossible : "+result.error.message,"error");return;}await loadPosts();
+}
+async function deletePost(id){if(!confirm("Supprimer cette publication et ses réponses ?"))return;const {error}=await supabase.from("novelia_community_posts").delete().eq("id",id);if(error){status("Suppression impossible : "+error.message,"error");return;}await loadPosts();status("Publication supprimée.","success");}
+async function togglePin(post){const {error}=await supabase.from("novelia_community_posts").update({is_pinned:!post.is_pinned,updated_at:new Date().toISOString()}).eq("id",post.id);if(error){status("Action impossible : "+error.message,"error");return;}await loadPosts();}
+$("postForm").addEventListener("submit",async e=>{e.preventDefault();if(!user||!activeRoom)return;const body=$("postBody").value.trim(),title=$("postTitle").value.trim();if(!body)return;if(activeRoom.room_type==="forum"&&!title){status("Ajoute un titre à ton sujet.","error");return;}$("publishBtn").disabled=true;try{const {error}=await supabase.from("novelia_community_posts").insert({room_id:activeRoom.id,author_id:user.id,title:title||null,body});if(error)throw error;$("postForm").reset();await loadPosts();status("Publication ajoutée au salon.","success");}catch(err){status("Publication impossible : "+err.message,"error");}finally{$("publishBtn").disabled=false;}});
+$("joinBtn").addEventListener("click",async()=>{if(!user){location.href="login.html";return;}const b=$("joinBtn");b.disabled=true;try{const {error}=await supabase.from("novelia_community_room_members").insert({room_id:activeRoom.id,user_id:user.id,role:"member"});if(error&&error.code!=="23505")throw error;await selectRoom(activeRoom);status("Tu as rejoint ce salon.","success");}catch(err){status("Impossible de rejoindre le salon : "+err.message,"error");}finally{b.disabled=false;}});
+$("createRoomBtn").addEventListener("click",()=>{$("createModal").hidden=false;$("newRoomTitle").focus();});
+$("cancelCreate").addEventListener("click",()=>{$("createModal").hidden=true;});
+$("createForm").addEventListener("submit",async e=>{e.preventDefault();if(!user){location.href="login.html";return;}const title=$("newRoomTitle").value.trim();const payload={slug:roomSlug(title),title,description:$("newRoomDescription").value.trim(),room_type:"group",visibility:$("newRoomVisibility").value,created_by:user.id};const b=e.submitter;b.disabled=true;try{const {data,error}=await supabase.from("novelia_community_rooms").insert(payload).select("id,slug,title,description,room_type,visibility,created_by,created_at,is_archived").single();if(error)throw error;$("createModal").hidden=true;$("createForm").reset();await loadRooms();await selectRoom(data);status("Groupe créé. Tu en es le créateur.","success");}catch(err){status("Création impossible : "+err.message,"error");}finally{b.disabled=false;}});
+$("inviteBtn").addEventListener("click",()=>{$("inviteModal").hidden=false;$("inviteUsername").focus();});
+$("cancelInvite").addEventListener("click",()=>{$("inviteModal").hidden=true;});
+$("inviteForm").addEventListener("submit",async e=>{e.preventDefault();if(!activeRoom||!user)return;const username=$("inviteUsername").value.trim().replace(/^@/,"");const b=e.submitter;b.disabled=true;try{const {data:profile,error:profileError}=await supabase.from("profiles").select("id,username").ilike("username",username).maybeSingle();if(profileError)throw profileError;if(!profile)throw new Error("Aucun membre trouvé avec ce pseudo.");if(profile.id===user.id)throw new Error("Tu es déjà membre de ce groupe.");const {error}=await supabase.from("novelia_community_room_members").insert({room_id:activeRoom.id,user_id:profile.id,role:"member"});if(error&&error.code!=="23505")throw error;$("inviteModal").hidden=true;$("inviteForm").reset();status("@"+(profile.username||username)+" a été ajouté au groupe.","success");}catch(err){status("Invitation impossible : "+err.message,"error");}finally{b.disabled=false;}});
+$("membersBtn").addEventListener("click",async()=>{if(!activeRoom)return;try{const {data,error}=await supabase.from("novelia_community_room_members").select("user_id,role").eq("room_id",activeRoom.id).order("joined_at");if(error)throw error;const profiles=await profileMap((data||[]).map(x=>x.user_id));const lines=(data||[]).map(m=>"• "+safeUsername(profiles.get(m.user_id))+" — "+m.role).join("\n");alert("Membres de "+activeRoom.title+"\n\n"+(lines||"Aucun membre"));}catch(err){status("Liste des membres indisponible : "+err.message,"error");}});
+async function loadReputation(){
+ if(!user)return;
+ const {data,error}=await supabase.from("novelia_community_reputation").select("user_id,post_count,reply_count,received_reactions,reputation_score").eq("user_id",user.id).maybeSingle();
+ if(error){console.warn("Réputation indisponible",error.message);return;}
+ $("myPosts").textContent=data?.post_count??0;$("myReplies").textContent=data?.reply_count??0;$("myReactions").textContent=data?.received_reactions??0;
+ const {data:top,error:topError}=await supabase.from("novelia_community_reputation").select("user_id,reputation_score").order("reputation_score",{ascending:false}).limit(5);
+ if(topError)throw topError;const profiles=await profileMap((top||[]).map(x=>x.user_id));const box=$("topMembers");box.replaceChildren();
+ if(!top?.length){box.append(node("p","muted tiny","Les premiers contributeurs apparaîtront ici."));return;}
+ top.forEach((item,index)=>{const row=node("div","member-row"),av=node("span","avatar",String(index+1)),name=node("span","",safeUsername(profiles.get(item.user_id))),score=node("strong","",String(item.reputation_score));row.append(av,name,score);box.append(row);});
+}
+async function startRealtime(){
+ if(realtime)supabase.removeChannel(realtime);
+ realtime=supabase.channel("stelloria-community-live").on("postgres_changes",{event:"*",schema:"public",table:"novelia_community_posts"},()=>{if(activeRoom&&!document.hidden)loadPosts().catch(()=>{});loadReputation().catch(()=>{});}).subscribe();
+}
+async function start(){
+ try{const {data,error}=await supabase.auth.getUser();if(error)throw error;user=data.user;
+  if(!user){$("roomRole").textContent="Mode visiteur";$("status").textContent="Tu peux lire les salons publics. Connecte-toi pour publier, réagir ou créer un groupe.";}
+  await loadRooms();await loadReputation();
+  const slug=new URLSearchParams(location.search).get("salon");const initial=rooms.find(r=>r.slug===slug)||rooms.find(r=>r.slug==="general")||rooms[0];if(initial)await selectRoom(initial);
+  if(user){await startRealtime();refreshTimer=setInterval(()=>{if(!document.hidden){loadRooms().catch(()=>{});loadPosts().catch(()=>{});loadReputation().catch(()=>{});}},30000);}
+ }catch(err){$("roomList").replaceChildren(node("p","empty","Impossible de charger la communauté : "+err.message));status("Vérifie la connexion et les autorisations communautaires.","error");}
+}
+$("refreshBtn").addEventListener("click",async()=>{try{await loadRooms();if(activeRoom)await loadPosts();await loadReputation();status("Communauté actualisée.","success");}catch(err){status(err.message,"error");}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeRoom)loadPosts().catch(()=>{});});
+window.addEventListener("beforeunload",()=>{if(refreshTimer)clearInterval(refreshTimer);if(realtime)supabase.removeChannel(realtime);});
+start();
+</script>
+<script src="bottom-nav.js" defer></script>
+<script src="./analytics.js" defer></script>
+</body>
+</html>
