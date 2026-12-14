@@ -47,9 +47,9 @@ async function load(){
  if(!rows.length){$("leaderboardPanel").hidden=true;root.append(el("p","empty","Les dix œuvres seront dévoilées à l’ouverture de l’exposition."));setStatus(submissionOpen?"Les candidatures sont ouvertes.":edition.status==="open"&&now<new Date(edition.opens_at).getTime()?"L’exposition est programmée. Les œuvres seront visibles vendredi à 00 h.":"L’équipe prépare encore la sélection.");return;}
  const voting=edition.status==="open"&&now>=new Date(edition.opens_at).getTime()&&now<new Date(edition.closes_at).getTime();
  const leaderboard=$("leaderboard");leaderboard.replaceChildren();$("leaderboardPanel").hidden=false;
- [...rows].sort((a,b)=>b.points-a.points||a.slot_number-b.slot_number).forEach(entry=>{const item=el("li","");const jump=el("a","rank-link");
+ [...rows].sort((a,b)=>b.points-a.points||a.slot_number-b.slot_number).forEach((entry,rankIndex)=>{const item=el("li","");const jump=el("a","rank-link");
   jump.href="#gallery-entry-"+entry.id;
-  const medal=entry.slot_number===1?"👑":entry.slot_number===2?"🥈":entry.slot_number===3?"🥉":"✧";
+  const medal=rankIndex===0?"👑":rankIndex===1?"🥈":rankIndex===2?"🥉":"✧";
   const label=el("strong","rank-title",medal+" "+(entry.stories?.title||"Histoire sans titre"));
   jump.append(label,el("span","rank-points",entry.points+" pt"+(entry.points>1?"s":"")));
   item.append(jump);leaderboard.append(item);});
