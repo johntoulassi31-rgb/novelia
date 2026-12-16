@@ -64,7 +64,8 @@
     .hint{font-size:13px;opacity:.8;margin:6px 0 0}
     .connected-account{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #ede0c1}.connected-account:first-of-type{border-top:0}.connected-account strong{display:block;color:#705411}.connected-account small{color:#675937}.connected-account button{margin:0;white-space:nowrap}.connected-account button:disabled{opacity:.6}
   .admin-links{display:grid;gap:9px;margin-top:14px}.admin-links a{display:block;padding:13px 14px;border:1px solid #e8d9b5;border-radius:11px;background:#fffaf0;color:#72530d;text-decoration:none;font-weight:bold}.admin-links a:active{transform:scale(.99)}
-  .stats-panel{margin:18px 0;padding:18px;background:#fffdf8;border:1px solid #ede0c1;border-radius:14px}.stats-panel h2{margin:0 0 5px;color:#7d5f12;font-size:19px}.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.stat{padding:12px;border-radius:10px;background:#f8f3e6;display:flex;flex-direction:column;gap:4px}.stat strong{font-size:23px;color:#7d5f12}.stat span{font-size:12px;color:#675937}@media(min-width:560px){.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}.badge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.badge-card{padding:12px;border:1px solid #ede0c1;border-radius:10px;background:#fffaf0;display:flex;gap:10px;align-items:flex-start}.badge-icon{font-size:25px;line-height:1.2}.badge-card strong{display:block;color:#705411;font-size:14px}.badge-card span{display:block;color:#675937;font-size:12px;margin-top:3px}.badge-empty{padding:12px;background:#f8f3e6;border-radius:10px;color:#675937;font-size:13px}@media(max-width:380px){.badge-grid{grid-template-columns:1fr}}.loyalty-panel{margin:18px 0;padding:18px;background:#fffdf8;border:1px solid #ede0c1;border-radius:14px}.loyalty-panel h2{margin:0 0 6px;color:#7d5f12;font-size:19px}.loyalty-rank{display:flex;align-items:center;gap:12px;margin:12px 0}.loyalty-icon{font-size:34px}.loyalty-rank strong{display:block;color:#705411;font-size:17px}.loyalty-rank small{display:block;color:#675937;margin-top:3px}.loyalty-track{height:11px;border-radius:99px;background:#eee5d1;overflow:hidden}.loyalty-fill{height:100%;width:0;background:linear-gradient(90deg,#b58a24,#e4c66e);border-radius:99px;transition:width .25s}.loyalty-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#675937;font-size:12px}</style>
+  .stats-panel{margin:18px 0;padding:18px;background:#fffdf8;border:1px solid #ede0c1;border-radius:14px}.stats-panel h2{margin:0 0 5px;color:#7d5f12;font-size:19px}.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.stat{padding:12px;border-radius:10px;background:#f8f3e6;display:flex;flex-direction:column;gap:4px}.stat strong{font-size:23px;color:#7d5f12}.stat span{font-size:12px;color:#675937}@media(min-width:560px){.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}.badge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.badge-card{padding:12px;border:1px solid #ede0c1;border-radius:10px;background:#fffaf0;display:flex;gap:10px;align-items:flex-start}.badge-icon{font-size:25px;line-height:1.2}.badge-card strong{display:block;color:#705411;font-size:14px}.badge-card span{display:block;color:#675937;font-size:12px;margin-top:3px}.badge-empty{padding:12px;background:#f8f3e6;border-radius:10px;color:#675937;font-size:13px}@media(max-width:380px){.badge-grid{grid-template-columns:1fr}}.loyalty-panel{margin:18px 0;padding:18px;background:#fffdf8;border:1px solid #ede0c1;border-radius:14px}.loyalty-panel h2{margin:0 0 6px;color:#7d5f12;font-size:19px}.loyalty-rank{display:flex;align-items:center;gap:12px;margin:12px 0}.loyalty-icon{font-size:34px}.loyalty-rank strong{display:block;color:#705411;font-size:17px}.loyalty-rank small{display:block;color:#675937;margin-top:3px}.loyalty-track{height:11px;border-radius:99px;background:#eee5d1;overflow:hidden}.loyalty-fill{height:100%;width:0;background:linear-gradient(90deg,#b58a24,#e4c66e);border-radius:99px;transition:width .25s}.loyalty-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#675937;font-size:12px}
+.featured-editor{margin-top:18px;padding:16px;border:1px solid #e6d8b5;border-radius:12px;background:#fffaf0}.featured-choice{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #eee2c8;border-radius:10px;margin:8px 0;background:#fff}.featured-choice input{width:18px;flex:0 0 18px}.featured-choice strong{display:block;color:#705411}.featured-choice small{display:block;color:#675937;margin-top:3px}.featured-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.featured-actions button{margin-top:10px}.featured-note{font-size:12px;color:#675937}</style>
 <link rel="stylesheet" href="theme-gold.css">
 <link rel="stylesheet" href="palette.css?v=3">
 <script src="./auth-gate.js?v=2" defer></script>
@@ -81,6 +82,8 @@
       <p class="hint">Collectionne les cartes Ordinaire, Rare, Épique, Mythique et Légendaire en accomplissant des prouesses.</p>
       <div class="admin-links"><a href="achievements.html">Voir mes diamants et mes cartes de rang →</a></div>
     </section>
+
+    <section class="stats-panel" aria-labelledby="featuredCardsTitle"><h2 id="featuredCardsTitle">✦ Ma Vitrine des prouesses</h2><p class="hint">Choisis jusqu’à trois cartes que les visiteurs verront sur ton profil public. Seules les cartes réellement obtenues sont proposées.</p><div class="featured-editor"><div id="featuredRankCardChoices"><p class="hint">Chargement de ta collection…</p></div><div class="featured-actions"><button type="button" id="saveFeaturedRankCards">Enregistrer ma vitrine</button><span id="featuredRankCardStatus" class="featured-note" role="status" aria-live="polite"></span></div></div></section>
     <section class="stats-panel" aria-labelledby="coinsPanelTitle"><h2 id="coinsPanelTitle">✦ Mon portefeuille Stelloria</h2><p class="hint">Consulte ton solde, récupère ta récompense journalière et retrouve l’historique de tes Coins gratuits.</p><div class="admin-links"><a href="coins.html">Ouvrir mon portefeuille de Coins →</a></div><div class="admin-links"><a href="missions.html">Découvrir les missions Stelloria →</a></div></section>
     <p>Personnalise ton identité sur Stelloria.</p>
 
@@ -434,6 +437,83 @@
       status.textContent = "État des comptes actualisé.";
     }
 
+
+    async function loadFeaturedRankCardEditor() {
+      const box = document.getElementById("featuredRankCardChoices");
+      const status = document.getElementById("featuredRankCardStatus");
+      if (!currentUser || !box) return;
+      box.replaceChildren();
+      status.textContent = "";
+      const [earnedResult, selectedResult] = await Promise.all([
+        supabase.from("novelia_user_rank_cards")
+          .select("achievement_key, card:novelia_rank_card_catalog(title, rank_name, icon, category)")
+          .eq("user_id", currentUser.id),
+        supabase.from("novelia_user_featured_rank_cards")
+          .select("achievement_key, slot")
+          .eq("user_id", currentUser.id)
+          .order("slot", { ascending: true })
+      ]);
+      if (earnedResult.error || selectedResult.error) {
+        box.textContent = "Impossible de charger ta vitrine pour le moment.";
+        return;
+      }
+      const earned = earnedResult.data || [];
+      const selected = new Set((selectedResult.data || []).map(row => row.achievement_key));
+      if (!earned.length) {
+        box.textContent = "Tu n’as pas encore de carte à mettre en avant. Consulte tes prouesses pour en gagner.";
+        return;
+      }
+      earned.sort((a,b) => {
+        const aa = Array.isArray(a.card) ? a.card[0] : a.card;
+        const bb = Array.isArray(b.card) ? b.card[0] : b.card;
+        return (aa?.rank_name || "").localeCompare(bb?.rank_name || "");
+      });
+      const updateLimit = () => {
+        const checks = [...box.querySelectorAll('input[type="checkbox"]')];
+        const count = checks.filter(input => input.checked).length;
+        checks.forEach(input => { input.disabled = !input.checked && count >= 3; });
+        status.textContent = count + " / 3 carte(s) sélectionnée(s).";
+      };
+      earned.forEach(row => {
+        const card = Array.isArray(row.card) ? row.card[0] : row.card;
+        if (!card) return;
+        const label = document.createElement("label");
+        label.className = "featured-choice";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = row.achievement_key;
+        input.checked = selected.has(row.achievement_key);
+        const details = document.createElement("span");
+        const title = document.createElement("strong");
+        title.textContent = (card.icon || "🏅") + " " + (card.title || "Carte de rang");
+        const meta = document.createElement("small");
+        meta.textContent = (card.rank_name || "Rang") + " · " + (card.category || "Prouesse");
+        details.append(title, meta);
+        label.append(input, details);
+        box.append(label);
+        input.addEventListener("change", updateLimit);
+      });
+      updateLimit();
+    }
+
+    document.getElementById("saveFeaturedRankCards").addEventListener("click", async () => {
+      const button = document.getElementById("saveFeaturedRankCards");
+      const status = document.getElementById("featuredRankCardStatus");
+      const keys = [...document.querySelectorAll("#featuredRankCardChoices input:checked")].map(input => input.value);
+      if (keys.length > 3) { status.textContent = "Trois cartes au maximum."; return; }
+      button.disabled = true;
+      status.textContent = "Enregistrement…";
+      const { error } = await supabase.rpc("novelia_set_featured_rank_cards", { p_achievement_keys: keys });
+      button.disabled = false;
+      if (error) {
+        status.textContent = "Enregistrement impossible : " + (error.message || "réessaie.");
+        return;
+      }
+      status.textContent = "Ta vitrine a été mise à jour.";
+      await loadFeaturedRankCardEditor();
+      status.textContent = "Ta vitrine a été mise à jour.";
+    });
+
     async function loadProfile() {
       statusEl.textContent = "Chargement du profil...";
 
@@ -506,6 +586,7 @@
       loadCommunityStats();
       loadLoyaltyLevel();
       loadMyBadges();
+      loadFeaturedRankCardEditor();
       loadContestProfile();
     }
 
