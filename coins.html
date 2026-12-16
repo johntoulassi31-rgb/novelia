@@ -296,6 +296,7 @@
       return;
     }
     try {
+      await supabase.rpc("novelia_refresh_my_rank_cards");
       const diamondResult = await supabase.from("novelia_diamond_wallets").select("balance").eq("user_id", data.user.id).maybeSingle();
       if (!diamondResult.error) $("diamondBalance").textContent = number(diamondResult.data?.balance || 0);
       await loadStatus();
