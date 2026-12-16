@@ -49,7 +49,8 @@
     .ambassador{display:inline-flex;align-items:center;gap:8px;margin:10px auto 0;padding:4px 16px 4px 6px;border-radius:999px;background:#fbf4de;border:1px solid #d4af37;font-weight:bold;color:#7a5c0e;font-size:14px}
     .ambassador img{width:44px;height:44px}
     [hidden]{display:none!important}
-  .profile-badges{padding:0 16px 8px}.profile-badges h2{font-size:18px;color:#7d5f12;margin:8px 0}.badge-list{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 16px}.badge-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6;max-width:100%}.badge-item .icon{font-size:22px}.badge-item strong{display:block;font-size:13px;color:#705411}.badge-item small{display:block;font-size:11px;color:#675937;margin-top:2px}.badge-none{color:#675937;font-size:13px;padding:8px 0}.contest-history-item{display:block;width:100%;padding:12px 14px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6}.contest-history-item strong{display:block;color:#705411;font-size:14px}.contest-history-item small{display:block;color:#675937;margin-top:4px}.contest-history-item .award{display:inline-block;margin:7px 5px 0 0;padding:3px 8px;border:1px solid #d8c99f;border-radius:99px;font-size:12px}.public-loyalty{margin:8px 0 18px;padding:16px;border:1px solid #eadbb7;border-radius:14px;background:linear-gradient(135deg,#fffdf8,#f6edd8)}.public-loyalty-head{display:flex;align-items:center;gap:12px}.public-loyalty-icon{font-size:34px;flex:0 0 auto}.public-loyalty h2{font-size:18px;color:#7d5f12;margin:0 0 5px}.public-loyalty strong{display:block;color:#705411;font-size:16px}.public-loyalty small{display:block;color:#675937;margin-top:3px;line-height:1.4}.public-loyalty-track{height:9px;margin-top:14px;border-radius:99px;background:#e9dfc8;overflow:hidden}.public-loyalty-fill{height:100%;width:0;background:linear-gradient(90deg,#b58a24,#e4c66e);border-radius:99px}.public-loyalty-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:#675937;font-size:12px}.public-loyalty-note{margin:10px 0 0;color:#746442;font-size:11px;line-height:1.4}</style>
+  .profile-badges{padding:0 16px 8px}.profile-badges h2{font-size:18px;color:#7d5f12;margin:8px 0}.badge-list{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 16px}.badge-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6;max-width:100%}.badge-item .icon{font-size:22px}.badge-item strong{display:block;font-size:13px;color:#705411}.badge-item small{display:block;font-size:11px;color:#675937;margin-top:2px}.badge-none{color:#675937;font-size:13px;padding:8px 0}.contest-history-item{display:block;width:100%;padding:12px 14px;border:1px solid #eadbb7;border-radius:12px;background:#f8f3e6}.contest-history-item strong{display:block;color:#705411;font-size:14px}.contest-history-item small{display:block;color:#675937;margin-top:4px}.contest-history-item .award{display:inline-block;margin:7px 5px 0 0;padding:3px 8px;border:1px solid #d8c99f;border-radius:99px;font-size:12px}.public-loyalty{margin:8px 0 18px;padding:16px;border:1px solid #eadbb7;border-radius:14px;background:linear-gradient(135deg,#fffdf8,#f6edd8)}.public-loyalty-head{display:flex;align-items:center;gap:12px}.public-loyalty-icon{font-size:34px;flex:0 0 auto}.public-loyalty h2{font-size:18px;color:#7d5f12;margin:0 0 5px}.public-loyalty strong{display:block;color:#705411;font-size:16px}.public-loyalty small{display:block;color:#675937;margin-top:3px;line-height:1.4}.public-loyalty-track{height:9px;margin-top:14px;border-radius:99px;background:#e9dfc8;overflow:hidden}.public-loyalty-fill{height:100%;width:0;background:linear-gradient(90deg,#b58a24,#e4c66e);border-radius:99px}.public-loyalty-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:#675937;font-size:12px}.public-loyalty-note{margin:10px 0 0;color:#746442;font-size:11px;line-height:1.4}
+.featured-rank-showcase{padding:0 16px 16px}.featured-rank-showcase h2{font-size:18px;color:#7d5f12;margin:8px 0}.featured-rank-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:10px;margin:12px 0}.featured-rank-card{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #ddc98e;border-radius:13px;background:linear-gradient(135deg,#fffdf8,#f4ead0);box-shadow:0 3px 12px #392b080c}.featured-rank-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:12px;background:#ead9a9;font-size:27px}.featured-rank-card strong{display:block;color:#705411;font-size:14px}.featured-rank-card small{display:block;color:#675937;font-size:12px;margin-top:4px}</style>
 <link rel="stylesheet" href="theme-gold.css">
 <link rel="stylesheet" href="palette.css?v=3">
 <script src="./auth-gate.js?v=2" defer></script>
@@ -86,6 +87,8 @@
 
 <main>
   <section class="profile-badges" aria-labelledby="publicLoyaltyTitle"><div class="public-loyalty" id="publicLoyalty" hidden><h2 id="publicLoyaltyTitle">Niveau de fidélité</h2><div class="public-loyalty-head"><span class="public-loyalty-icon" id="publicLoyaltyIcon">🌱</span><div><strong id="publicLoyaltyName">Chargement…</strong><small id="publicLoyaltyDescription"></small></div></div><div class="public-loyalty-track" id="publicLoyaltyTrack" role="progressbar" aria-label="Progression vers le prochain niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="public-loyalty-fill" id="publicLoyaltyFill"></div></div><div class="public-loyalty-meta"><span id="publicLoyaltyProgress">Progression</span><span id="publicLoyaltyNext"></span></div><p class="public-loyalty-note">Rang calculé à partir des Coins gagnés. Le solde personnel et l’historique des transactions restent privés.</p></div></section>
+
+  <section class="featured-rank-showcase" id="publicFeaturedRankCards" hidden aria-labelledby="featuredRankTitle"><h2 id="featuredRankTitle">✦ Vitrine des prouesses</h2><p class="muted">Les cartes de rang choisies par ce membre.</p><div id="publicFeaturedRankGrid" class="featured-rank-grid"></div></section>
   <section class="profile-badges" aria-labelledby="badgesTitle"><h2 id="badgesTitle">Distinctions</h2><p class="muted">Les badges obtenus par cet auteur grâce à son activité sur Stelloria.</p><div id="publicBadges" class="badge-list"><p class="empty">Chargement des distinctions…</p></div></section>
   <section class="profile-badges" aria-labelledby="contestHistoryTitle"><h2 id="contestHistoryTitle">Parcours en concours</h2><p class="muted">Les participations approuvées et les prix officiellement attribués à cet auteur.</p><div id="publicContestHistory" class="badge-list"><p class="empty">Chargement du parcours…</p></div><p><a class="back" href="palmares.html">Consulter le palmarès des concours →</a></p></section>
 
@@ -285,6 +288,46 @@ async function loadPublicLoyalty(userId) {
   panel.hidden = false;
 }
 
+
+async function loadPublicFeaturedRankCards(userId) {
+  const panel = $("publicFeaturedRankCards");
+  const grid = $("publicFeaturedRankGrid");
+  panel.hidden = true;
+  grid.replaceChildren();
+  const { data: featured, error } = await supabase
+    .from("novelia_user_featured_rank_cards")
+    .select("achievement_key, slot")
+    .eq("user_id", userId)
+    .order("slot", { ascending: true });
+  if (error || !featured || featured.length === 0) return;
+  const keys = featured.map(row => row.achievement_key);
+  const { data: catalog, error: catalogError } = await supabase
+    .from("novelia_rank_card_catalog")
+    .select("achievement_key, title, description, rank_name, icon, category")
+    .in("achievement_key", keys)
+    .eq("active", true);
+  if (catalogError || !catalog) return;
+  const byKey = new Map(catalog.map(card => [card.achievement_key, card]));
+  featured.forEach(row => {
+    const card = byKey.get(row.achievement_key);
+    if (!card) return;
+    const item = document.createElement("article");
+    item.className = "featured-rank-card";
+    const icon = document.createElement("span");
+    icon.className = "featured-rank-icon";
+    icon.textContent = card.icon || "🏅";
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = card.title || "Carte de rang";
+    const detail = document.createElement("small");
+    detail.textContent = (card.rank_name || "Rang") + " · " + (card.description || card.category || "Prouesse Stelloria");
+    info.append(title, detail);
+    item.append(icon, info);
+    grid.append(item);
+  });
+  panel.hidden = grid.children.length === 0;
+}
+
 async function loadPublicBadges(userId) {
   const container = $("publicBadges");
   container.replaceChildren();
@@ -424,6 +467,7 @@ async function loadPage() {
     profile = data;
     await loadPublicLoyalty(profile.id);
     await loadPublicBadges(profile.id);
+    await loadPublicFeaturedRankCards(profile.id);
     await loadPublicContestHistory(profile.id);
 
     $("name").textContent =
