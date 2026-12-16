@@ -228,6 +228,8 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
 .story-preview-actions button{border:0;background:transparent;text-align:left;padding:17px 4px;font:inherit;font-size:17px;color:#222;cursor:pointer}
 .story-preview-actions button:disabled{opacity:.55}
 @media(min-width:600px){.story-preview-overlay{align-items:center;padding:18px}.story-preview-sheet{border-radius:22px;max-height:82vh}}
+
+.home-wallets{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.home-wallet-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #d8c99f;border-radius:999px;background:#fffaf0;color:#59420d;text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 7px #392b080c}.home-wallet-chip.diamonds{border-color:#cbb8df;background:#fbf7ff;color:#69458a}.home-wallet-chip img{width:18px;height:18px;object-fit:contain}.home-wallet-chip[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="./palette.css?v=4">
 <style>
@@ -311,6 +313,7 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
   </nav>
   <div class="account-area">
     <span id="accountStatus">Vérification du compte...</span>
+    <div id="homeWalletBalances" class="home-wallets" hidden aria-label="Mes portefeuilles"><a class="home-wallet-chip" href="coins.html" aria-label="Solde de Coins"><img src="./icons/stelloria-coin.svg" alt=""><span id="homeCoinBalance">—</span> Coins</a><a class="home-wallet-chip diamonds" href="diamond-shop.html" aria-label="Solde de diamants"><span aria-hidden="true">💎</span><span id="homeDiamondBalance">—</span> Diamants</a></div>
     <a id="loginLink" class="account-button" href="./login.html" hidden>Se connecter</a>
     <button id="logoutButton" class="account-button" hidden>Déconnexion</button>
   </div>
@@ -1300,6 +1303,38 @@ async function checkRequiredProfile(user) {
   } catch (error) { console.warn("Vérification du profil impossible :", error); }
 }
 
+
+async function loadHomeWalletBalances(user, runVersion) {
+  const panel = document.getElementById("homeWalletBalances");
+  const coinValue = document.getElementById("homeCoinBalance");
+  const diamondValue = document.getElementById("homeDiamondBalance");
+  if (!panel || !user) {
+    if (panel) panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  coinValue.textContent = "…";
+  diamondValue.textContent = "…";
+  const [coinResult, diamondResult] = await Promise.all([
+    supabase.rpc("novelia_get_coin_status"),
+    supabase.from("novelia_diamond_wallets").select("balance").eq("user_id", user.id).maybeSingle()
+  ]);
+  if (runVersion !== sessionVersion || currentUser?.id !== user.id) return;
+  const format = value => new Intl.NumberFormat("fr-FR").format(Number(value) || 0);
+  if (coinResult.error) {
+    coinValue.textContent = "—";
+    console.warn("Solde de Coins indisponible sur l’accueil :", coinResult.error.message);
+  } else {
+    coinValue.textContent = format(coinResult.data?.balance);
+  }
+  if (diamondResult.error) {
+    diamondValue.textContent = "—";
+    console.warn("Solde de diamants indisponible sur l’accueil :", diamondResult.error.message);
+  } else {
+    diamondValue.textContent = format(diamondResult.data?.balance);
+  }
+}
+
 async function handleSession(session) {
   const nextUser = session?.user || null;
   // Ignore les événements redondants sans interrompre la première initialisation.
@@ -1312,12 +1347,15 @@ async function handleSession(session) {
   void refreshNotificationBadge(nextUser);
 
   if (nextUser) {
+    void loadHomeWalletBalances(nextUser, runVersion);
     await syncUserFavorites(nextUser, runVersion);
     if (runVersion === sessionVersion) await checkRequiredProfile(nextUser);
   } else {
     const profileOverlay = document.getElementById("profileRequiredOverlay");
     if (profileOverlay) profileOverlay.hidden = true;
     loadingUserId = null;
+    const walletPanel = document.getElementById("homeWalletBalances");
+    if (walletPanel) walletPanel.hidden = true;
     accountStatus.textContent = "Visiteur";
     loginLink.hidden = false;
     logoutButton.hidden = true;
