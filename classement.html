@@ -19,6 +19,7 @@
 <header class="top"><a href="index.html">✦ STELLORIA</a><nav><a href="community.html">Communauté</a> · <a href="members.html">Membres</a> · <a href="palmares.html">Palmarès</a></nav></header>
 <main>
 <section class="hero"><h1>Le classement communautaire</h1><p class="muted">Célébrons les auteurs qui publient, les lecteurs qui explorent et les membres qui font vivre les échanges.</p><p class="muted">Ce classement repose sur les activités visibles de Stelloria. Il n’utilise ni le solde de Coins ni les données privées des portefeuilles.</p><p id="status" role="status" aria-live="polite">Chargement du classement…</p></section>
+<div class="tabs" role="group" aria-label="Période du classement"><button type="button" data-period="week" aria-pressed="true">Cette semaine</button><button type="button" data-period="all" aria-pressed="false">Depuis toujours</button></div>
 <div class="tabs" role="group" aria-label="Catégorie du classement">
 <button type="button" data-category="authors" aria-pressed="true">✍️ Auteurs</button>
 <button type="button" data-category="readers" aria-pressed="false">📚 Lecteurs</button>
@@ -32,14 +33,15 @@ import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.10
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
 const $=id=>document.getElementById(id);
 const labels={authors:{title:"Auteurs les plus actifs",metric:"histoire(s) publiée(s)",empty:"Aucune histoire publiée ne figure encore dans ce classement."},readers:{title:"Lecteurs les plus actifs",metric:"histoire(s) commencée(s)",empty:"Le classement des lecteurs apparaîtra dès que des lectures seront enregistrées."},contributors:{title:"Contributeurs les plus actifs",metric:"commentaire(s) visible(s)",empty:"Aucun commentaire admissible pour le moment."}};
-let rows=[],active="authors";
+let rows=[],active="authors",period="week";
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function render(){const cfg=labels[active],items=rows.filter(x=>x.category===active);$("heading").textContent=cfg.title;const root=$("ranking");root.replaceChildren();if(!items.length){root.append(node("p","empty",cfg.empty));return;}
 items.forEach(item=>{const row=node("article","entry"),rank=node("span","rank",item.rank<=3?["🥇","🥈","🥉"][item.rank-1]:"#"+item.rank),avatar=node("div","avatar");const name=item.display_name||item.username||"Membre Stelloria";if(item.avatar_url&&/^https?:\/\//i.test(item.avatar_url)){const img=node("img");img.src=item.avatar_url;img.alt="";img.loading="lazy";img.onerror=()=>{avatar.textContent=name.charAt(0).toUpperCase()};avatar.append(img);}else avatar.textContent=name.charAt(0).toUpperCase();const info=node("div","info");info.append(node("strong","",name),node("small","",item.username?"@"+item.username:"Membre Stelloria"));if(item.username){const link=node("a","profile","Voir le profil →");link.href="public-profile.html?username="+encodeURIComponent(item.username);info.append(link);}row.append(rank,avatar,info,node("span","value",item.metric_value+" "+cfg.metric));root.append(row);});
 }
 function select(category){if(!labels[category])return;active=category;document.querySelectorAll("[data-category]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.category===category)));render();}
 document.querySelectorAll("[data-category]").forEach(b=>b.addEventListener("click",()=>select(b.dataset.category)));
-async function load(){try{const{data,error}=await db.rpc("novelia_get_community_leaderboard");if(error)throw error;rows=data||[];$("status").textContent="Classement actualisé · "+rows.length+" position(s) affichée(s).";render();}catch(error){console.error("Classement Stelloria :",error);$("status").textContent="Impossible de charger le classement. Réessaie dans quelques instants.";$("ranking").replaceChildren(node("p","empty","Le service de classement est temporairement indisponible."));}}
+async function load(){try{$("status").textContent="Actualisation du classement…";const rpc=period==="week"?"novelia_get_weekly_community_leaderboard":"novelia_get_community_leaderboard";const{data,error}=await db.rpc(rpc);if(error)throw error;rows=data||[];$("status").textContent=(period==="week"?"Classement de la semaine (du lundi à aujourd’hui)":"Classement depuis toujours")+" · "+rows.length+" position(s) affichée(s).";render();}catch(error){console.error("Classement Stelloria :",error);$("status").textContent="Impossible de charger le classement. Réessaie dans quelques instants.";$("ranking").replaceChildren(node("p","empty","Le service de classement est temporairement indisponible."));}}
+document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.period;document.querySelectorAll("[data-period]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));load();}));
 load();
 </script>
 <script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
