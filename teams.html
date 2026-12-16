@@ -148,7 +148,7 @@ async function loadTeamStories(){
  else{
   const ids=data.map(x=>x.story_id),s=await db.from("stories").select("id,title,cover_url,status,author_id").in("id",ids);
   if(s.error)throw s.error;const map=new Map((s.data||[]).map(x=>[x.id,x]));
-  data.forEach(link=>{const story=map.get(link.story_id);if(!story)return;const row=node("div","list-item"),copy=node("div"),title=node("div","member-name",story.title),meta=node("p","",link.contribution+" · "+(story.status==="published"?"Publiée":"En préparation"));copy.append(title,meta);const a=node("a","btn secondary","Voir l'œuvre");a.href="reader.html?db_story="+encodeURIComponent(story.id)+"&open=1";row.append(copy,a);root.append(row)});
+  data.forEach(link=>{const story=map.get(link.story_id);if(!story)return;const row=node("div","list-item"),copy=node("div"),title=node("div","member-name",story.title),meta=node("p","",link.contribution+" · "+(story.status==="published"?"Publiée":"En préparation"));copy.append(title,meta);const actions=node("div","actions"),a=node("a","btn secondary","Voir l'œuvre");a.href="reader.html?db_story="+encodeURIComponent(story.id)+"&open=1";actions.append(a);if(canPublish()){const edit=node("a","btn","Ouvrir l'éditeur");edit.href="publish.html?edit_story="+encodeURIComponent(story.id)+"&team_edit=1";actions.append(edit)}row.append(copy,actions);root.append(row)});
  }
  if(canPublish())await loadOwnStories();
 }
