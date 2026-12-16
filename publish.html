@@ -405,6 +405,10 @@ let monetizationConfig = {enabled:false,minimum_chapter_price_xof:100,maximum_ch
 let ownedStories = [];
 let selectedStory = null;
 let chaptersForSelectedStory = [];
+function selectedTeamRole(){return selectedStory?.collaboration_role||null;}
+function canWriteSelectedStory(){const role=selectedTeamRole();return !role||["owner","admin","editor","writer"].includes(role);}
+function canEditSelectedStoryMetadata(){const role=selectedTeamRole();return !role||["owner","admin","editor"].includes(role);}
+function canManageSelectedStory(){const role=selectedTeamRole();return !role||["owner","admin","editor"].includes(role);}
 let chapterMode = "add";
 let chapterSubmissionInProgress = false;
 let createCoverPreviewUrl = null;
@@ -1534,13 +1538,14 @@ async function openStoryEditor(storyId) {
   }
   selectedStory = story;
   const teamRole=story.collaboration_role||null;
-  const canEditMetadata=!teamRole||["owner","admin","editor"].includes(teamRole);
-  $("editStoryForm").classList.toggle("hidden",!canEditMetadata);
+  const roleLabels={owner:"Propriétaire de l’équipe",admin:"Administrateur",editor:"Éditeur",writer:"Rédacteur",illustrator:"Illustrateur",reader:"Lecteur"};
+  $("editStoryForm").classList.toggle("hidden",!canEditSelectedStoryMetadata());
   $("editingStoryLabel").textContent=teamRole
-    ? "Œuvre d’équipe · rôle : "+({owner:"Propriétaire de l’équipe",admin:"Administrateur",editor:"Éditeur",writer:"Rédacteur"}[teamRole]||teamRole)
+    ? "Œuvre d’équipe : "+story.title+" · rôle : "+(roleLabels[teamRole]||teamRole)
     : "Modification de : "+story.title;
+  $("showAddChapter").classList.toggle("hidden",!canWriteSelectedStory());
+  $("chapterArchiveSection").classList.toggle("hidden",!canWriteSelectedStory());
   $("editStoryId").value = story.id;
-  $("editingStoryLabel").textContent = "Modification de : " + story.title;
   $("editTitle").value = story.title || "";
   $("editDescription").value = story.description || "";
   $("editType").value = story.story_type || "roman";
@@ -1680,6 +1685,7 @@ async function loadArchivedChapters(storyId){
  });
 }
 async function archiveChapter(chapter){
+ if(!canWriteSelectedStory())throw new Error("Ton rôle ne permet pas d’archiver des chapitres.");
  if(!chapter||chapter.local_only)throw new Error("Synchronise d’abord ce brouillon avant de l’archiver.");
  if(!navigator.onLine)throw new Error("La corbeille nécessite une connexion Internet.");
  const kind=isWebtoonEditor()?"cet épisode":"ce chapitre";
@@ -1757,6 +1763,7 @@ async function loadWebtoonRemoteStats(storyId,chapterIds){
  renderWebtoonStats({views:views.error?null:views.data?.view_count??0,likes:likes.error?null:likes.count??0,comments:comments.error?null:comments.count??0});
 }
 async function moveChapterOrder(chapterId,direction){
+ if(!canWriteSelectedStory())throw new Error("Ton rôle ne permet pas de réorganiser les chapitres.");
  if(!navigator.onLine)throw new Error("La réorganisation nécessite une connexion Internet.");
  if(chaptersForSelectedStory.some(ch=>ch.local_only))throw new Error("Synchronise d’abord les brouillons hors connexion avant de réorganiser les chapitres.");
  await flushChapterDraftBeforeContextChange();
@@ -1805,6 +1812,7 @@ async function permanentlyDeleteStory(story){
 }
 async function permanentlyDeleteChapter(chapter){
  if(!chapter||!selectedStory||!currentUser)throw new Error("Chapitre introuvable ou session expirée.");
+ if(!canWriteSelectedStory())throw new Error("Ton rôle ne permet pas de supprimer des chapitres.");
  if(!confirm("SUPPRESSION DÉFINITIVE\\n\\nSupprimer « "+(chapter.title||"Sans titre")+" » ? Cette action est irréversible."))return;
  if(chapter.local_only||String(chapter.id).startsWith("local-")){
   if(!writeOfflineCache(OFFLINE_CHAPTERS_KEY,readOfflineCache(OFFLINE_CHAPTERS_KEY).filter(x=>x.id!==chapter.id)))throw new Error("Impossible de mettre à jour le stockage local.");
@@ -1820,6 +1828,9 @@ async function permanentlyDeleteChapter(chapter){
 }
 function renderChapters() {
  chapterList.replaceChildren();
+ const canWrite=canWriteSelectedStory();
+ $("showAddChapter").classList.toggle("hidden",!canWrite);
+ $("chapterArchiveSection").classList.toggle("hidden",!canWrite);
  if(!chaptersForSelectedStory.length){
   chapterList.appendChild(make("p","empty",isWebtoonEditor()?"Aucun épisode pour le moment. Appuie sur « Ajouter un épisode » pour importer tes premières planches.":"Aucun chapitre enregistré. Utilise « Ajouter un chapitre » pour commencer."));
   renderWebtoonStats();return;
@@ -1838,6 +1849,8 @@ function renderChapters() {
    copy.append(make("div","webtoon-episode-meta",urls.length+" planche(s) · "+(chapter.is_premium?"Premium":"Gratuit")+(chapter.scheduled_at?" · "+new Date(chapter.scheduled_at).toLocaleString("fr-FR"):"")));
    details.append(copy);item.append(thumb,details);
    const actions=make("div","webtoon-episode-actions");
+   if(!canWrite){item.append(actions);chapterList.appendChild(item);return;}
+   if(!canWrite){chapterList.appendChild(item);return;}
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
    const remove=make("button","secondary small","Supprimer");remove.type="button";remove.addEventListener("click",async()=>{remove.disabled=true;try{await permanentlyDeleteChapter(chapter);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");remove.disabled=false;}});
@@ -2196,6 +2209,7 @@ $("removeChapterAudio").addEventListener("click", async () => {
 
 async function openChapterEditor(chapter = null) {
   if (!selectedStory) { showMessage("Sélectionne d’abord une histoire.", "error"); return; }
+  if(!canWriteSelectedStory())throw new Error("Ton rôle dans cette équipe permet de consulter les chapitres, mais pas de les modifier.");
   let draftFlushWarning = "";
   try { await flushChapterDraftBeforeContextChange(); }
   catch(error) {
@@ -2296,7 +2310,10 @@ $("chapterEditorBack").addEventListener("click",async()=>{
  await flushChapterDraftBeforeContextChange();toggleFocusMode(false);$("chapterForm").classList.add("hidden");document.body.classList.remove("chapter-editor-mode");
 });
 
-$("showAddChapter").addEventListener("click", () => openChapterEditor());
+$("showAddChapter").addEventListener("click", () => {
+ if(!canWriteSelectedStory()){showMessage("Ton rôle dans cette équipe ne permet pas de rédiger des chapitres.","error");return;}
+ openChapterEditor().catch(error=>showMessage(error.message||String(error),"error"));
+});
 $("chapterEditTitle").addEventListener("input", queueChapterAutosave);
 $("content").addEventListener("input",()=>renderWritingMetrics($("content"),"createWritingMetrics"));
 $("chapterEditContent").addEventListener("input",()=>renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics"));
