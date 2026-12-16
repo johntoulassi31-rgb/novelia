@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f2e4">
+<meta name="description" content="Crée une team de publication sur Stelloria, rassemble des auteurs et construis des projets collectifs.">
+<title>Teams de publication — Stelloria</title>
+<style>
+:root{color-scheme:light;--bg:#fbf8f1;--panel:#fffdf8;--ink:#382b0b;--muted:#796a44;--gold:#a77c17;--line:#eadfca;--soft:#f4ecd9;--green:#e8f2e5;--red:#f8e8e4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif;padding-bottom:40px}a{color:var(--gold)}button,input,textarea,select{font:inherit}button,.btn{border:1px solid var(--gold);border-radius:10px;padding:10px 14px;background:var(--gold);color:white;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}button.secondary,.btn.secondary{background:var(--soft);color:var(--ink);border-color:#d9c99f}button.danger{background:var(--red);color:#76372d;border-color:#e6c5bc}button:disabled{opacity:.55;cursor:wait}header{padding:14px max(16px,calc((100vw - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:#f8f2e4}header a{text-decoration:none;font-weight:800;color:#785b13}.wrap{max-width:1100px;margin:auto;padding:22px 16px}.hero{padding:25px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(130deg,#f0e5ca,#fffdf8);margin-bottom:18px}.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--gold)}h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:5px 0 9px}h2{font-size:21px;margin:0 0 12px}h3{font-size:17px;margin:0 0 6px}.muted,.hint{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.team-card{border:1px solid var(--line);border-radius:14px;padding:15px;background:#fffefa;display:flex;flex-direction:column;gap:9px;min-width:0}.team-card p{margin:0;color:var(--muted);font-size:13px}.team-card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}.tag{display:inline-flex;align-items:center;border-radius:99px;background:var(--soft);padding:4px 9px;font-size:12px;color:#644d13;font-weight:700;width:max-content}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:700}input,textarea,select{width:100%;border:1px solid #d9cfb8;border-radius:9px;padding:11px;background:#fffefa;color:var(--ink);min-width:0}textarea{min-height:85px;resize:vertical}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{min-width:0}.tabs{display:flex;gap:7px;overflow:auto;margin:14px 0}.tab{background:var(--soft);color:var(--ink);border-color:#e5d8b9;white-space:nowrap}.tab[aria-selected=true]{background:var(--gold);color:#fff}.hidden{display:none!important}.status{min-height:24px;margin:10px 0;color:var(--muted);font-size:13px}.status.error{color:#9a382c}.status.success{color:#27613a}.list{display:grid;gap:9px}.list-item{border:1px solid var(--line);border-radius:11px;padding:12px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.list-item p{margin:3px 0;color:var(--muted);font-size:13px}.list-item .row{margin-left:auto}.member-name{font-weight:700}.post{padding:12px;border:1px solid var(--line);border-radius:11px;background:#fffefa}.post p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed #d9c99f;border-radius:12px}.section-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.section-head h2{margin:0}@media(max-width:600px){.form-grid{grid-template-columns:1fr}.hero{padding:19px}.panel{padding:14px}.list-item{align-items:flex-start}.list-item .row{width:100%;margin-left:0}}
+</style>
+</head>
+<body>
+<header><a href="index.html">✦ STELLORIA PLUMES</a><a href="menu.html">Menu principal ↗</a></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">CRÉATION COLLECTIVE</div><h1>Teams de publication</h1><p>Réunis auteurs, scénaristes, illustrateurs et lecteurs autour d'un même univers. Crée ton équipe, recrute des talents, échangez et présentez vos œuvres collectives.</p><div class="row"><a class="btn" href="#createTeam">Créer une team</a><a class="btn secondary" href="#exploreTeams">Explorer les teams</a></div></section>
+<div id="globalStatus" class="status" role="status" aria-live="polite">Vérification de ta session…</div>
+<section id="signedOut" class="panel hidden"><h2>Connecte-toi pour participer</h2><p>Tu peux découvrir les teams publiques, mais tu dois être connecté pour créer une équipe, postuler ou rejoindre un projet.</p><a class="btn" href="login.html?next=teams.html">Se connecter</a></section>
+<section id="createTeam" class="panel hidden">
+<div class="section-head"><h2>Créer une équipe</h2><span class="tag">Gratuit</span></div>
+<p class="hint">Tu deviendras automatiquement propriétaire et pourras nommer des administrateurs.</p>
+<form id="createForm" class="form-grid">
+<div class="field"><label for="teamName">Nom de la team *</label><input id="teamName" maxlength="60" minlength="3" required placeholder="Ex. Les Plumes d'Or"></div>
+<div class="field"><label for="teamSpecialty">Spécialité</label><select id="teamSpecialty"><option>Général</option><option>Romans</option><option>New Romance</option><option>Fantasy</option><option>Dark romance</option><option>Webtoon</option><option>Scénario & illustration</option><option>Correction & bêta-lecture</option></select></div>
+<div class="field full"><label for="teamDescription">Présentation</label><textarea id="teamDescription" maxlength="1200" placeholder="Présente le projet, les objectifs et les profils recherchés…"></textarea></div>
+<div class="field"><label for="teamRecruiting">Recrutement</label><select id="teamRecruiting"><option value="true">Ouvert aux candidatures</option><option value="false">Sur invitation uniquement</option></select></div>
+<div class="field"><label>&nbsp;</label><button type="submit">Créer ma team</button></div>
+</form>
+</section>
+<section id="invitationsPanel" class="panel hidden"><h2>Mes invitations reçues</h2><div id="invitationsList" class="list"></div></section>
+<section class="panel" id="exploreTeams"><div class="section-head"><h2>Découvrir les équipes</h2><span id="teamCount" class="hint"></span></div><div id="publicTeams" class="grid"><div class="empty">Chargement des équipes…</div></div></section>
+<section id="myTeamsPanel" class="panel hidden"><h2>Mes équipes</h2><div id="myTeams" class="grid"></div></section>
+<section id="workspace" class="panel hidden">
+<div class="section-head"><div><span class="eyebrow">ESPACE COLLABORATIF</span><h2 id="workspaceName">Équipe</h2><p id="workspaceMeta" class="hint"></p></div><button id="closeWorkspace" class="secondary" type="button">Fermer</button></div>
+<p id="workspaceDescription"></p>
+<div class="tabs" role="tablist" aria-label="Espace de la team">
+<button class="tab" data-tab="members" aria-selected="true">Membres & rôles</button><button class="tab" data-tab="requests" aria-selected="false">Candidatures</button><button class="tab" data-tab="stories" aria-selected="false">Œuvres collectives</button><button class="tab" data-tab="discussion" aria-selected="false">Discussion</button><button class="tab" data-tab="settings" aria-selected="false">Paramètres</button>
+</div>
+<section data-panel="members"><div class="section-head"><h3>Membres de l'équipe</h3><span id="memberCount" class="hint"></span></div><div id="membersList" class="list"></div>
+<form id="inviteForm" class="panel hidden"><h3>Inviter un membre</h3><div class="form-grid"><div class="field"><label for="inviteUsername">Nom d'utilisateur Stelloria</label><input id="inviteUsername" required placeholder="pseudo"></div><div class="field"><label for="inviteRole">Rôle proposé</label><select id="inviteRole"><option value="writer">Auteur / rédacteur</option><option value="editor">Éditeur</option><option value="illustrator">Illustrateur</option><option value="reader">Lecteur / bêta-lecteur</option><option value="admin">Administrateur</option></select></div></div><button type="submit">Envoyer l'invitation</button></form>
+<div id="pendingInvites" class="list"></div></section>
+<section data-panel="requests" class="hidden"><h3>Candidatures à examiner</h3><div id="requestsList" class="list"></div></section>
+<section data-panel="stories" class="hidden"><h3>Œuvres associées à la team</h3><p class="hint">Un auteur peut présenter une œuvre dont il est propriétaire dans l'espace de son équipe. Le rattachement ne transfère pas la propriété du texte.</p><div id="teamStories" class="list"></div><form id="linkStoryForm" class="panel hidden"><div class="form-grid"><div class="field"><label for="ownStorySelect">Choisir une de mes œuvres</label><select id="ownStorySelect" required></select></div><div class="field"><label for="storyContribution">Contribution / rôle</label><input id="storyContribution" maxlength="120" value="Projet collectif"></div></div><button type="submit">Associer à la team</button></form></section>
+<section data-panel="discussion" class="hidden"><h3>Salon de l'équipe</h3><form id="postForm"><div class="field"><label for="postContent">Message à l'équipe</label><textarea id="postContent" maxlength="3000" required placeholder="Partage une idée, un retour ou une avancée…"></textarea></div><button type="submit">Publier le message</button></form><div id="postsList" class="list" style="margin-top:14px"></div></section>
+<section data-panel="settings" class="hidden"><h3>Paramètres de la team</h3><form id="settingsForm" class="form-grid"><div class="field"><label for="editTeamName">Nom</label><input id="editTeamName" maxlength="60" required></div><div class="field"><label for="editTeamSpecialty">Spécialité</label><input id="editTeamSpecialty" maxlength="80"></div><div class="field full"><label for="editTeamDescription">Présentation</label><textarea id="editTeamDescription" maxlength="1200"></textarea></div><div class="field"><label for="editRecruiting">Recrutement</label><select id="editRecruiting"><option value="true">Ouvert</option><option value="false">Fermé</option></select></div><div class="field"><label>&nbsp;</label><button type="submit">Enregistrer</button></div></form><button id="deleteTeam" class="danger hidden" type="button">Supprimer définitivement cette team</button></section>
+</section>
+</main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let user=null, activeTeam=null, activeRole=null, teams=[], profiles=new Map();
+const roleNames={owner:"Propriétaire",admin:"Administrateur",editor:"Éditeur",writer:"Auteur / rédacteur",illustrator:"Illustrateur",reader:"Lecteur / bêta-lecteur"};
+function status(message,type=""){const el=$("globalStatus");el.textContent=message;el.className="status "+type}
+function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function safeSlug(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)}
+function canManage(){return ["owner","admin"].includes(activeRole)}
+function canPublish(){return ["owner","admin","editor","writer"].includes(activeRole)}
+function empty(container,msg){container.replaceChildren(node("div","empty",msg))}
+async function loadTeams(){
+ const {data,error}=await db.from("novelia_teams").select("id,name,slug,description,specialty,is_recruiting,status,created_by,created_at").eq("status","active").order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;teams=data||[];
+ const memberResult=user?await db.from("novelia_team_members").select("team_id,role").eq("user_id",user.id):{data:[]};
+ if(memberResult.error)throw memberResult.error;
+ const roles=new Map((memberResult.data||[]).map(x=>[x.team_id,x.role]));
+ $("teamCount").textContent=teams.length+" équipe(s)";
+ renderTeamCards($("publicTeams"),teams,roles,false);
+ const mine=teams.filter(t=>roles.has(t.id));
+ if(user){$("myTeamsPanel").classList.remove("hidden");renderTeamCards($("myTeams"),mine,roles,true)}
+}
+function renderTeamCards(root,rows,roles,mine){
+ root.replaceChildren();
+ if(!rows.length){empty(root,mine?"Tu ne fais encore partie d'aucune team. Explore les équipes ou crée la tienne.":"Aucune team active pour le moment.");return}
+ rows.forEach(team=>{
+  const card=node("article","team-card"),top=node("div","row"),name=node("h3","",team.name),tag=node("span","tag",team.specialty||"Général");
+  top.append(name,tag);card.append(top);
+  const desc=node("p","",team.description||"Cette équipe n'a pas encore ajouté de présentation.");card.append(desc);
+  const meta=node("p","",team.is_recruiting?"Recrutement ouvert":"Sur invitation uniquement");card.append(meta);
+  if(roles.has(team.id))card.append(node("span","tag",roleNames[roles.get(team.id)]||roles.get(team.id)));
+  const actions=node("div","actions"),open=node("button","secondary","Ouvrir l'espace");open.type="button";open.addEventListener("click",()=>openTeam(team,roles.get(team.id)||null));
+  actions.append(open);
+  if(user&&!roles.has(team.id)&&team.is_recruiting){const ask=node("button","","Postuler");ask.type="button";ask.addEventListener("click",()=>requestJoin(team));actions.append(ask)}
+  card.append(actions);root.append(card);
+ });
+}
+async function requestJoin(team){
+ const msg=prompt("Présente brièvement ta motivation (facultatif) :")||"";
+ const {error}=await db.from("novelia_team_join_requests").insert({team_id:team.id,user_id:user.id,message:msg.slice(0,800)});
+ if(error){status(error.code==="23505"?"Tu as déjà une candidature en attente.":error.message,"error");return}
+ status("Candidature envoyée à "+team.name+".","success");
+}
+async function openTeam(team,role){
+ activeTeam=team;activeRole=role;
+ $("workspace").classList.remove("hidden");
+ $("workspaceName").textContent=team.name;$("workspaceDescription").textContent=team.description||"";
+ $("workspaceMeta").textContent=(team.specialty||"Général")+" · "+(role?roleNames[role]:"Équipe publique");
+ $("inviteForm").classList.toggle("hidden",!canManage());
+ $("linkStoryForm").classList.toggle("hidden",!canPublish());
+ $("deleteTeam").classList.toggle("hidden",role!=="owner");
+ $("settingsForm").querySelectorAll("input,textarea,select,button").forEach(e=>e.disabled=!canManage());
+ await Promise.all([loadMembers(),loadInvitations(),loadRequests(),loadTeamStories(),loadPosts()]);
+ switchTab("members");$("workspace").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function loadMembers(){
+ const {data,error}=await db.from("novelia_team_members").select("team_id,user_id,role,joined_at").eq("team_id",activeTeam.id).order("joined_at");
+ if(error)throw error;
+ const ids=(data||[]).map(x=>x.user_id);
+ if(ids.length){const p=await db.from("profiles").select("id,username,display_name").in("id",ids);if(!p.error)(p.data||[]).forEach(x=>profiles.set(x.id,x))}
+ $("memberCount").textContent=(data||[]).length+" membre(s)";
+ const root=$("membersList");root.replaceChildren();
+ if(!data?.length){empty(root,"Aucun membre.");return}
+ data.forEach(m=>{
+  const row=node("div","list-item"),p=profiles.get(m.user_id),copy=node("div"),name=node("div","member-name",p?.display_name||p?.username||"Membre Stelloria"),sub=node("p","",p?.username?"@"+p.username:"Membre");
+  copy.append(name,sub);row.append(copy);
+  if(canManage()&&m.role!=="owner"&&m.user_id!==user.id){
+   const actions=node("div","row"),select=node("select");Object.entries(roleNames).filter(([k])=>k!=="owner").forEach(([k,v])=>{const o=node("option","",v);o.value=k;o.selected=m.role===k;select.append(o)});
+   const save=node("button","secondary","Modifier");save.type="button";save.addEventListener("click",async()=>{const {error}=await db.from("novelia_team_members").update({role:select.value}).eq("team_id",activeTeam.id).eq("user_id",m.user_id);if(error)status(error.message,"error");else{status("Rôle mis à jour.","success");await loadMembers()}});
+   const remove=node("button","danger","Retirer");remove.type="button";remove.addEventListener("click",async()=>{if(!confirm("Retirer ce membre de la team ?"))return;const {error}=await db.from("novelia_team_members").delete().eq("team_id",activeTeam.id).eq("user_id",m.user_id);if(error)status(error.message,"error");else{status("Membre retiré.","success");await loadMembers()}});
+   actions.append(select,save,remove);row.append(actions);
+  }else row.append(node("span","tag",roleNames[m.role]||m.role));
+  root.append(row);
+ });
+}
+async function loadInvitations(){
+ if(!user)return;
+ const {data,error}=await db.from("novelia_team_invitations").select("id,team_id,invited_user_id,invited_by,role,status,created_at").eq("team_id",activeTeam.id).eq("status","pending");
+ if(error)throw error;
+ const root=$("pendingInvites");root.replaceChildren();
+ if(canManage()&&data?.length){data.forEach(i=>{const row=node("div","list-item","Invitation en attente · "+(roleNames[i.role]||i.role));const revoke=node("button","danger","Révoquer");revoke.type="button";revoke.addEventListener("click",async()=>{const {error}=await db.from("novelia_team_invitations").update({status:"revoked"}).eq("id",i.id);if(error)status(error.message,"error");else loadInvitations()});row.append(revoke);root.append(row)})}
+}
+async function loadRequests(){
+ const {data,error}=await db.from("novelia_team_join_requests").select("id,user_id,message,status,created_at").eq("team_id",activeTeam.id).eq("status","pending").order("created_at");
+ if(error)throw error;
+ const root=$("requestsList");root.replaceChildren();
+ if(!canManage()){empty(root,"Seuls les administrateurs peuvent consulter les candidatures.");return}
+ if(!data?.length){empty(root,"Aucune candidature en attente.");return}
+ const ids=data.map(x=>x.user_id),p=await db.from("profiles").select("id,username,display_name").in("id",ids);(p.data||[]).forEach(x=>profiles.set(x.id,x));
+ data.forEach(r=>{const profile=profiles.get(r.user_id),row=node("div","list-item"),copy=node("div"),name=node("div","member-name",profile?.display_name||profile?.username||"Candidat"),message=node("p","",r.message||"Aucun message");copy.append(name,message);const actions=node("div","row"),accept=node("button","","Accepter"),reject=node("button","danger","Refuser");accept.type=reject.type="button";
+ accept.addEventListener("click",()=>reviewRequest(r.id,"accepted"));reject.addEventListener("click",()=>reviewRequest(r.id,"rejected"));actions.append(accept,reject);row.append(copy,actions);root.append(row)});
+}
+async function reviewRequest(id,value){const {error}=await db.from("novelia_team_join_requests").update({status:value,reviewed_at:new Date().toISOString()}).eq("id",id);if(error)status(error.message,"error");else{status(value==="accepted"?"Candidature acceptée.":"Candidature refusée.","success");await Promise.all([loadRequests(),loadMembers()])}}
+async function loadTeamStories(){
+ const {data,error}=await db.from("novelia_team_stories").select("id,story_id,added_by,contribution,created_at").eq("team_id",activeTeam.id).order("created_at",{ascending:false});
+ if(error)throw error;
+ const root=$("teamStories");root.replaceChildren();
+ if(!data?.length)empty(root,"Aucune œuvre associée à cette team.");
+ else{
+  const ids=data.map(x=>x.story_id),s=await db.from("stories").select("id,title,cover_url,status,author_id").in("id",ids);
+  if(s.error)throw s.error;const map=new Map((s.data||[]).map(x=>[x.id,x]));
+  data.forEach(link=>{const story=map.get(link.story_id);if(!story)return;const row=node("div","list-item"),copy=node("div"),title=node("div","member-name",story.title),meta=node("p","",link.contribution+" · "+(story.status==="published"?"Publiée":"En préparation"));copy.append(title,meta);const a=node("a","btn secondary","Voir l'œuvre");a.href="reader.html?db_story="+encodeURIComponent(story.id)+"&open=1";row.append(copy,a);root.append(row)});
+ }
+ if(canPublish())await loadOwnStories();
+}
+async function loadOwnStories(){
+ const {data,error}=await db.from("stories").select("id,title,status").eq("author_id",user.id).order("updated_at",{ascending:false}).limit(100);
+ if(error)throw error;const select=$("ownStorySelect");select.replaceChildren();
+ (data||[]).forEach(s=>{const o=node("option","",s.title+" · "+(s.status==="published"?"publiée":"brouillon"));o.value=s.id;select.append(o)});
+ if(!data?.length){const o=node("option","","Aucune œuvre disponible");o.value="";select.append(o)}
+}
+async function loadPosts(){
+ const {data,error}=await db.from("novelia_team_posts").select("id,author_id,content,created_at").eq("team_id",activeTeam.id).order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;const root=$("postsList");root.replaceChildren();
+ if(!data?.length){empty(root,"Le salon est vide. Lance la première discussion.");return}
+ const ids=[...new Set(data.map(x=>x.author_id))],p=await db.from("profiles").select("id,username,display_name").in("id",ids);(p.data||[]).forEach(x=>profiles.set(x.id,x));
+ data.forEach(post=>{const box=node("article","post"),profile=profiles.get(post.author_id),head=node("div","member-name",(profile?.display_name||profile?.username||"Membre")+" · "+new Date(post.created_at).toLocaleString("fr-FR"));const content=node("p","",post.content);box.append(head,content);if(post.author_id===user.id||canManage()){const del=node("button","danger","Supprimer");del.type="button";del.addEventListener("click",async()=>{const {error}=await db.from("novelia_team_posts").delete().eq("id",post.id);if(error)status(error.message,"error");else loadPosts()});box.append(del)}root.append(box)});
+}
+function switchTab(key){document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===key)));document.querySelectorAll("[data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==key))}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+$("closeWorkspace").addEventListener("click",()=>{$("workspace").classList.add("hidden");activeTeam=null});
+$("createForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!user)return;const name=$("teamName").value.trim(),slug=safeSlug(name)+"-"+Math.random().toString(36).slice(2,6);
+ const button=e.submitter;button.disabled=true;
+ const {data,error}=await db.from("novelia_teams").insert({name,slug,description:$("teamDescription").value.trim(),specialty:$("teamSpecialty").value,is_recruiting:$("teamRecruiting").value==="true",created_by:user.id}).select("*").single();
+ button.disabled=false;if(error){status(error.message,"error");return}
+ $("createForm").reset();status("Team créée. Tu en es le propriétaire.","success");await loadTeams();await openTeam(data,"owner");
+});
+$("inviteForm").addEventListener("submit",async e=>{
+ e.preventDefault();const username=$("inviteUsername").value.trim().replace(/^@/,"");const role=$("inviteRole").value;
+ const {data:profile,error:findError}=await db.from("profiles").select("id,username").eq("username",username).maybeSingle();
+ if(findError||!profile){status("Aucun membre trouvé avec ce nom d'utilisateur.","error");return}
+ if(profile.id===user.id){status("Tu ne peux pas t'inviter toi-même.","error");return}
+ const {error}=await db.from("novelia_team_invitations").insert({team_id:activeTeam.id,invited_user_id:profile.id,invited_by:user.id,role});
+ if(error){status(error.code==="23505"?"Une invitation est déjà en attente pour ce membre.":error.message,"error");return}
+ $("inviteUsername").value="";status("Invitation envoyée à @"+profile.username+".","success");await loadInvitations();
+});
+$("linkStoryForm").addEventListener("submit",async e=>{
+ e.preventDefault();const storyId=$("ownStorySelect").value;if(!storyId){status("Aucune œuvre à associer.","error");return}
+ const {error}=await db.from("novelia_team_stories").insert({team_id:activeTeam.id,story_id:storyId,added_by:user.id,contribution:$("storyContribution").value.trim()||"Projet collectif"});
+ if(error){status(error.code==="23505"?"Cette œuvre est déjà associée à la team.":error.message,"error");return}
+ status("Œuvre associée à la team. Son propriétaire et ses droits restent inchangés.","success");await loadTeamStories();
+});
+$("postForm").addEventListener("submit",async e=>{
+ e.preventDefault();const content=$("postContent").value.trim();if(!content)return;
+ const {error}=await db.from("novelia_team_posts").insert({team_id:activeTeam.id,author_id:user.id,content});
+ if(error){status(error.message,"error");return}$("postContent").value="";status("Message publié.","success");await loadPosts();
+});
+$("settingsForm").addEventListener("submit",async e=>{
+ e.preventDefault();const {error}=await db.from("novelia_teams").update({name:$("editTeamName").value.trim(),specialty:$("editTeamSpecialty").value.trim()||"Général",description:$("editTeamDescription").value.trim(),is_recruiting:$("editRecruiting").value==="true",updated_at:new Date().toISOString()}).eq("id",activeTeam.id);
+ if(error){status(error.message,"error");return}status("Paramètres enregistrés.","success");const {data}=await db.from("novelia_teams").select("*").eq("id",activeTeam.id).single();if(data){activeTeam=data;$("workspaceName").textContent=data.name;$("workspaceDescription").textContent=data.description;await loadTeams()}
+});
+$("deleteTeam").addEventListener("click",async()=>{if(activeRole!=="owner"||!confirm("Supprimer définitivement cette team, ses invitations, discussions et associations ? Les œuvres originales ne seront pas supprimées."))return;const {error}=await db.from("novelia_teams").delete().eq("id",activeTeam.id);if(error){status(error.message,"error");return}$("workspace").classList.add("hidden");activeTeam=null;status("Team supprimée. Les œuvres originales sont conservées.","success");await loadTeams()});
+async function loadInbox(){
+ const {data,error}=await db.from("novelia_team_invitations").select("id,team_id,invited_by,role,created_at").eq("invited_user_id",user.id).eq("status","pending").order("created_at",{ascending:false});
+ if(error)throw error;const root=$("invitationsList");root.replaceChildren();$("invitationsPanel").classList.toggle("hidden",!data?.length);
+ if(!data?.length)return;
+ const ids=[...new Set(data.map(x=>x.team_id))],t=await db.from("novelia_teams").select("id,name").in("id",ids),map=new Map((t.data||[]).map(x=>[x.id,x]));
+ data.forEach(i=>{const row=node("div","list-item"),copy=node("div"),title=node("div","member-name",map.get(i.team_id)?.name||"Invitation de team"),meta=node("p","", "Rôle proposé : "+(roleNames[i.role]||i.role));copy.append(title,meta);const actions=node("div","row"),accept=node("button","","Accepter"),decline=node("button","secondary","Refuser");accept.type=decline.type="button";accept.addEventListener("click",()=>respondInvite(i.id,"accepted"));decline.addEventListener("click",()=>respondInvite(i.id,"declined"));actions.append(accept,decline);row.append(copy,actions);root.append(row)});
+}
+async function respondInvite(id,value){const {error}=await db.from("novelia_team_invitations").update({status:value,responded_at:new Date().toISOString()}).eq("id",id);if(error){status(error.message,"error");return}status(value==="accepted"?"Invitation acceptée. Tu fais maintenant partie de l'équipe.":"Invitation refusée.","success");await Promise.all([loadInbox(),loadTeams()])}
+async function init(){
+ const {data:{session},error}=await db.auth.getSession();if(error)throw error;user=session?.user||null;
+ if(!user){$("signedOut").classList.remove("hidden");status("Mode découverte : connecte-toi pour créer ou rejoindre une team.");}
+ else{$("createTeam").classList.remove("hidden");$("invitationsPanel").classList.remove("hidden");await loadInbox()}
+ await loadTeams();
+}
+init().catch(e=>{console.error(e);status("Impossible de charger les teams : "+(e.message||"erreur inconnue"),"error")});
+</script>
+</body></html>
