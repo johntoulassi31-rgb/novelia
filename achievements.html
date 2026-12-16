@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#241a36"><meta name="robots" content="noindex,nofollow">
+<title>Diamants et cartes de rang — Stelloria</title>
+<link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3">
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
+<script src="./auth-gate.js?v=2" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px 14px 44px;background:#f8f5fb;color:#2e233d;font:15px/1.5 Arial,sans-serif}
+main{max-width:980px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 18px}
+a{color:#7653a0}.back{text-decoration:none;font-weight:700}h1{font-size:27px;margin:0;color:#4a3267}
+.intro{color:#665875;line-height:1.6;margin:8px 0 18px}.wallet{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:20px;border-radius:19px;background:linear-gradient(125deg,#241a36,#51366f 60%,#8867a8);color:#fff}
+.wallet small{display:block;color:#e6d8f2}.balance{font-size:37px;font-weight:800;display:flex;align-items:center;gap:10px}.diamond{font-size:34px;filter:drop-shadow(0 2px 4px #0005)}.wallet-stats{display:flex;gap:9px;flex-wrap:wrap}.wallet-stat{padding:9px 12px;border:1px solid #ffffff45;border-radius:11px;background:#ffffff12;font-size:13px}
+.section{margin:22px 0}.section h2{font-size:20px;color:#4a3267;margin:0 0 6px}.hint{font-size:13px;color:#756783;margin:0 0 13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.card{position:relative;overflow:hidden;min-width:0;padding:15px;border:1px solid #e6dced;border-radius:16px;background:#fff;box-shadow:0 5px 16px #39234b0a}
+.card.earned{border-color:#c6a6e0;box-shadow:0 5px 17px #71479a18}.card.locked{opacity:.82;background:#fbf9fd}
+.card-head{display:flex;align-items:center;gap:11px}.icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:14px;background:#f0e8f7;font-size:25px}
+.card.earned .icon{background:linear-gradient(135deg,#e9d8f7,#f8edff)}.card h3{font-size:15px;margin:0;color:#443052}.rank{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:999px;background:#eee8f4;color:#665079;font-size:11px;font-weight:800}
+.rank.rare{background:#e6effb;color:#365c8a}.rank.epic{background:#f0e5fb;color:#70449b}.rank.mythic{background:#fbe9f4;color:#9b4778}.rank.legendary{background:#f8edcf;color:#8b6410}
+.card p{font-size:12px;color:#756783;margin:11px 0}.card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #f0eaf4;padding-top:9px;font-size:12px;color:#756783}
+.reward{font-weight:800;color:#7653a0;white-space:nowrap}.status{font-weight:700}.status.done{color:#267342}.progress{height:7px;border-radius:99px;background:#eee8f2;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;background:linear-gradient(90deg,#8b63b0,#d3b3eb);border-radius:99px}
+#pageStatus{min-height:20px;font-size:13px;color:#665875}.empty{padding:17px;text-align:center;border:1px dashed #d8c9e3;border-radius:12px;color:#756783;background:#fff}
+.history{display:grid;gap:8px}.transaction{display:flex;justify-content:space-between;gap:10px;padding:11px 13px;background:#fff;border:1px solid #eee6f2;border-radius:11px;font-size:13px}.transaction strong{color:#49335f}.transaction small{display:block;color:#897b96;margin-top:3px}.amount{font-weight:800;color:#7653a0;white-space:nowrap}
+@media(min-width:600px){body{padding:28px 20px}.wallet{padding:24px}}@media(max-width:360px){.balance{font-size:31px}}
+</style>
+</head>
+<body><main>
+<div class="top"><a class="back" href="coins.html">← Portefeuille Stelloria</a><span aria-hidden="true">✦ Stelloria</span></div>
+<h1>💎 Diamants et cartes de rang</h1>
+<p class="intro">Les diamants récompensent les prouesses accomplies sur Stelloria. Chaque carte obtenue atteste une réalisation réelle : publication, lecture ou participation communautaire. Les récompenses sont attribuées une seule fois.</p>
+<section class="wallet" aria-label="Portefeuille de diamants">
+<div><small>Mon solde de diamants</small><div class="balance"><span class="diamond">💎</span><span id="diamondBalance">—</span></div><small>Diamants gagnés : <strong id="diamondEarned">—</strong></small></div>
+<div class="wallet-stats"><div class="wallet-stat">Cartes obtenues : <strong id="cardsEarned">—</strong></div><div class="wallet-stat">Cartes disponibles : <strong id="cardsTotal">—</strong></div></div>
+</section>
+<p id="pageStatus" role="status" aria-live="polite">Vérification de tes prouesses…</p>
+<section class="section"><h2>✍️ Parcours d’auteur</h2><p class="hint">Tes œuvres et tes chapitres publiés, hors contenus masqués ou archivés.</p><div class="grid" id="authorCards"><div class="empty">Chargement…</div></div></section>
+<section class="section"><h2>📚 Parcours de lecteur</h2><p class="hint">Chaque œuvre différente commencée compte une seule fois.</p><div class="grid" id="readerCards"><div class="empty">Chargement…</div></div></section>
+<section class="section"><h2>🤝 Parcours communautaire</h2><p class="hint">Tes messages publiés dans les clubs font progresser cette collection.</p><div class="grid" id="communityCards"><div class="empty">Chargement…</div></div></section>
+<section class="section"><h2>Historique des diamants</h2><div id="history" class="history"><div class="empty">Chargement…</div></div></section>
+</main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
+const groups={auteur:"authorCards",lecteur:"readerCards",communaute:"communityCards"};
+const metrics={published_stories:"published_stories",published_chapters:"published_chapters",read_stories:"read_stories",community_posts:"community_posts"};
+const rankClass={Ordinaire:"ordinary",Rare:"rare",Épique:"epic",Mythique:"mythic",Légendaire:"legendary"};
+const fmt=n=>Number(n||0).toLocaleString("fr-FR");
+const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+function renderCards(catalog,earned,progress){
+ const map=new Map(earned.map(x=>[x.achievement_key,x]));
+ Object.values(groups).forEach(id=>$(id).replaceChildren());
+ catalog.forEach(item=>{
+  const current=Number(progress[metrics[item.metric_key]]||0),done=map.has(item.achievement_key),ratio=Math.max(0,Math.min(100,current/item.threshold*100));
+  const card=node("article","card "+(done?"earned":"locked"));
+  const head=node("div","card-head"),icon=node("span","icon",item.icon),titleWrap=node("div","");
+  titleWrap.append(node("h3","",item.title));
+  titleWrap.append(node("span","rank "+rankClass[item.rank_name],item.rank_name));
+  head.append(icon,titleWrap);card.append(head);
+  card.append(node("p","",item.description));
+  const bar=node("div","progress"),fill=node("span","");fill.style.width=(done?100:ratio)+"%";bar.append(fill);card.append(bar);
+  const foot=node("div","card-foot");
+  foot.append(node("span","status "+(done?"done":""),done?"✓ Carte obtenue":fmt(current)+" / "+fmt(item.threshold)));
+  foot.append(node("span","reward","💎 "+fmt(item.diamonds_reward)));
+  card.append(foot);
+  $(groups[item.category]).append(card);
+ });
+ Object.entries(groups).forEach(([category,id])=>{
+  if(!$(id).children.length)$(id).append(node("div","empty","Aucune carte dans cette catégorie."));
+ });
+}
+function renderHistory(rows){
+ const box=$("history");box.replaceChildren();
+ if(!rows.length){box.append(node("div","empty","Tes premières récompenses en diamants apparaîtront ici."));return;}
+ rows.forEach(row=>{
+  const item=node("div","transaction"),info=node("div","");
+  info.append(node("strong","",row.description||"Récompense de prouesse"));
+  info.append(node("small","",new Date(row.created_at).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"})));
+  item.append(info,node("span","amount","+ "+fmt(row.amount)+" 💎"));box.append(item);
+ });
+}
+async function init(){
+ const session=await db.auth.getUser();
+ if(session.error||!session.data?.user){location.replace("login.html?next="+encodeURIComponent("achievements.html"));return;}
+ const refresh=await db.rpc("novelia_refresh_my_rank_cards");
+ if(refresh.error)throw refresh.error;
+ const [progress,catalog,earned,history]=await Promise.all([
+  db.rpc("novelia_get_rank_progress"),
+  db.from("novelia_rank_card_catalog").select("achievement_key,title,description,category,rank_name,rank_order,threshold,diamonds_reward,icon,metric_key").eq("active",true).order("category").order("metric_key").order("rank_order"),
+  db.from("novelia_user_rank_cards").select("achievement_key,earned_at,diamonds_awarded"),
+  db.from("novelia_diamond_transactions").select("amount,description,created_at").order("created_at",{ascending:false}).limit(15)
+ ]);
+ for(const r of [progress,catalog,earned,history])if(r.error)throw r.error;
+ const p=progress.data||{};
+ $("diamondBalance").textContent=fmt(p.balance);
+ $("diamondEarned").textContent=fmt(p.total_earned);
+ $("cardsEarned").textContent=fmt((earned.data||[]).length);
+ $("cardsTotal").textContent=fmt((catalog.data||[]).length);
+ renderCards(catalog.data||[],earned.data||[],p);
+ renderHistory(history.data||[]);
+ $("pageStatus").textContent=refresh.data?.new_cards>0
+  ?"Nouvelle prouesse validée : "+fmt(refresh.data.new_cards)+" carte(s) ajoutée(s) à ta collection."
+  :"Tes prouesses ont été vérifiées. Continue tes activités pour débloquer les prochaines cartes.";
+}
+init().catch(e=>{$("pageStatus").textContent="Impossible de charger tes récompenses. Actualise la page ou réessaie plus tard.";console.error(e);});
+</script>
+<script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
+</body></html>
