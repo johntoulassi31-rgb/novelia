@@ -995,7 +995,7 @@ async function loadHomeShelves(dbStories) {
   const note = document.getElementById("recommendNote");
   if (note) {
     note.textContent = currentUser
-      ? (bestGenre ? "Inspiré de tes lectures · " + bestGenre : "Sélection adaptée à ton compte")
+      ? (bestGenre ? "Selon tes lectures, favoris et progression · " + bestGenre : "Suggestions adaptées à ton activité")
       : "Sélection Stelloria";
   }
 }
