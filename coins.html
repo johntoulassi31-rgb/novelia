@@ -84,6 +84,13 @@
     </div>
   </section>
 
+  <section class="panel" aria-label="Portefeuille de diamants">
+    <h2>💎 Mon portefeuille de diamants</h2>
+    <p class="hint">Les diamants sont des récompenses rares obtenues grâce à tes prouesses et à tes cartes de rang.</p>
+    <p style="font-size:30px;font-weight:800;color:#7653a0;margin:8px 0"><span id="diamondBalance">—</span> 💎</p>
+    <a class="action" href="achievements.html">Voir mes diamants et mes cartes de rang →</a>
+  </section>
+
   <section class="loyalty" aria-labelledby="loyaltyTitle"><h2 id="loyaltyTitle">🏅 Mon niveau de fidélité</h2><p class="hint">Ton rang dépend du total de Coins gagnés depuis ton arrivée. Dépenser des Coins ne réduit jamais ton niveau.</p><div class="loyalty-rank"><span class="loyalty-icon" id="loyaltyIcon">🌱</span><div><strong id="loyaltyName">Chargement…</strong><small id="loyaltyDescription">Calcul de ta progression</small></div></div><div class="loyalty-track" role="progressbar" id="loyaltyProgress" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loyalty-fill" id="loyaltyFill"></div></div><div class="loyalty-meta"><span id="loyaltyCurrent">0 Coins gagnés</span><span id="loyaltyNext">—</span></div></section>
 
   <section class="panel"><h2>✦ Dépenser tes Coins</h2><p class="hint">Découvre les thèmes, polices et badges exclusifs de la Boutique Royale.</p><a class="action" href="boutique.html">Ouvrir la Boutique Royale →</a></section>
@@ -288,7 +295,11 @@
       window.location.replace("login.html?next=" + encodeURIComponent("coins.html"));
       return;
     }
-    try { await loadStatus(); }
+    try {
+      const diamondResult = await supabase.from("novelia_diamond_wallets").select("balance").eq("user_id", data.user.id).maybeSingle();
+      if (!diamondResult.error) $("diamondBalance").textContent = number(diamondResult.data?.balance || 0);
+      await loadStatus();
+    }
     catch (error) {
       $("balance").textContent = "—";
       $("claimButton").disabled = true;
