@@ -260,7 +260,7 @@ body.christmas-season header{position:relative;border-bottom:1px solid #d9c99f;b
 body.christmas-season header:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#8f1d2c 0 25%,#d0a94e 25% 50%,#174d38 50% 75%,#8f1d2c 75%);background-size:100% 4px}
 body.christmas-season .logo{color:#8f1d2c}
 body.christmas-season .hero-carousel{position:relative}
-body.christmas-season .hc-slide.hc-1{background-color:#173f31;background-image:linear-gradient(90deg,rgba(13,45,34,.78),rgba(23,63,49,.24)),url("https://images.pexels.com/photos/33461675/pexels-photo-33461675.jpeg?auto=compress&cs=tinysrgb&w=1800");background-size:cover;background-position:center;color:#fffaf0}
+body.christmas-season .hc-slide.hc-1{background-color:#173f31;background-image:none;color:#fffaf0}
 body.christmas-season .hc-slide.hc-1 p{color:#f3e8cf}
 body.christmas-season .hc-slide.hc-1 .button{background:#d8b65d;color:#38280b}
 body.christmas-season .christmas-ribbon{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 16px 18px;padding:13px 16px;border:1px solid #dfcfaa;border-radius:14px;background:linear-gradient(110deg,#f7eedb,#fffaf0);color:#49380f;text-align:center}
@@ -278,18 +278,16 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
 </style>
 
 
-<style id="novelia-real-banner-photos">
-/* Photos réelles intégrées directement à l'accueil pour éviter les conflits de styles. */
-.hero-carousel .hc-slide.hc-2{background-image:linear-gradient(90deg,rgba(17,10,25,.78),rgba(17,10,25,.22)),url("https://images.pexels.com/photos/6893832/pexels-photo-6893832.jpeg?auto=compress&cs=tinysrgb&w=1800");background-size:cover;background-position:center}
-.hero-carousel .hc-slide.hc-3{background-image:linear-gradient(90deg,rgba(17,10,25,.78),rgba(17,10,25,.22)),url("https://images.pexels.com/photos/3978167/pexels-photo-3978167.jpeg?auto=compress&cs=tinysrgb&w=1800");background-size:cover;background-position:center}
-.hero-carousel .hc-slide.hc-4{background-image:linear-gradient(90deg,rgba(17,10,25,.78),rgba(17,10,25,.22)),url("https://images.pexels.com/photos/36713461/pexels-photo-36713461.jpeg?auto=compress&cs=tinysrgb&w=1800");background-size:cover;background-position:center}
-.hero-carousel .hc-slide.hc-2 p,.hero-carousel .hc-slide.hc-3 p,.hero-carousel .hc-slide.hc-4 p,.hero-carousel .hc-slide.hc-2 h2,.hero-carousel .hc-slide.hc-3 h2,.hero-carousel .hc-slide.hc-4 h2{color:#fff}
-@media(max-width:699px){.hero-carousel .hc-slide.hc-2,.hero-carousel .hc-slide.hc-3,.hero-carousel .hc-slide.hc-4{background-position:center}}
-
-.profile-required-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:rgba(24,18,8,.72)}.profile-required-overlay[hidden]{display:none}.profile-required-card{width:min(100%,440px);padding:26px;border-radius:20px;background:#fbf8f1;color:#392b08;box-shadow:0 18px 60px rgba(0,0,0,.3);text-align:center}.profile-required-card h2{color:#7d5f12;margin:0 0 10px}.profile-required-card p{line-height:1.55}.profile-required-card a{display:inline-block;margin-top:12px;padding:13px 18px;border-radius:10px;background:#be9429;color:#241b08;text-decoration:none;font-weight:700}
-</style>
 <link rel="stylesheet" href="palette.css?v=3">
 <script src="./auth-gate.js?v=2" defer></script>
+<style id="stelloria-banner-final-fix">
+.hero-carousel .hc-slide{position:relative;isolation:isolate;overflow:hidden;background-image:none!important;background-color:#29483c}
+.hero-carousel .hc-slide .hc-art{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center;display:block;z-index:0;pointer-events:none}
+.hero-carousel .hc-slide:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(10,12,22,.68),rgba(10,12,22,.24) 75%,rgba(10,12,22,.12));pointer-events:none}
+.hero-carousel .hc-slide>*:not(.hc-art){position:relative;z-index:1}
+.hero-carousel .hc-slide h1,.hero-carousel .hc-slide h2,.hero-carousel .hc-slide p{color:#fff!important;text-shadow:0 2px 8px #0009}
+.hero-carousel .hc-slide .button{position:relative;z-index:2}
+</style>
 </head>
 <body>
 <header>
@@ -323,25 +321,25 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
 
 <section class="hero-carousel" id="accueil" aria-roledescription="carrousel" aria-label="À la une">
   <div class="hc-track" id="heroTrack">
-    <article class="hc-slide hc-1" aria-label="Bannière 1 sur 4">
+    <article class="hc-slide hc-1" aria-label="Bannière 1 sur 4"><img class="hc-art" src="./images/banner-accueil.svg" alt="" aria-hidden="true" fetchpriority="high">
       <p>TON PROCHAIN UNIVERS T'ATTEND</p>
       <h1>Stelloria Plumes : là où chaque histoire prend vie.</h1>
       <p>Explore des romans captivants et des webtoons fascinants. Trouve ta prochaine histoire préférée.</p>
       <div><button class="button" id="explore">Explorer les histoires</button></div>
     </article>
-    <article class="hc-slide hc-2" aria-label="Bannière 2 sur 4">
+    <article class="hc-slide hc-2" aria-label="Bannière 2 sur 4"><img class="hc-art" src="./images/banner-auteurs.svg" alt="" aria-hidden="true" loading="eager">
       <p>POUR LES AUTEURS</p>
       <h2>Écris ton histoire.</h2>
       <p>Publie tes romans et tes webtoons, et fais-les découvrir à tes lecteurs.</p>
       <div><a class="button" href="publish.html">Commencer à écrire</a></div>
     </article>
-    <article class="hc-slide hc-3" aria-label="Bannière 3 sur 4">
+    <article class="hc-slide hc-3" aria-label="Bannière 3 sur 4"><img class="hc-art" src="./images/banner-communaute.svg" alt="" aria-hidden="true" loading="lazy">
       <p>AUTEURS</p>
       <h2>Suis tes auteurs préférés.</h2>
       <p>Abonne-toi à tes auteurs et retrouve leurs histoires directement sur ton accueil.</p>
       <div><a class="button" href="authors.html">Découvrir les auteurs</a></div>
     </article>
-    <article class="hc-slide hc-4" aria-label="Bannière 4 sur 4">
+    <article class="hc-slide hc-4" aria-label="Bannière 4 sur 4"><img class="hc-art" src="./images/banner-ambassadeur.svg" alt="" aria-hidden="true" loading="lazy">
       <p>BÉNÉVOLAT</p>
       <h2>Deviens ambassadeur Stelloria.</h2>
       <p>Fais découvrir Stelloria autour de toi et obtiens un badge exclusif sur ton profil.</p>
