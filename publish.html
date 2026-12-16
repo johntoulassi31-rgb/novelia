@@ -422,6 +422,45 @@ let chapterAutosaveTimer = null;
 let chapterRemoteDraftId = null;
 let chapterAutosaveInProgress = false;
 let chapterAutosavePending = false;
+let teamSharedDraftId=null,teamSharedDraftRevision=0,teamSharedDraftKey=null,teamDraftChannel=null,teamDraftDirty=false,teamDraftConflictButton=null;
+function isTeamCollaborativeStory(){return Boolean(selectedStory?.collaboration_role);}
+async function stopTeamDraftRealtime(){if(teamDraftChannel){await supabase.removeChannel(teamDraftChannel);teamDraftChannel=null;}}
+function showTeamDraftConflict(){
+ setChapterAutosaveStatus("Un coéquipier a enregistré une version plus récente. Ton texte local est conservé ; recharge la version partagée pour comparer avant de continuer.","error");
+ if(teamDraftConflictButton?.isConnected)return;
+ teamDraftConflictButton=make("button","secondary small","Charger la version partagée");
+ teamDraftConflictButton.type="button";
+ teamDraftConflictButton.addEventListener("click",async()=>{
+  teamDraftConflictButton.disabled=true;
+  try{
+   const {data,error}=await supabase.from("novelia_team_chapter_drafts").select("id,title,content,revision,updated_by,updated_at").eq("story_id",selectedStory.id).eq("draft_key",teamSharedDraftKey).maybeSingle();
+   if(error)throw error;if(!data)throw new Error("Aucune version partagée disponible.");
+   const localKey=chapterDraftKey();
+   try{localStorage.setItem(localKey,JSON.stringify({title:$("chapterEditTitle").value,content:$("chapterEditContent").value,savedAt:new Date().toISOString(),teamConflictCopy:true}));}catch{}
+   $("chapterEditTitle").value=data.title;$("chapterEditContent").value=data.content;
+   teamSharedDraftId=data.id;teamSharedDraftRevision=Number(data.revision)||0;teamDraftDirty=false;chapterAutosavePending=false;
+   try{localStorage.setItem(localKey,JSON.stringify({title:data.title,content:data.content,savedAt:data.updated_at,teamRevision:teamSharedDraftRevision}));}catch{}
+   setChapterAutosaveStatus("Version partagée chargée. Ta copie précédente reste sauvegardée localement.","success");
+   teamDraftConflictButton.remove();teamDraftConflictButton=null;
+  }catch(error){setChapterAutosaveStatus("Chargement impossible : "+(error?.message||String(error)),"error");teamDraftConflictButton.disabled=false;}
+ });
+ $("chapterAutosaveStatus")?.insertAdjacentElement("afterend",teamDraftConflictButton);
+}
+async function startTeamDraftRealtime(){
+ await stopTeamDraftRealtime();
+ if(!isTeamCollaborativeStory()||!selectedStory?.id)return;
+ const storyId=selectedStory.id;
+ teamDraftChannel=supabase.channel("team-chapter-drafts-"+storyId)
+  .on("postgres_changes",{event:"*",schema:"public",table:"novelia_team_chapter_drafts",filter:"story_id=eq."+storyId},payload=>{
+   const row=payload.new;if(!row||row.draft_key!==teamSharedDraftKey||row.updated_by===currentUser?.id)return;
+   if(teamDraftDirty||chapterAutosaveInProgress){showTeamDraftConflict();return;}
+   $("chapterEditTitle").value=row.title||"";$("chapterEditContent").value=row.content||"";
+   teamSharedDraftId=row.id;teamSharedDraftRevision=Number(row.revision)||0;
+   try{localStorage.setItem(chapterDraftKey(),JSON.stringify({title:row.title,content:row.content,savedAt:row.updated_at,teamRevision:teamSharedDraftRevision}));}catch{}
+   renderWritingMetrics($("chapterEditContent"),"chapterWritingMetrics");
+   setChapterAutosaveStatus("Mise à jour reçue en direct d’un membre de l’équipe.","success");
+  }).subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setChapterAutosaveStatus("Synchronisation en direct interrompue. Les sauvegardes restent disponibles.","error");});
+}
 let editingPollId = null;
 const COVER_BUCKET = "covers";
 const MAX_COVER_SIZE = 5 * 1024 * 1024;
@@ -1520,9 +1559,10 @@ async function flushChapterDraftBeforeContextChange(){
 }
 
 let editPanelHistoryActive=false;
-async function closeEditStoryPanel(){await flushChapterDraftBeforeContextChange();$("editStoryPanel").classList.add("hidden");document.body.classList.remove("story-editor-mode");selectedStory=null;chaptersForSelectedStory=[];showMessage("");}
+async function closeEditStoryPanel(){await flushChapterDraftBeforeContextChange();await stopTeamDraftRealtime();$("editStoryPanel").classList.add("hidden");document.body.classList.remove("story-editor-mode");selectedStory=null;chaptersForSelectedStory=[];showMessage("");}
 window.addEventListener("popstate",()=>{if(!$("chapterForm").classList.contains("hidden")){toggleFocusMode(false);$("chapterForm").classList.add("hidden");document.body.classList.remove("chapter-editor-mode");return;}if(!$("editStoryPanel").classList.contains("hidden")){editPanelHistoryActive=false;closeEditStoryPanel().catch(error=>console.warn("Fermeture de l’éditeur impossible :",error));}});
 async function openStoryEditor(storyId) {
+  await stopTeamDraftRealtime();
   // Réinitialise les anciens états d’affichage avant d’ouvrir une histoire.
   document.body.classList.remove("chapter-editor-mode","focus-mode");
   $("workspace").classList.remove("hidden");
@@ -1923,6 +1963,7 @@ function setChapterAutosaveStatus(text, kind = "") {
 }
 function queueChapterAutosave() {
   if (!currentUser || !selectedStory || chapterForm.classList.contains("hidden")) return;
+  if(isTeamCollaborativeStory())teamDraftDirty=true;
   const snapshot = { title: $("chapterEditTitle").value, content: $("chapterEditContent").value, savedAt: new Date().toISOString() };
   try { localStorage.setItem(chapterDraftKey(), JSON.stringify({...snapshot,remoteDraftId:chapterRemoteDraftId})); } catch {}
   if (!navigator.onLine) { chapterAutosavePending = true; setChapterAutosaveStatus("Brouillon enregistré sur cet appareil. Synchronisation dès le retour de la connexion.", "success"); return; }
@@ -2002,6 +2043,28 @@ async function saveChapterDraftToCloud() {
   const title = $("chapterEditTitle").value;
   const content = $("chapterEditContent").value;
   if (!title.trim() && !content.trim()) return;
+  if(isTeamCollaborativeStory()){
+    chapterAutosaveInProgress=true;chapterAutosavePending=false;
+    const sentTitle=title.trim()||"Chapitre sans titre",sentContent=content;
+    setChapterAutosaveStatus("Synchronisation du brouillon partagé…");
+    try{
+      const {data,error}=await withNetworkTimeout(supabase.rpc("novelia_save_team_chapter_draft",{
+        p_story_id:selectedStory.id,p_draft_key:teamSharedDraftKey||($("chapterId").value||"new"),
+        p_title:sentTitle,p_content:sentContent,p_expected_revision:teamSharedDraftRevision
+      }),5000);
+      if(error)throw error;
+      const saved=Array.isArray(data)?data[0]:data;
+      if(!saved?.id){showTeamDraftConflict();return;}
+      teamSharedDraftId=saved.id;teamSharedDraftRevision=Number(saved.revision)||teamSharedDraftRevision+1;
+      const unchanged=$("chapterEditTitle").value===title&&$("chapterEditContent").value===content;
+      teamDraftDirty=!unchanged;
+      try{localStorage.setItem(chapterDraftKey(),JSON.stringify({title:$("chapterEditTitle").value,content:$("chapterEditContent").value,savedAt:new Date().toISOString(),teamRevision:teamSharedDraftRevision}));}catch{}
+      setChapterAutosaveStatus(unchanged?"Brouillon partagé enregistré · version "+teamSharedDraftRevision+".":"Version enregistrée ; les nouvelles saisies attendent leur synchronisation.","success");
+      if(!unchanged)chapterAutosavePending=true;
+    }catch(error){setChapterAutosaveStatus("Brouillon partagé non synchronisé. Ton texte reste conservé localement. "+(error?.message||""),"error");}
+    finally{chapterAutosaveInProgress=false;if(chapterAutosavePending&&!teamDraftConflictButton?.isConnected)saveChapterDraftToCloud();}
+    return;
+  }
   chapterAutosaveInProgress = true;
   chapterAutosavePending = false;
   setChapterAutosaveStatus("Sauvegarde dans ton compte Stelloria…");
@@ -2058,6 +2121,26 @@ async function restoreChapterDraft(chapter) {
   const key = chapterDraftKey();
   let localSnapshot = null;
   try { localSnapshot = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
+  if(isTeamCollaborativeStory()&&navigator.onLine&&!selectedStory.local_only&&!String(chapter?.id||"").startsWith("local-")){
+    await stopTeamDraftRealtime();
+    teamSharedDraftKey=chapter?.id||"new";teamSharedDraftId=null;teamSharedDraftRevision=0;teamDraftDirty=false;
+    await startTeamDraftRealtime();
+    const {data:shared,error}=await withNetworkTimeout(supabase.from("novelia_team_chapter_drafts")
+      .select("id,title,content,revision,updated_by,updated_at").eq("story_id",selectedStory.id).eq("draft_key",teamSharedDraftKey).maybeSingle(),4000);
+    if(error)throw error;
+    if(shared){teamSharedDraftId=shared.id;teamSharedDraftRevision=Number(shared.revision)||0;}
+    const localTime=Date.parse(localSnapshot?.savedAt||"")||0,remoteTime=Date.parse(shared?.updated_at||"")||0;
+    if(localSnapshot&&(!shared||localTime>remoteTime)){
+      $("chapterEditTitle").value=localSnapshot.title||"";$("chapterEditContent").value=localSnapshot.content||"";
+      teamDraftDirty=true;setChapterAutosaveStatus("Copie locale plus récente récupérée. Synchronisation avec l’équipe en attente.","success");queueChapterAutosave();
+    }else if(shared){
+      $("chapterEditTitle").value=shared.title||"";$("chapterEditContent").value=shared.content||"";
+      try{localStorage.setItem(key,JSON.stringify({title:shared.title,content:shared.content,savedAt:shared.updated_at,teamRevision:teamSharedDraftRevision}));}catch{}
+      setChapterAutosaveStatus("Brouillon partagé chargé · version "+teamSharedDraftRevision+".","success");
+    }else setChapterAutosaveStatus("Nouveau brouillon d’équipe. Les modifications seront partagées automatiquement.");
+    return;
+  }
+  await stopTeamDraftRealtime();
   let remoteDraft = null, error = null;
   if (navigator.onLine && !selectedStory.local_only && !String(chapter?.id||"").startsWith("local-")) {
     const query = supabase.from("novelia_author_drafts").select("id,title,content,updated_at")
@@ -2219,6 +2302,8 @@ async function openChapterEditor(chapter = null) {
     console.warn("Brouillon précédent non synchronisé :",error);
   }
 
+  await stopTeamDraftRealtime();
+  teamSharedDraftId=null;teamSharedDraftRevision=0;teamSharedDraftKey=null;teamDraftDirty=false;
   chapterMode=chapter?"edit":"add";
   chapterRemoteDraftId=null;
   $("chapterId").value=chapter?.id||"";
