@@ -1231,7 +1231,37 @@ async function loadOwnStories() {
     return;
   }
   const localPending=readOfflineCache(OFFLINE_STORIES_KEY).filter(item=>item?.local_only&&item.author_id===currentUser.id);
-  ownedStories = [...(data || []),...localPending.filter(local=>!(data||[]).some(remote=>remote.id===local.id))];
+  const merged=new Map([...(data||[]),...localPending].map(item=>[item.id,item]));
+  try{
+    const memberships=await supabase.from("novelia_team_members").select("team_id,role").eq("user_id",currentUser.id);
+    if(memberships.error)throw memberships.error;
+    const teamIds=(memberships.data||[]).map(item=>item.team_id);
+    if(teamIds.length){
+      const links=await supabase.from("novelia_team_stories").select("team_id,story_id").in("team_id",teamIds);
+      if(links.error)throw links.error;
+      const roleByStory=new Map();
+      const rank={owner:1,admin:2,editor:3,writer:4,illustrator:5,reader:6};
+      for(const link of links.data||[]){
+        const role=(memberships.data||[]).find(m=>m.team_id===link.team_id)?.role;
+        if(!role)continue;
+        const prior=roleByStory.get(link.story_id);
+        if(!prior||rank[role]<rank[prior.role])roleByStory.set(link.story_id,{role,team_id:link.team_id});
+      }
+      const sharedIds=[...roleByStory.keys()].filter(id=>!merged.has(id));
+      if(sharedIds.length){
+        const shared=await supabase.from("stories")
+          .select("id,author_id,title,description,cover_url,cover_square_url,cover_vertical_url,language_code,publication_metadata,story_type,genre,status,created_at,updated_at")
+          .in("id",sharedIds);
+        if(shared.error)throw shared.error;
+        (shared.data||[]).forEach(story=>merged.set(story.id,story));
+      }
+      for(const [id,access] of roleByStory){
+        const story=merged.get(id);
+        if(story)merged.set(id,{...story,collaboration_role:access.role,collaboration_team_id:access.team_id});
+      }
+    }
+  }catch(teamLoadError){console.warn("Chargement des œuvres d’équipe différé :",teamLoadError)}
+  ownedStories=[...merged.values()].sort((a,b)=>(Date.parse(b.updated_at||b.created_at||0)||0)-(Date.parse(a.updated_at||a.created_at||0)||0));
   writeOfflineCache(OFFLINE_STORIES_KEY, ownedStories);
   renderOwnStories();
   try { await withNetworkTimeout(loadPendingChapterDrafts(),3500); }
@@ -1300,7 +1330,7 @@ function renderOwnStories() {
     edit.type = "button";
     edit.addEventListener("click", () => openStoryEditor(story.id));
     actions.appendChild(edit);
-    const removeStory=make("button","secondary small","Supprimer définitivement");removeStory.type="button";removeStory.addEventListener("click",async()=>{removeStory.disabled=true;try{await permanentlyDeleteStory(story);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");removeStory.disabled=false;}});actions.appendChild(removeStory);
+    if(!story.collaboration_role){const removeStory=make("button","secondary small","Supprimer définitivement");removeStory.type="button";removeStory.addEventListener("click",async()=>{removeStory.disabled=true;try{await permanentlyDeleteStory(story);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");removeStory.disabled=false;}});actions.appendChild(removeStory);}
     if (story.status === "published") {
       const view = make("a", "button-link secondary small", "Voir l’histoire");
       view.href = "reader.html?db_story=" + encodeURIComponent(story.id);
@@ -1503,6 +1533,12 @@ async function openStoryEditor(storyId) {
     return;
   }
   selectedStory = story;
+  const teamRole=story.collaboration_role||null;
+  const canEditMetadata=!teamRole||["owner","admin","editor"].includes(teamRole);
+  $("editStoryForm").classList.toggle("hidden",!canEditMetadata);
+  $("editingStoryLabel").textContent=teamRole
+    ? "Œuvre d’équipe · rôle : "+({owner:"Propriétaire de l’équipe",admin:"Administrateur",editor:"Éditeur",writer:"Rédacteur"}[teamRole]||teamRole)
+    : "Modification de : "+story.title;
   $("editStoryId").value = story.id;
   $("editingStoryLabel").textContent = "Modification de : " + story.title;
   $("editTitle").value = story.title || "";
@@ -1588,10 +1624,9 @@ editStoryForm.addEventListener("submit", async event => {
       cover_url: coverUrl || null,
       status: requestedStatus
     };
-    const { data, error } = await supabase.from("stories")
-      .update(updates)
-      .eq("id", selectedStory.id)
-      .eq("author_id", currentUser.id)
+    let storyUpdate=supabase.from("stories").update(updates).eq("id",selectedStory.id);
+    if(!selectedStory.collaboration_role)storyUpdate=storyUpdate.eq("author_id",currentUser.id);
+    const { data, error } = await storyUpdate
       .select("id,title,description,cover_url,story_type,genre,status,created_at")
       .maybeSingle();
     if (error) throw error;
@@ -2441,9 +2476,15 @@ chapterForm.addEventListener("submit", async event => {
     const {data:publicationRows,error:publicationError}=await supabase.from("chapters").select("id").eq("story_id",selectedStory.id).eq("is_published",true).eq("moderation_hidden",false).limit(1);
     if(publicationError)throw publicationError;
     const nextStoryStatus=publicationRows?.length?"published":"draft";
-    const {error:storyStatusError}=await supabase.from("stories").update({status:nextStoryStatus}).eq("id",selectedStory.id).eq("author_id",currentUser.id);
-    if(storyStatusError)throw storyStatusError;
-    selectedStory.status=nextStoryStatus;
+    if(!selectedStory.collaboration_role){
+      const {error:storyStatusError}=await supabase.from("stories").update({status:nextStoryStatus}).eq("id",selectedStory.id).eq("author_id",currentUser.id);
+      if(storyStatusError)throw storyStatusError;
+      selectedStory.status=nextStoryStatus;
+    }else if(["owner","admin","editor"].includes(selectedStory.collaboration_role)){
+      const {error:storyStatusError}=await supabase.from("stories").update({status:nextStoryStatus}).eq("id",selectedStory.id);
+      if(storyStatusError)throw storyStatusError;
+      selectedStory.status=nextStoryStatus;
+    }
     await loadOwnStories();
     await clearChapterDraft();
     renderChapters();
