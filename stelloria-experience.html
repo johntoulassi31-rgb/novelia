@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf8f1"><meta name="robots" content="noindex,nofollow">
+<title>Mon expérience Stelloria</title>
+<link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3">
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
+<script src="./auth-gate.js?v=2" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#392b08;font:15px/1.55 Arial,sans-serif}
+header{padding:15px 18px;background:#f9f4ea;border-bottom:1px solid #eee3c9;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+a{color:#76570c}header a{text-decoration:none;font-weight:bold}
+main{max-width:980px;margin:auto;padding:22px 15px 90px}
+.hero{padding:22px;border-radius:18px;background:linear-gradient(130deg,#f1e6cd,#faf6ec);border:1px solid #eee3c9}
+h1{margin:0 0 7px;color:#76570c;font-size:clamp(27px,5vw,38px)}h2{margin:26px 0 12px;color:#76570c;font-size:21px}
+.muted{color:#756746}.status{font-size:13px;min-height:20px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}
+.stat{padding:12px;border:1px solid #e9ddc1;border-radius:12px;background:#fffdf8}.stat b{display:block;font-size:22px;color:#76570c}.stat span{font-size:12px;color:#756746}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{display:block;padding:16px;border:1px solid #eee3c9;border-radius:15px;background:#f8f3e6;text-decoration:none;color:#392b08;min-height:145px}
+.card:hover{border-color:#c8ad66;background:#f5eddc}.icon{font-size:25px}.card strong{display:block;margin:7px 0 4px;color:#76570c;font-size:16px}.card p{margin:0;color:#756746;font-size:13px}
+@media(max-width:430px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><a href="index.html">✦ STELLORIA PLUMES</a><a href="menu.html">Ouvrir le menu</a></header>
+<main>
+<section class="hero">
+<h1>Mon expérience Stelloria</h1>
+<p class="muted">Tes outils de lecture, d’écriture et de communauté réunis au même endroit.</p>
+<p id="welcome" class="status" role="status" aria-live="polite">Chargement de ton espace…</p>
+<div class="stats">
+<div class="stat"><b id="following">—</b><span>Auteurs suivis</span></div>
+<div class="stat"><b id="works">—</b><span>Œuvres publiées</span></div>
+<div class="stat"><b id="unread">—</b><span>Notifications non lues</span></div>
+</div>
+</section>
+<h2>Les 7 expériences Stelloria</h2>
+<section class="grid">
+<a class="card" href="missions.html"><span class="icon">🎁</span><strong>1. Récompenses et missions</strong><p>Consulte tes missions, récupère les récompenses quotidiennes et suis ta progression.</p></a>
+<a class="card" href="classement.html"><span class="icon">🏆</span><strong>2. Classement hebdomadaire</strong><p>Compare les activités des auteurs, lecteurs et contributeurs cette semaine ou depuis toujours.</p></a>
+<a class="card" href="discovery.html"><span class="icon">📚</span><strong>3. Recommandations de lecture</strong><p>Découvre les histoires proposées selon tes goûts, tes favoris et tes lectures.</p></a>
+<a class="card" href="notifications.html"><span class="icon">🔔</span><strong>4. Notifications</strong><p>Retrouve les nouveautés, réponses, abonnements et actualités de tes auteurs suivis.</p></a>
+<a class="card" href="author-dashboard.html"><span class="icon">✍️</span><strong>5. Espace auteur professionnel</strong><p>Analyse tes lectures, tes œuvres, tes commentaires et l’évolution de ton audience.</p></a>
+<a class="card" href="profile.html#featuredCardsTitle"><span class="icon">🎨</span><strong>6. Profil personnalisable</strong><p>Gère ta vitrine de prouesses, tes cartes de rang et les éléments de présentation disponibles.</p></a>
+<a class="card" href="contests.html"><span class="icon">🌍</span><strong>7. Événements et concours</strong><p>Participe aux concours, défis et rendez-vous de la communauté Stelloria.</p></a>
+</section>
+<p class="muted" style="margin-top:18px;font-size:12px">Les statistiques affichées ici sont personnelles. Les pages liées conservent leurs propres règles d’accès et de confidentialité.</p>
+</main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+const $=id=>document.getElementById(id);
+async function load(){
+ try{
+  const{data:{user},error:authError}=await db.auth.getUser();
+  if(authError)throw authError;
+  if(!user){$("welcome").textContent="Connecte-toi pour afficher les statistiques de ton espace.";return;}
+  const [f,s,n]=await Promise.all([
+   db.from("follows").select("followed_id",{count:"exact",head:true}).eq("follower_id",user.id),
+   db.from("stories").select("id",{count:"exact",head:true}).eq("author_id",user.id).eq("status","published").or("moderation_hidden.is.null,moderation_hidden.eq.false"),
+   db.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",user.id).eq("is_read",false)
+  ]);
+  $("following").textContent=f.error?"—":String(f.count??0);
+  $("works").textContent=s.error?"—":String(s.count??0);
+  $("unread").textContent=n.error?"—":String(n.count??0);
+  const{data:p}=await db.from("profiles").select("username,display_name").eq("id",user.id).maybeSingle();
+  $("welcome").textContent="Bienvenue"+(p?.display_name||p?.username?" "+(p.display_name||p.username):"")+" · ton espace est prêt.";
+ }catch(e){console.error("Espace Stelloria",e);$("welcome").textContent="Les statistiques ne sont pas disponibles pour le moment. Les rubriques restent accessibles.";}
+}
+load();
+</script>
+<script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
+</body></html>
