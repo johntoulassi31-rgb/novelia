@@ -29,6 +29,7 @@ const APP_FILES = [
   "./authors.html",
   "./clubs.html",
   "./coins.html",
+  "./calendar.html",
   "./achievements.html",
   "./diamond-shop.html",
   "./boutique.html",
