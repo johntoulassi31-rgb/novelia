@@ -1850,7 +1850,6 @@ function renderChapters() {
    details.append(copy);item.append(thumb,details);
    const actions=make("div","webtoon-episode-actions");
    if(!canWrite){item.append(actions);chapterList.appendChild(item);return;}
-   if(!canWrite){chapterList.appendChild(item);return;}
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
    const remove=make("button","secondary small","Supprimer");remove.type="button";remove.addEventListener("click",async()=>{remove.disabled=true;try{await permanentlyDeleteChapter(chapter);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");remove.disabled=false;}});
@@ -1859,6 +1858,7 @@ function renderChapters() {
    details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
    const preview=(chapter.content||"").replace(/\s+/g," ").trim();
    details.appendChild(make("span","story-meta",(chapter.local_only?"Brouillon local · en attente de synchronisation · ":chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
+   if(!canWrite){chapterList.appendChild(item);return;}
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
    const remove=make("button","secondary small","Supprimer");remove.type="button";remove.addEventListener("click",async()=>{remove.disabled=true;try{await permanentlyDeleteChapter(chapter);}catch(error){showMessage("Suppression impossible : "+(error?.message||String(error)),"error");remove.disabled=false;}});
