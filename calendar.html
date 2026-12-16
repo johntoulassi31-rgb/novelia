@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f2e4"><meta name="description" content="Calendrier mondial Stelloria : journées internationales, fêtes culturelles et rendez-vous littéraires avec leurs dates et pays concernés.">
+<link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3">
+<link rel="icon" type="image/png" href="./icons/stelloria-logo-original.png">
+<title>Calendrier mondial | Stelloria Plumes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#382b0b;font-family:Arial,sans-serif}.head{padding:15px max(16px,calc((100vw - 980px)/2);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f8f2e4;border-bottom:1px solid #e9ddc1}.brand{color:#866513;text-decoration:none;font-weight:800;letter-spacing:1px}.back{color:#765b18;text-decoration:none;font-weight:700;border:1px solid #d9c99f;border-radius:999px;padding:9px 13px}.wrap{max-width:980px;margin:auto;padding:24px 16px 70px}.hero{padding:25px;border:1px solid #eadfca;border-radius:20px;background:linear-gradient(130deg,#f0e5ca,#fffdf7)}.eyebrow{color:#98751d;font-size:12px;font-weight:800;letter-spacing:1.5px}.hero h1{margin:8px 0;color:#785b13;font-size:clamp(27px,5vw,39px)}.hero p{max-width:720px;margin:0;color:#70603b;line-height:1.65}.controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.controls input,.controls select{min-height:44px;padding:10px 13px;border:1px solid #d9c99f;border-radius:12px;background:#fffdf8;color:#49380f;font:inherit}.controls input{flex:1;min-width:190px}.summary{margin:0 0 13px;color:#77663f;font-size:13px}.events{display:grid;gap:12px}.event{display:grid;grid-template-columns:76px 1fr;gap:14px;padding:16px;border:1px solid #eadfca;border-radius:16px;background:#fffdf8}.date{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:74px;border-radius:12px;background:#f2ead8;color:#765b18;text-align:center}.date strong{font-size:25px}.date span{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}.event h2{margin:1px 0 6px;color:#624b14;font-size:17px}.event p{margin:0;color:#6e6248;line-height:1.5;font-size:14px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.tag{padding:4px 8px;border-radius:999px;background:#f3eddf;color:#705718;font-size:11px;font-weight:700}.empty{padding:24px;text-align:center;border:1px dashed #d9c99f;border-radius:14px;color:#77663f}.note{margin-top:20px;padding:14px;border-left:3px solid #b18a2c;background:#f5efdf;color:#6d5c35;font-size:13px;line-height:1.6}.novelia-night body{background:#171321!important;color:#eee8f7!important}.novelia-night .head,.novelia-night .event,.novelia-night .controls input,.novelia-night .controls select{background:#211b2d!important;color:#eee8f7!important;border-color:#40364f!important}.novelia-night .hero,.novelia-night .note{background:#282036!important}.novelia-night h1,.novelia-night .event h2,.novelia-night p{color:#eee8f7}.novelia-night .date,.novelia-night .tag{background:#30263d;color:#f2d98b}@media(max-width:430px){.event{grid-template-columns:62px 1fr;gap:10px;padding:12px}.date{min-height:65px}.date strong{font-size:22px}.hero{padding:19px}}
+</style>
+<script src="./auth-gate.js?v=2" defer></script>
+</head>
+<body>
+<header class="head"><a class="brand" href="index.html">✦ STELLORIA PLUMES</a><a class="back" href="menu.html">← Menu</a></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">ENSEMBLE, PARTOUT DANS LE MONDE</div><h1>Calendrier mondial Stelloria</h1><p>Les dates qui rassemblent les lecteurs, les auteurs et les cultures : journées internationales, fêtes et rendez-vous autour des livres. Consulte les prochaines célébrations et découvre les pays concernés.</p></section>
+<div class="controls"><input id="search" type="search" placeholder="Rechercher un événement, un pays…" aria-label="Rechercher"><select id="month" aria-label="Filtrer par mois"><option value="all">Tous les mois</option></select><select id="category" aria-label="Filtrer par catégorie"><option value="all">Toutes les catégories</option><option value="International">Journée internationale</option><option value="Culture">Culture et littérature</option><option value="Fête">Fête et célébration</option><option value="National">Fête nationale</option></select></div>
+<p class="summary" id="summary" aria-live="polite"></p><section class="events" id="events" aria-label="Événements du calendrier"></section>
+<p class="note">Les journées internationales sont des dates récurrentes. Certaines fêtes religieuses et certains salons du livre changent de date chaque année : ils seront ajoutés lorsqu'un calendrier annuel fiable sera disponible. Les fêtes nationales indiquent les pays principalement concernés ; elles ne signifient pas que tous les habitants les célèbrent de la même manière.</p>
+</main>
+<script>
+(function(){
+"use strict";
+const YEAR=2027;
+const data=[
+["01-01","Jour de l’An","Fête","Monde","Début de la nouvelle année civile dans de nombreux pays."],
+["01-24","Journée internationale de l’éducation","International","Monde","Met en lumière le rôle de l’éducation pour la paix et le développement."],
+["02-11","Journée internationale des femmes et des filles de science","International","Monde","Célèbre la participation des femmes et des filles aux sciences."],
+["02-14","Saint-Valentin","Fête","Nombreux pays","Une journée associée à l’amour, à l’amitié et aux attentions."],
+["02-21","Journée internationale de la langue maternelle","Culture","Monde","Valorise la diversité linguistique et la transmission des langues."],
+["03-08","Journée internationale des droits des femmes","International","Monde","Rappelle les avancées et les enjeux liés aux droits des femmes."],
+["03-20","Journée internationale de la Francophonie","Culture","Pays de la Francophonie","Célèbre la langue française et la diversité des cultures francophones."],
+["03-21","Journée mondiale de la poésie","Culture","Monde","Met à l’honneur la poésie, les poètes et la lecture."],
+["04-02","Journée internationale du livre pour enfants","Culture","Monde","Encourage la lecture chez les enfants et la littérature jeunesse."],
+["04-07","Journée mondiale de la santé","International","Monde","Sensibilise aux enjeux de santé publique."],
+["04-23","Journée mondiale du livre et du droit d’auteur","Culture","Monde","Célèbre les livres, la lecture, les auteurs et le droit d’auteur."],
+["04-27","Fête de l’indépendance du Togo","National","Togo","Commémore l’indépendance du Togo proclamée en 1960."],
+["05-01","Fête du Travail","Fête","Nombreux pays","Journée consacrée aux travailleurs et aux droits sociaux."],
+["05-21","Journée mondiale de la diversité culturelle","Culture","Monde","Invite au dialogue et au respect des différentes cultures."],
+["06-05","Journée mondiale de l’environnement","International","Monde","Encourage la protection de l’environnement et la mobilisation collective."],
+["06-16","Journée de l’enfant africain","Culture","Afrique","Met en avant les droits, la protection et l’éducation des enfants africains."],
+["06-20","Journée mondiale des réfugiés","International","Monde","Rend hommage aux personnes contraintes de fuir leur pays."],
+["07-01","Fête du Canada","National","Canada","Célèbre la Confédération canadienne."],
+["07-04","Fête de l’indépendance des États-Unis","National","États-Unis","Commémore la déclaration d’indépendance américaine."],
+["07-14","Fête nationale française","National","France","Célébration nationale française."],
+["08-09","Journée internationale des peuples autochtones","International","Monde","Met en lumière les cultures, les droits et les contributions des peuples autochtones."],
+["09-08","Journée internationale de l’alphabétisation","International","Monde","Rappelle l’importance de l’alphabétisation pour tous."],
+["09-21","Journée internationale de la paix","International","Monde","Appelle à renforcer la paix et la non-violence."],
+["10-05","Journée mondiale des enseignants","Culture","Monde","Souligne le rôle essentiel des enseignants."],
+["10-24","Journée des Nations unies","International","Monde","Marque l’entrée en vigueur de la Charte des Nations unies."],
+["11-20","Journée mondiale de l’enfance","International","Monde","Met en avant les droits et le bien-être des enfants."],
+["12-10","Journée des droits de l’homme","International","Monde","Commémore l’adoption de la Déclaration universelle des droits de l’homme."],
+["12-25","Noël","Fête","Nombreux pays","Fête chrétienne célébrée dans de nombreux pays, également devenue une fête culturelle pour beaucoup."],
+["12-31","Réveillon du Nouvel An","Fête","Monde","Dernière soirée de l’année civile."]
+].map(x=>({date:new Date(YEAR,Number(x[0].slice(0,2))-1,Number(x[0].slice(3))),name:x[1],category:x[2],country:x[3],description:x[4]})).sort((a,b)=>a.date-b.date);
+const months=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const month=document.getElementById("month"),search=document.getElementById("search"),category=document.getElementById("category"),container=document.getElementById("events"),summary=document.getElementById("summary");
+months.forEach((m,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=m[0].toUpperCase()+m.slice(1);month.appendChild(o)});
+function render(){
+ const q=search.value.trim().toLocaleLowerCase("fr");
+ const list=data.filter(e=>(month.value==="all"||e.date.getMonth()===Number(month.value))&&(category.value==="all"||e.category===category.value)&&(!q||[e.name,e.country,e.description,e.category].join(" ").toLocaleLowerCase("fr").includes(q)));
+ summary.textContent=list.length+" événement"+(list.length>1?"s":"")+" au calendrier "+YEAR+" · Dates affichées selon le calendrier grégorien.";
+ container.replaceChildren();
+ if(!list.length){const p=document.createElement("p");p.className="empty";p.textContent="Aucun événement ne correspond à cette recherche.";container.appendChild(p);return}
+ list.forEach(e=>{
+  const article=document.createElement("article");article.className="event";
+  const d=document.createElement("div");d.className="date";
+  const n=document.createElement("strong");n.textContent=String(e.date.getDate()).padStart(2,"0");
+  const m=document.createElement("span");m.textContent=months[e.date.getMonth()].slice(0,3);
+  d.append(n,m);
+  const body=document.createElement("div");
+  const h=document.createElement("h2");h.textContent=e.name;
+  const p=document.createElement("p");p.textContent=e.description;
+  const tags=document.createElement("div");tags.className="tags";
+  [e.category,e.country].forEach(t=>{const s=document.createElement("span");s.className="tag";s.textContent=t;tags.appendChild(s)});
+  body.append(h,p,tags);article.append(d,body);container.appendChild(article);
+ });
+}
+[month,search,category].forEach(el=>el.addEventListener("input",render));
+render();
+})();
+</script>
+<script src="./bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
+</body></html>
