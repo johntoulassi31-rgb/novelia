@@ -229,6 +229,25 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
 .story-preview-actions button:disabled{opacity:.55}
 @media(min-width:600px){.story-preview-overlay{align-items:center;padding:18px}.story-preview-sheet{border-radius:22px;max-height:82vh}}
 
+
+.home-daily-reward{margin:0 0 26px;padding:18px;border:1px solid #e4d4ad;border-radius:18px;background:linear-gradient(125deg,#fffaf0,#f4ead3);box-shadow:0 5px 18px #392b0808}
+.home-daily-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.home-daily-head h2{margin:0 0 6px;font:700 clamp(19px,3.5vw,24px)/1.2 Georgia,serif;color:#62480e}
+.home-daily-head p{margin:0;color:#796a44;font-size:12px;line-height:1.5}
+.home-daily-streak{flex:0 0 auto;padding:7px 10px;border:1px solid #dfc98e;border-radius:999px;background:#fffdf8;color:#76570e;font-size:11px;font-weight:700}
+.home-daily-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:15px 0}
+.home-daily-day{min-width:0;padding:9px 2px;border:1px solid #e8dcc0;border-radius:10px;background:#fffdf8;text-align:center}
+.home-daily-day strong,.home-daily-day small{display:block;font-size:10px;color:#796a44}
+.home-daily-day b{display:block;margin:5px 0;color:#3f300d;font-size:14px}
+.home-daily-day.done{background:#f0e4c5;border-color:#c3941c}
+.home-daily-day.next{outline:2px solid #a47a15;outline-offset:1px}
+.home-daily-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.home-daily-claim{flex:1 1 190px;min-height:44px;padding:11px 16px;border:0;border-radius:11px;background:#c3941c;color:#211b18;font-weight:800;cursor:pointer}
+.home-daily-claim:disabled{background:#e9dfc6;color:#756746;cursor:not-allowed}
+.home-daily-status{flex:2 1 180px;margin:0;color:#675937;font-size:12px;line-height:1.5}
+.home-daily-link{color:#8a6918;font-size:12px;font-weight:700;text-decoration:none}
+@media(max-width:420px){.home-daily-reward{padding:14px}.home-daily-days{gap:4px}.home-daily-day{padding:8px 1px}.home-daily-day strong,.home-daily-day small{font-size:9px}.home-daily-day b{font-size:12px}}
+
 .home-wallets{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.home-wallet-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #d8c99f;border-radius:999px;background:#fffaf0;color:#59420d;text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 7px #392b080c}.home-wallet-chip.diamonds{border-color:#cbb8df;background:#fbf7ff;color:#69458a}.home-wallet-chip img{width:18px;height:18px;object-fit:contain}.home-wallet-chip[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="./palette.css?v=4">
@@ -364,6 +383,18 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
   <div class="hc-dots" id="heroDots"></div>
 </section>
 <main id="histoires">
+  <section class="home-daily-reward" id="homeDailyReward" aria-labelledby="homeDailyTitle">
+    <div class="home-daily-head">
+      <div><h2 id="homeDailyTitle">🎁 Ta récompense quotidienne</h2><p>Connecte-toi chaque jour pour faire grandir ta série et gagner des Coins.</p></div>
+      <span class="home-daily-streak" id="homeDailyStreak">Série : —</span>
+    </div>
+    <div class="home-daily-days" id="homeDailyDays" aria-label="Les sept récompenses quotidiennes"></div>
+    <div class="home-daily-actions">
+      <button class="home-daily-claim" id="homeDailyClaim" type="button" disabled>Chargement…</button>
+      <p class="home-daily-status" id="homeDailyStatus" role="status" aria-live="polite">Chargement de ta récompense…</p>
+      <a class="home-daily-link" href="coins.html">Détails et historique ↗</a>
+    </div>
+  </section>
   <section class="home-editorial" aria-labelledby="editorialTitle">
     <div class="editorial-intro">
       <p class="editorial-kicker">L’UNIVERS STELLORIA</p>
@@ -1304,6 +1335,108 @@ async function checkRequiredProfile(user) {
 }
 
 
+
+const HOME_DAILY_REWARDS = [10,15,20,25,30,40,60];
+
+function renderHomeDailyDays(status) {
+  const box = document.getElementById("homeDailyDays");
+  if (!box) return;
+  box.replaceChildren();
+  const streak = Number(status?.streak || 0);
+  const claimed = !!status?.claimed_today;
+  const nextDay = claimed ? 0 : (streak >= 7 ? 1 : streak + 1);
+  HOME_DAILY_REWARDS.forEach((reward, index) => {
+    const day = index + 1;
+    const item = document.createElement("div");
+    item.className = "home-daily-day" + (day <= streak ? " done" : "") + (day === nextDay ? " next" : "");
+    const title = document.createElement("strong");
+    title.textContent = "J" + day;
+    const amount = document.createElement("b");
+    amount.textContent = "+" + reward;
+    const caption = document.createElement("small");
+    caption.textContent = day <= streak ? "Validé" : "Coins";
+    item.append(title, amount, caption);
+    box.append(item);
+  });
+}
+
+function showHomeDailyGuest() {
+  const button = document.getElementById("homeDailyClaim");
+  const status = document.getElementById("homeDailyStatus");
+  const streak = document.getElementById("homeDailyStreak");
+  if (!button || !status || !streak) return;
+  renderHomeDailyDays({streak:0,claimed_today:false});
+  streak.textContent = "Série : 0 jour";
+  button.disabled = false;
+  button.textContent = "Se connecter pour récupérer";
+  status.textContent = "Connecte-toi pour récupérer ta récompense quotidienne.";
+}
+
+async function loadHomeDailyReward(user, runVersion) {
+  const button = document.getElementById("homeDailyClaim");
+  const statusNode = document.getElementById("homeDailyStatus");
+  const streakNode = document.getElementById("homeDailyStreak");
+  if (!button || !statusNode || !streakNode || !user) return;
+  button.disabled = true;
+  button.textContent = "Chargement…";
+  statusNode.textContent = "Chargement de ta récompense…";
+  try {
+    const {data,error} = await supabase.rpc("novelia_get_coin_status");
+    if (error) throw error;
+    if (runVersion !== sessionVersion || currentUser?.id !== user.id) return;
+    const daily = typeof data === "string" ? JSON.parse(data) : data;
+    renderHomeDailyDays(daily);
+    streakNode.textContent = "Série : " + Number(daily.streak || 0) + " jour(s)";
+    button.disabled = !!daily.claimed_today;
+    button.textContent = daily.claimed_today
+      ? "Récompense déjà récupérée"
+      : "Récupérer +" + Number(daily.next_reward || 10) + " Coins";
+    statusNode.textContent = daily.claimed_today
+      ? "C’est fait pour aujourd’hui. Reviens après le prochain renouvellement UTC."
+      : "Ta prochaine récompense : " + Number(daily.next_reward || 10) + " Coins.";
+  } catch (error) {
+    if (runVersion !== sessionVersion || currentUser?.id !== user.id) return;
+    button.disabled = true;
+    button.textContent = "Indisponible";
+    statusNode.textContent = "La récompense n’a pas pu être chargée. Réessaie plus tard.";
+    console.warn("Récompense quotidienne indisponible sur l’accueil :", error);
+  }
+}
+
+async function claimHomeDailyReward() {
+  const button = document.getElementById("homeDailyClaim");
+  const statusNode = document.getElementById("homeDailyStatus");
+  if (!button || !statusNode) return;
+  if (!currentUser) {
+    window.location.href = "login.html?next=" + encodeURIComponent("index.html");
+    return;
+  }
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Récupération…";
+  statusNode.textContent = "";
+  try {
+    const {data,error} = await supabase.rpc("novelia_claim_daily_coins");
+    if (error) throw error;
+    const result = typeof data === "string" ? JSON.parse(data) : data;
+    statusNode.textContent = result.claimed
+      ? "Bravo ! +" + Number(result.reward || 0) + " Coins ajoutés à ton portefeuille."
+      : "Tu as déjà récupéré ta récompense pour aujourd’hui.";
+    const balance = document.getElementById("homeCoinBalance");
+    if (balance && Number.isFinite(Number(result.balance))) {
+      balance.textContent = Number(result.balance).toLocaleString("fr-FR");
+    }
+    await loadHomeDailyReward(currentUser, sessionVersion);
+  } catch (error) {
+    statusNode.textContent = error.message?.includes("account_suspended")
+      ? "Ton compte ne peut pas récupérer de Coins actuellement."
+      : "La récupération a échoué. Vérifie ta connexion et réessaie.";
+    button.disabled = false;
+    button.textContent = "Réessayer";
+    console.warn("Récupération quotidienne depuis l’accueil impossible :", error);
+  }
+}
+
 async function loadHomeWalletBalances(user, runVersion) {
   const panel = document.getElementById("homeWalletBalances");
   const coinValue = document.getElementById("homeCoinBalance");
@@ -1348,6 +1481,7 @@ async function handleSession(session) {
 
   if (nextUser) {
     void loadHomeWalletBalances(nextUser, runVersion);
+    void loadHomeDailyReward(nextUser, runVersion);
     await syncUserFavorites(nextUser, runVersion);
     if (runVersion === sessionVersion) await checkRequiredProfile(nextUser);
   } else {
@@ -1356,6 +1490,7 @@ async function handleSession(session) {
     loadingUserId = null;
     const walletPanel = document.getElementById("homeWalletBalances");
     if (walletPanel) walletPanel.hidden = true;
+    showHomeDailyGuest();
     accountStatus.textContent = "Visiteur";
     loginLink.hidden = false;
     logoutButton.hidden = true;
@@ -1651,6 +1786,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
 
 updateFavoriteButtons();
 $("homeLoadMore").addEventListener("click", loadMoreHomeStories);
+document.getElementById("homeDailyClaim")?.addEventListener("click", claimHomeDailyReward);
 await homeStoriesPromise;
 if (currentUser && loadedHomeStories.length) {
   await loadHomeShelves(loadedHomeStories);
