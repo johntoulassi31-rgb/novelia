@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c3941c">
+<title>Boutique Royale — Stelloria</title>
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg"><link rel="stylesheet" href="./theme-gold.css"><link rel="stylesheet" href="./palette.css?v=4">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#392b08;font:15px/1.5 Arial,sans-serif}header{padding:15px 17px;background:#f9f4ea;border-bottom:1px solid #eadbb7}header a{color:#76570c;text-decoration:none;font-weight:700}main{max-width:980px;margin:auto;padding:22px 15px 60px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center}h1{font:700 29px Georgia,serif;color:#72530d;margin:22px 0 5px}.intro,.muted{color:#746442;line-height:1.55}.wallet{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#352812,#72551b,#c3941c);color:#fff8e7;border-radius:17px;padding:18px;margin:18px 0}.wallet strong{font-size:26px}.wallet a{color:#fff8e7}.coin{width:28px;height:28px;vertical-align:middle}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.filters button{border:1px solid #e5d5ae;border-radius:999px;background:#fffaf0;color:#705411;padding:9px 14px;font-weight:700}.filters button[aria-pressed=true]{background:#76570e;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}.item{background:#fffdf8;border:1px solid #ede0c1;border-radius:16px;padding:17px;box-shadow:0 5px 18px #392b0808;display:flex;flex-direction:column;min-height:205px}.item-icon{font-size:30px}.item h2{font-size:17px;margin:9px 0 5px;color:#76570e}.item p{font-size:13px;color:#746442;flex:1;margin:0 0 12px}.price{font-weight:800;color:#72530d;display:flex;align-items:center;gap:6px;margin-bottom:10px}.action{border:0;border-radius:10px;padding:11px 13px;background:#c3941c;color:#211b18;font-weight:800;cursor:pointer}.action:disabled{opacity:.55;cursor:not-allowed}.owned{background:#e8efdf;color:#315b31}.status{min-height:22px;margin:12px 0;color:#675937;font-size:13px}.section-title{margin:27px 0 8px;color:#76570e}.owned-list{display:grid;gap:9px}.owned-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #ede0c1;border-radius:12px;background:#fffdf8}.owned-row span:nth-child(2){flex:1;min-width:0}.empty{padding:18px;background:#fffaf0;border:1px dashed #d8c99f;border-radius:12px;color:#746442;text-align:center}.small{font-size:12px;color:#746442}@media(max-width:380px){h1{font-size:25px}}
+</style>
+<script src="./auth-gate.js?v=2" defer></script>
+</head>
+<body>
+<header><div class="top"><a href="coins.html">← Mon portefeuille</a><strong>✦ Stelloria</strong></div></header>
+<main>
+<h1>La Boutique Royale</h1>
+<p class="intro">Dépense tes Coins pour personnaliser ton expérience de lecture et collectionner des distinctions exclusives. Chaque article ne peut être acheté qu'une seule fois.</p>
+<section class="wallet" aria-label="Solde disponible"><div>Ton solde disponible<br><strong id="balance">—</strong> Coins</div><a href="coins.html">Voir mon portefeuille →</a></section>
+<p id="status" class="status" role="status" aria-live="polite">Chargement de la boutique…</p>
+<div class="filters" role="group" aria-label="Filtrer les articles">
+<button type="button" data-filter="all" aria-pressed="true">Tout</button><button type="button" data-filter="theme" aria-pressed="false">Thèmes</button><button type="button" data-filter="font" aria-pressed="false">Polices</button><button type="button" data-filter="badge" aria-pressed="false">Badges</button>
+</div>
+<section id="catalog" class="grid" aria-label="Articles disponibles"><div class="empty">Chargement des articles…</div></section>
+<h2 class="section-title">Mon inventaire</h2><p class="muted">Tes achats restent associés à ton compte. Les thèmes et polices peuvent être activés ici.</p>
+<section id="inventory" class="owned-list"><div class="empty">Chargement de ton inventaire…</div></section>
+<p class="small">Les achats sont débités de ton portefeuille uniquement après validation sécurisée. Les Coins dépensés ne diminuent pas ton niveau de fidélité.</p>
+</main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString("fr-FR");
+let user=null,items=[],owned=[],balance=0,filter="all",busy=false;
+function message(t){$("status").textContent=t}
+function safeText(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;return n}
+function renderCatalog(){
+ const box=$("catalog");box.replaceChildren();
+ const rows=items.filter(x=>filter==="all"||x.category===filter);
+ if(!rows.length){box.append(safeText("div","empty","Aucun article dans cette catégorie."));return}
+ rows.forEach(item=>{
+  const card=safeText("article","item","");card.append(safeText("div","item-icon",item.icon||"✦"),safeText("h2","",item.name),safeText("p","",item.description));
+  const price=safeText("div","price",fmt(item.price)+" Coins");const img=document.createElement("img");img.className="coin";img.src="./icons/stelloria-coin.svg";img.alt="";price.append(img);card.append(price);
+  const isOwned=owned.some(x=>x.item_code===item.code);
+  const btn=safeText("button","action"+(isOwned?" owned":""),isOwned?"Déjà acheté":"Acheter");btn.type="button";btn.disabled=isOwned||busy;btn.addEventListener("click",()=>buy(item,btn));card.append(btn);box.append(card);
+ });
+}
+function renderInventory(){
+ const box=$("inventory");box.replaceChildren();
+ if(!owned.length){box.append(safeText("div","empty","Tu n'as pas encore d'article. Explore la boutique pour commencer ta collection."));return}
+ owned.forEach(p=>{
+  const item=items.find(x=>x.code===p.item_code);if(!item)return;
+  const row=safeText("div","owned-row","");row.append(safeText("span","item-icon",item.icon||"✦"));
+  const info=document.createElement("span");info.append(safeText("strong","",item.name),safeText("div","small","Acheté le "+new Date(p.created_at).toLocaleDateString("fr-FR")));row.append(info);
+  if(item.category==="theme"||item.category==="font"){
+   const btn=safeText("button","action","Activer");btn.type="button";btn.addEventListener("click",()=>equip(item,btn));row.append(btn);
+  }else row.append(safeText("span","small","Badge ajouté au profil"));
+  box.append(row);
+ });
+}
+async function refresh(){
+ const [wallet,cat,inv]=await Promise.all([
+  db.from("novelia_coin_wallets").select("balance").eq("user_id",user.id).maybeSingle(),
+  db.from("novelia_coin_shop_items").select("code,name,description,category,price,icon,theme_value,font_value,badge_id").eq("active",true).order("price"),
+  db.from("novelia_coin_shop_purchases").select("id,item_code,price_paid,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
+ ]);
+ if(wallet.error)throw wallet.error;if(cat.error)throw cat.error;if(inv.error)throw inv.error;
+ balance=Number(wallet.data?.balance||0);items=cat.data||[];owned=inv.data||[];
+ $("balance").textContent=fmt(balance);renderCatalog();renderInventory();
+}
+async function buy(item,btn){
+ if(busy)return;busy=true;btn.disabled=true;btn.textContent="Achat…";message("Validation sécurisée de ton achat…");
+ try{
+  const {data,error}=await db.rpc("novelia_coin_shop_purchase",{p_item_code:item.code});if(error)throw error;
+  const result=typeof data==="string"?JSON.parse(data):data;
+  if(result.already_owned)message("Tu possèdes déjà cet article.");
+  else message("Achat confirmé ! "+item.name+" a été ajouté à ton inventaire.");
+  await refresh();
+ }catch(e){message(e.message?.includes("Solde insuffisant")?"Solde insuffisant : gagne des Coins avec les missions et les récompenses quotidiennes.":"Achat impossible pour le moment. "+(e.message||"Réessaie dans quelques instants."));}
+ finally{busy=false;renderCatalog()}
+}
+async function equip(item,btn){
+ btn.disabled=true;btn.textContent="Activation…";
+ try{const {error}=await db.rpc("novelia_coin_shop_equip",{p_item_code:item.code});if(error)throw error;message(item.category==="theme"?"Thème activé. Il sera utilisé lors de tes prochaines lectures.":"Police activée. Elle sera utilisée lors de tes prochaines lectures.");}
+ catch(e){message("Activation impossible : "+(e.message||"réessaie."));}
+ finally{btn.disabled=false;btn.textContent="Activer"}
+}
+document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderCatalog()}));
+async function init(){
+ const {data,error}=await db.auth.getUser();if(error||!data?.user){location.replace("login.html?next="+encodeURIComponent("boutique.html"));return}
+ user=data.user;
+ try{await refresh();message("Boutique prête. Choisis un article pour l'acheter.");}
+ catch(e){message("La boutique n'a pas pu charger les données. Vérifie ta connexion et actualise la page.");$("catalog").replaceChildren(safeText("div","empty","Boutique temporairement indisponible."));}
+}
+init();
+</script>
+<script src="bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
+</body></html>
