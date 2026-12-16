@@ -1218,7 +1218,7 @@ async function loadOwnStories() {
   try {
     const result=await withNetworkTimeout(supabase
       .from("stories")
-      .select("id,title,description,cover_url,cover_square_url,cover_vertical_url,language_code,publication_metadata,story_type,genre,status,created_at,updated_at")
+      .select("id,author_id,title,description,cover_url,cover_square_url,cover_vertical_url,language_code,publication_metadata,story_type,genre,status,created_at,updated_at")
       .eq("author_id", currentUser.id)
       .order("updated_at", { ascending: false }),4500);
     data=result.data;error=result.error;
@@ -1257,7 +1257,7 @@ async function loadOwnStories() {
       }
       for(const [id,access] of roleByStory){
         const story=merged.get(id);
-        if(story)merged.set(id,{...story,collaboration_role:access.role,collaboration_team_id:access.team_id});
+        if(story&&story.author_id!==currentUser.id)merged.set(id,{...story,collaboration_role:access.role,collaboration_team_id:access.team_id});
       }
     }
   }catch(teamLoadError){console.warn("Chargement des œuvres d’équipe différé :",teamLoadError)}
