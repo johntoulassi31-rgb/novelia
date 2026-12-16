@@ -2284,16 +2284,19 @@ async function loadChapterReactions(chapterId) {
   const box = $("chapterReactions");
   box.replaceChildren();
   const {data,error} = await supabase.from("novelia_chapter_reactions")
-    .select("id,reaction,quote,message,is_spoiler,created_at,user_id,profiles(username,display_name)")
+    .select("id,reaction,quote,message,is_spoiler,created_at,user_id")
     .eq("chapter_id",chapterId).eq("moderation_hidden",false)
     .order("created_at",{ascending:false}).limit(40);
   if (reactionChapterId !== chapterId || chapters[currentChapter]?.id !== chapterId) return;
   if (error) { box.textContent = "Les murmures ne sont pas disponibles pour le moment."; return; }
   if (!data?.length) { box.textContent = "Aucun murmure pour ce chapitre. Sois le premier à réagir."; return; }
+  const profileIds=[...new Set(data.map(item=>item.user_id).filter(Boolean))];
+  const {data:profiles}=profileIds.length?await supabase.from("profiles").select("id,username,display_name").in("id",profileIds):{data:[]};
+  const profileMap=new Map((profiles||[]).map(profile=>[profile.id,profile]));
   data.forEach(item => {
     const card=document.createElement("article");
     card.style.cssText="padding:11px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere";
-    const profile=Array.isArray(item.profiles)?item.profiles[0]:item.profiles;
+    const profile=profileMap.get(item.user_id);
     const author=document.createElement("strong");
     author.textContent=(profile?.display_name||profile?.username||"Lecteur Stelloria")+" · "+item.reaction;
     card.append(author);
