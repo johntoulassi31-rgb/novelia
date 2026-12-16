@@ -159,6 +159,7 @@ body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#21180
         <button class="button secondary" id="libraryButton" type="button">＋ Ajouter à ma bibliothèque</button>
         <button class="button primary" id="resumeReading" hidden>Reprendre la lecture</button>
         <button class="button favorite-button" id="favoriteButton">♡ Ajouter aux favoris</button>
+        <button class="button secondary" id="supportStoryButton" type="button" hidden>✦ Soutenir cette œuvre</button>
         <button class="button story-like-button" id="storyLikeButton" hidden aria-pressed="false">♡ J’aime cette œuvre</button>
         <button class="button secondary" id="shareStoryButton" hidden type="button">Partager</button>
         <button class="button secondary report-button" id="reportStoryButton" hidden type="button">Signaler cette œuvre</button>
@@ -244,6 +245,20 @@ body.webtoon-reading .reader-bottom-bar .primary{background:#c8981d;color:#21180
   </div>
 
   <section class="comments-panel" id="commentsPanel">
+    <h2>Les murmures de lecture</h2>
+    <p class="summary">Réagis à un passage précis. Les réactions marquées comme spoilers restent masquées jusqu’à ce que le lecteur choisisse de les afficher.</p>
+    <form id="chapterReactionForm" hidden style="display:grid;gap:9px;margin:12px 0 18px">
+      <label for="reactionQuote">Passage concerné (facultatif)</label>
+      <input id="reactionQuote" maxlength="280" placeholder="Copie une courte phrase du chapitre">
+      <label for="reactionEmoji">Ta réaction</label>
+      <select id="reactionEmoji"><option value="❤️">❤️ J’adore</option><option value="😭">😭 Émotion</option><option value="😮">😮 Surprise</option><option value="🔥">🔥 Intense</option><option value="😂">😂 Drôle</option><option value="🥹">🥹 Touchant</option></select>
+      <label for="reactionMessage">Un petit mot (facultatif)</label>
+      <textarea id="reactionMessage" maxlength="500" rows="2" placeholder="Qu’as-tu ressenti à ce moment ?"></textarea>
+      <label style="display:flex;gap:8px;align-items:center"><input id="reactionSpoiler" type="checkbox" style="width:auto"> Marquer comme spoiler</label>
+      <button class="button primary" id="sendChapterReaction" type="submit">Publier ma réaction</button>
+    </form>
+    <p id="reactionLoginNotice" class="summary">Connecte-toi pour laisser un murmure de lecture.</p>
+    <div id="chapterReactions" aria-live="polite"></div>
     <h2>Commentaires du chapitre</h2>
     <p id="commentsStatus" role="status" aria-live="polite"></p>
     <button id="loadMoreComments" class="button secondary" type="button" hidden>Charger plus de commentaires</button>
@@ -1798,6 +1813,9 @@ function showStory() {
   updateResumeButton();
   // Les œuvres de démonstration locales n'ont pas d'UUID dans public.stories.
   $("storyLikeButton").hidden = !isDatabaseStory || isOfflineMode;
+  $("supportStoryButton").hidden = !isDatabaseStory || isOfflineMode;
+  $("chapterReactionForm").hidden = !currentUser || !isDatabaseStory || isOfflineMode;
+  $("reactionLoginNotice").hidden = Boolean(currentUser) || !isDatabaseStory;
   $("storyLikeCount").hidden = !isDatabaseStory || isOfflineMode;
   $("reportStoryButton").hidden = !isDatabaseStory || isOfflineMode;
   $("shareStoryButton").hidden = !isDatabaseStory;
@@ -1820,6 +1838,20 @@ $("readerPrevFixed").addEventListener("click",()=>changeReaderChapter(currentCha
 $("readerNextFixed").addEventListener("click",()=>changeReaderChapter(currentChapter+1));
 $("readerCommentsFixed").addEventListener("click",()=>$("commentsPanel").scrollIntoView({behavior:"smooth",block:"start"}));
 $("storyLikeButton").addEventListener("click", toggleStoryLike);
+$("supportStoryButton").addEventListener("click", async () => {
+  if(!currentUser){$("favoriteMessage").textContent="Connecte-toi pour soutenir cette œuvre.";return;}
+  const button=$("supportStoryButton");button.disabled=true;
+  try{
+    if(!storyLiked) await toggleStoryLike();
+    const favorites=getFavorites();
+    if(!favorites.includes(storyKey)){
+      localStorage.setItem(accountStorageKey(FAVORITES_KEY),JSON.stringify([...favorites,storyKey]));
+      updateFavoriteButton();
+    }
+    $("favoriteMessage").textContent="Merci ! Ton J’aime et ton ajout aux favoris soutiennent cette œuvre.";
+  }catch(error){$("favoriteMessage").textContent="Le soutien n’a pas pu être enregistré : "+(error.message||"erreur");}
+  finally{button.disabled=false;}
+});
 
 $("shareStoryButton").addEventListener("click", async () => {
   if (!isDatabaseStory || !story || !story.id) return;
@@ -2244,6 +2276,50 @@ $("cancelReplyButton").addEventListener("click", () => {
   $("commentInput").focus();
 });
 
+
+let reactionChapterId = null;
+async function loadChapterReactions(chapterId) {
+  if (!chapterId || !navigator.onLine || isOfflineMode) return;
+  reactionChapterId = chapterId;
+  const box = $("chapterReactions");
+  box.replaceChildren();
+  const {data,error} = await supabase.from("novelia_chapter_reactions")
+    .select("id,reaction,quote,message,is_spoiler,created_at,user_id,profiles(username,display_name)")
+    .eq("chapter_id",chapterId).eq("moderation_hidden",false)
+    .order("created_at",{ascending:false}).limit(40);
+  if (reactionChapterId !== chapterId || chapters[currentChapter]?.id !== chapterId) return;
+  if (error) { box.textContent = "Les murmures ne sont pas disponibles pour le moment."; return; }
+  if (!data?.length) { box.textContent = "Aucun murmure pour ce chapitre. Sois le premier à réagir."; return; }
+  data.forEach(item => {
+    const card=document.createElement("article");
+    card.style.cssText="padding:11px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere";
+    const profile=Array.isArray(item.profiles)?item.profiles[0]:item.profiles;
+    const author=document.createElement("strong");
+    author.textContent=(profile?.display_name||profile?.username||"Lecteur Stelloria")+" · "+item.reaction;
+    card.append(author);
+    if(item.quote){const quote=document.createElement("blockquote");quote.textContent="« "+item.quote+" »";quote.style.cssText="margin:7px 0;padding:8px 11px;border-left:3px solid var(--purple);background:var(--bg)";card.append(quote);}
+    if(item.is_spoiler){const reveal=document.createElement("button");reveal.type="button";reveal.className="button secondary";reveal.textContent="Afficher le spoiler";const body=document.createElement("p");body.hidden=true;body.textContent=item.message||"Réaction sans commentaire.";reveal.addEventListener("click",()=>{body.hidden=!body.hidden;reveal.textContent=body.hidden?"Afficher le spoiler":"Masquer le spoiler";});card.append(reveal,body);}
+    else if(item.message){const body=document.createElement("p");body.textContent=item.message;card.append(body);}
+    const date=document.createElement("small");date.className="summary";date.textContent=new Date(item.created_at).toLocaleString("fr-FR");card.append(date);
+    if(currentUser?.id===item.user_id){const del=document.createElement("button");del.type="button";del.className="button secondary";del.textContent="Supprimer";del.style.marginLeft="8px";del.addEventListener("click",async()=>{del.disabled=true;const result=await supabase.from("novelia_chapter_reactions").delete().eq("id",item.id).eq("user_id",currentUser.id);if(result.error){del.disabled=false;return;}await loadChapterReactions(chapterId);});card.append(del);}
+    box.append(card);
+  });
+}
+$("chapterReactionForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!currentUser){$("reactionLoginNotice").textContent="Connecte-toi pour publier une réaction.";return;}
+  const chapterId=chapters[currentChapter]?.id;
+  if(!chapterId||!isDatabaseStory)return;
+  const button=$("sendChapterReaction");button.disabled=true;
+  const payload={chapter_id:chapterId,user_id:currentUser.id,reaction:$("reactionEmoji").value,quote:$("reactionQuote").value.trim(),message:$("reactionMessage").value.trim(),is_spoiler:$("reactionSpoiler").checked};
+  const {error}=await supabase.from("novelia_chapter_reactions").insert(payload);
+  button.disabled=false;
+  if(error){$("reactionLoginNotice").textContent="Publication impossible : "+error.message;return;}
+  $("reactionQuote").value="";$("reactionMessage").value="";$("reactionSpoiler").checked=false;
+  $("reactionLoginNotice").textContent="Ton murmure a été publié.";
+  await loadChapterReactions(chapterId);
+});
+
 const COMMENTS_PAGE_SIZE = 50;
 let commentsCache = [];
 let commentsOffset = 0;
@@ -2262,6 +2338,7 @@ async function loadComments({reset = true} = {}) {
   }
 
   const chapterId = chapters[currentChapter].id;
+  loadChapterReactions(chapterId);
   const requestToken = ++commentsRequestToken;
   if (reset || commentsChapterId !== chapterId) {
     commentsCache = [];
