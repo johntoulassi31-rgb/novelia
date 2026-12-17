@@ -84,6 +84,12 @@
     </div>
   </section>
 
+    <section class="panel" aria-label="Récompenses mensuelles de fonction">
+    <h2>🏅 Récompenses mensuelles de fonction</h2>
+    <p class="hint">Les membres actifs du jury reçoivent 500 Coins et 20 Diamants par mois. Les ambassadeurs actifs reçoivent 750 Coins et 30 Diamants par mois. Les versements apparaissent ici après leur attribution.</p>
+    <div id="roleRewardHistory" class="history"><div class="empty">Chargement des récompenses…</div></div>
+  </section>
+
   <section class="panel" aria-label="Portefeuille de diamants">
     <h2>💎 Mon portefeuille de diamants</h2>
     <p class="hint">Les diamants sont des récompenses rares obtenues grâce à tes prouesses et à tes cartes de rang.</p>
@@ -239,6 +245,37 @@
     $("loyaltyNext").textContent = next ? number(next.min-total) + " Coins avant " + next.name : "Rang maximal atteint";
   }
 
+  async function loadRoleRewards(userId) {
+    const box = $("roleRewardHistory");
+    const { data, error } = await supabase.from("novelia_monthly_role_rewards")
+      .select("role,period_start,coin_amount,diamond_amount,paid_at")
+      .eq("user_id", userId).order("period_start", { ascending: false }).limit(12);
+    box.replaceChildren();
+    if (error) {
+      const empty = document.createElement("div"); empty.className = "empty";
+      empty.textContent = "Historique des récompenses momentanément indisponible.";
+      box.append(empty); return;
+    }
+    if (!data?.length) {
+      const empty = document.createElement("div"); empty.className = "empty";
+      empty.textContent = "Aucune récompense mensuelle pour le moment. Les versements commencent le 1er janvier 2027.";
+      box.append(empty); return;
+    }
+    data.forEach(row => {
+      const item = document.createElement("article"); item.className = "transaction";
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = row.role === "jury" ? "Membre du jury" : "Ambassadeur Stelloria";
+      const date = document.createElement("small");
+      const period = new Date(row.period_start + "T00:00:00Z");
+      date.textContent = "Mois : " + period.toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+      info.append(title, date);
+      const amount = document.createElement("span"); amount.className = "amount";
+      amount.textContent = "+" + number(row.coin_amount) + " Coins · +" + number(row.diamond_amount) + " 💎";
+      item.append(info, amount); box.append(item);
+    });
+  }
+
   async function loadStatus() {
     const { data, error } = await supabase.rpc("novelia_get_coin_status");
     if (error) throw error;
@@ -300,6 +337,7 @@
       const diamondResult = await supabase.from("novelia_diamond_wallets").select("balance").eq("user_id", data.user.id).maybeSingle();
       if (!diamondResult.error) $("diamondBalance").textContent = number(diamondResult.data?.balance || 0);
       await loadStatus();
+      await loadRoleRewards(data.user.id);
     }
     catch (error) {
       $("balance").textContent = "—";
