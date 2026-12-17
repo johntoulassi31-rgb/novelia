@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#fbf8f1"><title>Récompenses mensuelles — Administration Stelloria</title><link rel="stylesheet" href="theme-gold.css"><link rel="stylesheet" href="palette.css?v=3"><style>
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#fbf8f1;color:#30250d;font:15px/1.5 Arial,sans-serif}main{max-width:950px;margin:auto}a{color:#8a6814}h1{font-size:25px;margin:15px 0 4px}.muted{color:#766744;font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.stat,.card{background:#fffdf6;border:1px solid #eadfbf;border-radius:14px;padding:14px}.stat strong{display:block;font-size:22px}.stat span{font-size:12px;color:#766744}.card{margin:10px 0}.card h3{margin:0 0 5px;font-size:16px}.meta{color:#766744;font-size:13px}.amounts{font-weight:bold;margin-top:8px;color:#7653a0}#status{min-height:24px;overflow-wrap:anywhere}@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}}
+</style><script src="./auth-gate.js?v=2" defer></script></head><body><main><a href="admin.html">← Administration</a><h1>Récompenses mensuelles</h1><p class="muted">Historique des versements automatiques aux membres actifs du jury et aux ambassadeurs.</p><p id="status" role="status" aria-live="polite">Vérification des droits…</p><div id="stats" class="stats" hidden><div class="stat"><strong id="count">0</strong><span>Récompenses versées</span></div><div class="stat"><strong id="coins">0</strong><span>Coins distribués</span></div><div class="stat"><strong id="diamonds">0</strong><span>Diamants distribués</span></div></div><div id="list"></div></main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg"),$=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString("fr-FR");
+async function init(){
+ const {data:auth,error:authError}=await db.auth.getUser();
+ if(authError||!auth?.user){$("status").textContent="Connecte-toi avec un compte administrateur.";return;}
+ const {data:admin,error:adminError}=await db.from("app_admins").select("user_id").eq("user_id",auth.user.id).maybeSingle();
+ if(adminError||!admin){$("status").textContent="Accès réservé aux administrateurs Stelloria.";return;}
+ const {data:rows,error}=await db.from("novelia_monthly_role_rewards").select("id,user_id,role,period_start,coin_amount,diamond_amount,paid_at").order("period_start",{ascending:false}).limit(500);
+ if(error){$("status").textContent="Impossible de charger les versements : "+error.message;return;}
+ const ids=[...new Set((rows||[]).map(r=>r.user_id))],names=new Map();
+ if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,display_name").in("id",ids);(profiles||[]).forEach(p=>names.set(p.id,p.display_name||p.username||"Membre"));}
+ const sumCoins=(rows||[]).reduce((s,r)=>s+Number(r.coin_amount||0),0),sumDiamonds=(rows||[]).reduce((s,r)=>s+Number(r.diamond_amount||0),0);
+ $("count").textContent=fmt(rows?.length);$("coins").textContent=fmt(sumCoins);$("diamonds").textContent=fmt(sumDiamonds);$("stats").hidden=false;
+ const list=$("list");list.replaceChildren();
+ if(!rows?.length){$("status").textContent="Aucun versement enregistré pour le moment. Le premier versement automatique est prévu le 1er janvier 2027.";return;}
+ rows.forEach(r=>{const card=document.createElement("article");card.className="card";const h=document.createElement("h3");h.textContent=names.get(r.user_id)||"Membre";const role=document.createElement("div");role.className="meta";role.textContent=(r.role==="jury"?"Membre du jury":"Ambassadeur Stelloria")+" · "+new Date(r.period_start+"T00:00:00Z").toLocaleDateString("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"});const amt=document.createElement("div");amt.className="amounts";amt.textContent="+"+fmt(r.coin_amount)+" Coins · +"+fmt(r.diamond_amount)+" Diamants";const date=document.createElement("div");date.className="meta";date.textContent="Versé le "+new Date(r.paid_at).toLocaleString("fr-FR");card.append(h,role,amt,date);list.append(card);});
+ $("status").textContent=rows.length+" versement(s) affiché(s).";
+}
+init().catch(e=>{$("status").textContent="Erreur : "+e.message;});
+</script></body></html>
