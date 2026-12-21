@@ -47,9 +47,10 @@
   function addThemeToggle() {
     if (document.getElementById("noveliaThemeToggle")) return;
     var header = document.querySelector("header"); if (!header) return;
+    var target = document.getElementById("accountThemeSlot") || header;
     var btn = document.createElement("button"); btn.id = "noveliaThemeToggle"; btn.type = "button"; btn.className = "novelia-theme-toggle";
     btn.addEventListener("click", function () { var next = document.documentElement.classList.contains("novelia-night") ? "day" : "night"; try { localStorage.setItem(THEME_KEY, next); } catch (e) {} applyNoveliaTheme(next); });
-    header.appendChild(btn); applyNoveliaTheme(savedTheme);
+    target.appendChild(btn); applyNoveliaTheme(savedTheme);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addThemeToggle); else addThemeToggle();
   var themeStyle = document.createElement("style");
