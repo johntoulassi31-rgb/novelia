@@ -163,7 +163,7 @@ async function downloadOriginal(item){
   say("Préparation du téléchargement…");
   const {data,error}=await db.storage.from("cover-marketplace-originals").download(item.original_path||item.original_path_snapshot);
   if(error)throw error;
-  const url=URL.createObjectURL(data),a=document.createElement("a");a.href=url;a.download=(item.title||item.title_snapshot||"couverture").replace(/[^a-z0-9-_]+/gi,"-")+".image";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);say("Téléchargement prêt.");
+  const path=item.original_path||item.original_path_snapshot||"",ext=path.split(".").pop()||"jpg";const url=URL.createObjectURL(data),a=document.createElement("a");a.href=url;a.download=(item.title||item.title_snapshot||"couverture").replace(/[^a-z0-9-_]+/gi,"-")+"."+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);say("Téléchargement prêt.");
  }catch(e){say("Téléchargement non autorisé ou indisponible : "+(e.message||"réessaie après actualisation."))}
 }
 function canvasBlob(canvas){
