@@ -84,6 +84,32 @@ main{max-width:940px;padding:0 8px 24px}
 @media(min-width:700px){#stories{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.topbar{padding:12px 14px}.hero{margin:4px 10px 0;border-radius:22px;padding:28px 12px 22px}.hero .avatar{width:96px;height:96px}.stats{gap:7px}.stat{padding:10px 4px}.stat strong{font-size:20px}.stat span{font-size:9px}.tabs{margin:10px 10px 0;padding:10px}.profile-badges,.featured-rank-showcase{margin:10px 2px;padding:15px 12px}.hero:after{font-size:9px;letter-spacing:1.3px}}
 
+
+/* Cadeaux communautaires */
+.gift-trigger{background:linear-gradient(135deg,#f2d88c,#d6b35e)!important;color:#2b2114!important}
+.gift-panel{max-width:940px;margin:14px auto;padding:18px;background:#fffdf8;border:1px solid #e8dfcb;border-radius:20px;box-shadow:0 8px 24px #352a180b}
+.gift-panel h2{margin:0 0 6px;color:#705411;font-size:20px}
+.gift-panel p{color:#756746;font-size:13px}
+.gift-balances{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.gift-balance{padding:7px 11px;border-radius:99px;background:#f4ecd9;color:#5d4710;font-size:12px;font-weight:700}
+.gift-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.gift-card{border:1px solid #eadbb7;border-radius:14px;padding:13px;background:linear-gradient(145deg,#fffdf8,#f7f0df);display:flex;flex-direction:column;gap:7px}
+.gift-card .gift-icon{font-size:30px}
+.gift-card strong{color:#705411;font-size:14px}
+.gift-card small{color:#756746;line-height:1.4}
+.gift-card button{margin-top:auto;border:0;border-radius:999px;padding:9px;background:#d4b35e;color:#2b2114;font-weight:700;cursor:pointer}
+.gift-card button:disabled{opacity:.55}
+.gift-message{width:100%;min-height:68px;padding:11px;border:1px solid #e5d7b5;border-radius:10px;font:14px Arial,sans-serif;resize:vertical}
+.gift-close{border:1px solid #e5d7b5;border-radius:99px;padding:8px 13px;background:#f7f0e2;color:#392b08;cursor:pointer}
+.gift-wall{padding:0 16px 18px}
+.gift-wall h2{font-size:18px;color:#705411}
+.gift-wall-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.gift-wall-item{padding:11px;border:1px solid #eadbb7;border-radius:13px;background:#fffdf8}
+.gift-wall-item .gift-icon{font-size:25px}
+.gift-wall-item strong{display:block;color:#705411;font-size:13px}
+.gift-wall-item small{display:block;color:#756746;font-size:11px;margin-top:4px}
+@media(min-width:650px){.gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gift-wall-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 <link rel="stylesheet" href="theme-gold.css">
 <link rel="stylesheet" href="palette.css?v=3">
@@ -108,10 +134,23 @@ main{max-width:940px;padding:0 8px 24px}
 
   <button id="followButton" class="btn" type="button" hidden>S'abonner</button>
   <a id="messageButton" class="btn secondary" href="#" hidden>Envoyer un message</a>
+  <button id="giftButton" class="btn gift-trigger" type="button" hidden>🎁 Envoyer un cadeau</button>
   <a id="editLink" class="btn secondary" href="profile.html" hidden>Modifier mon profil</a>
   <p id="status" role="status" aria-live="polite"></p>
   <p id="counts" hidden></p>
 </header>
+
+<section id="giftPanel" class="gift-panel" hidden aria-labelledby="giftPanelTitle">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div><h2 id="giftPanelTitle">Offrir un cadeau</h2><p>Choisis un présent pour ce membre. Le coût sera déduit de ton portefeuille.</p></div>
+    <button id="giftClose" class="gift-close" type="button">Fermer ✕</button>
+  </div>
+  <div id="giftBalances" class="gift-balances"></div>
+  <label for="giftMessage">Un petit mot (facultatif)</label>
+  <textarea id="giftMessage" class="gift-message" maxlength="240" placeholder="Écris un message au destinataire…"></textarea>
+  <div id="giftCatalog" class="gift-grid"><p class="empty">Chargement des cadeaux…</p></div>
+  <p id="giftStatus" role="status" aria-live="polite"></p>
+</section>
 
 <div class="tabs" role="tablist" aria-label="Filtrer les histoires">
   <button class="tab" role="tab" aria-selected="true" data-filter="all">Tout</button>
@@ -120,6 +159,7 @@ main{max-width:940px;padding:0 8px 24px}
 </div>
 
 <main>
+  <section id="receivedGifts" class="gift-wall" hidden aria-labelledby="receivedGiftsTitle"><h2 id="receivedGiftsTitle">🎁 Cadeaux reçus</h2><div id="receivedGiftsGrid" class="gift-wall-grid"></div></section>
   <section class="profile-badges" aria-labelledby="publicLoyaltyTitle"><div class="public-loyalty" id="publicLoyalty" hidden><h2 id="publicLoyaltyTitle">Niveau de fidélité</h2><div class="public-loyalty-head"><span class="public-loyalty-icon" id="publicLoyaltyIcon">🌱</span><div><strong id="publicLoyaltyName">Chargement…</strong><small id="publicLoyaltyDescription"></small></div></div><div class="public-loyalty-track" id="publicLoyaltyTrack" role="progressbar" aria-label="Progression vers le prochain niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="public-loyalty-fill" id="publicLoyaltyFill"></div></div><div class="public-loyalty-meta"><span id="publicLoyaltyProgress">Progression</span><span id="publicLoyaltyNext"></span></div><p class="public-loyalty-note">Rang calculé à partir des Coins gagnés. Le solde personnel et l’historique des transactions restent privés.</p></div></section>
 
   <section class="featured-rank-showcase" id="publicFeaturedRankCards" hidden aria-labelledby="featuredRankTitle"><h2 id="featuredRankTitle">✦ Vitrine des prouesses</h2><p class="muted">Les cartes de rang choisies par ce membre.</p><div id="publicFeaturedRankGrid" class="featured-rank-grid"></div></section>
@@ -460,6 +500,119 @@ async function loadPublicContestHistory(userId) {
   });
 }
 
+
+function makeRequestUuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+  });
+}
+
+function giftStatus(text, type='') {
+  $('giftStatus').textContent = text;
+  $('giftStatus').className = type;
+}
+
+async function loadGiftCatalog() {
+  const container = $('giftCatalog');
+  container.replaceChildren();
+  const {data: gifts, error} = await supabase.from('novelia_profile_gift_catalog')
+    .select('code,name,icon,description,currency,price')
+    .eq('active', true).order('sort_order', {ascending:true});
+  if (error) {
+    container.textContent = 'Impossible de charger les cadeaux pour le moment.';
+    giftStatus(error.message, 'error');
+    return;
+  }
+  let coinBalance = 0, diamondBalance = 0;
+  if (currentUser) {
+    const [coins, diamonds] = await Promise.all([
+      supabase.from('novelia_coin_wallets').select('balance').eq('user_id',currentUser.id).maybeSingle(),
+      supabase.from('novelia_diamond_wallets').select('balance').eq('user_id',currentUser.id).maybeSingle()
+    ]);
+    coinBalance = Number(coins.data?.balance || 0);
+    diamondBalance = Number(diamonds.data?.balance || 0);
+  }
+  $('giftBalances').replaceChildren();
+  [['🪙 '+coinBalance.toLocaleString('fr-FR')+' Coins','coins'],['💎 '+diamondBalance.toLocaleString('fr-FR')+' Diamants','diamonds']].forEach(([label])=>{
+    const badge=document.createElement('span'); badge.className='gift-balance'; badge.textContent=label; $('giftBalances').append(badge);
+  });
+  if (!gifts || gifts.length===0) {
+    container.textContent='Aucun cadeau disponible actuellement.';
+    return;
+  }
+  gifts.forEach(gift=>{
+    const card=document.createElement('article'); card.className='gift-card';
+    const icon=document.createElement('span'); icon.className='gift-icon'; icon.textContent=gift.icon;
+    const title=document.createElement('strong'); title.textContent=gift.name;
+    const desc=document.createElement('small'); desc.textContent=gift.description || '';
+    const price=document.createElement('small'); price.textContent=Number(gift.price).toLocaleString('fr-FR')+(gift.currency==='coins'?' Coins':' Diamants');
+    const button=document.createElement('button'); button.type='button'; button.textContent='Envoyer ce cadeau';
+    button.addEventListener('click',()=>sendProfileGift(gift,button));
+    card.append(icon,title,desc,price,button); container.append(card);
+  });
+}
+
+async function sendProfileGift(gift,button) {
+  if (!currentUser) { location.href='login.html'; return; }
+  if (!profile || currentUser.id===profile.id) { giftStatus('Tu ne peux pas t’envoyer un cadeau.','error'); return; }
+  if (!confirm('Envoyer « '+gift.name+' » pour '+Number(gift.price).toLocaleString('fr-FR')+(gift.currency==='coins'?' Coins ?':' Diamants ?'))) return;
+  button.disabled=true; giftStatus('Envoi du cadeau…');
+  try {
+    const {data,error}=await supabase.rpc('novelia_send_profile_gift',{
+      p_recipient_id:profile.id,
+      p_gift_code:gift.code,
+      p_message:$('giftMessage').value.trim(),
+      p_request_id:makeRequestUuid()
+    });
+    if (error) throw error;
+    const result=typeof data==='string'?JSON.parse(data):data;
+    $('giftPanel').hidden=true;
+    $('giftMessage').value='';
+    message('Cadeau envoyé à @'+profile.username+' : '+(result.icon||gift.icon)+' '+(result.gift_name||gift.name)+'.','success');
+    await loadProfileGifts(profile.id);
+  } catch(error) {
+    giftStatus(error.message || 'Impossible d’envoyer ce cadeau.','error');
+  } finally {
+    button.disabled=false;
+  }
+}
+
+async function loadProfileGifts(userId) {
+  const section=$('receivedGifts'), grid=$('receivedGiftsGrid');
+  grid.replaceChildren();
+  const {data:gifts,error}=await supabase.from('novelia_profile_gifts')
+    .select('id,sender_id,message,created_at,gift:novelia_profile_gift_catalog(name,icon)')
+    .eq('recipient_id',userId).eq('is_public',true)
+    .order('created_at',{ascending:false}).limit(12);
+  if(error || !gifts || gifts.length===0) { section.hidden=true; return; }
+  const senderIds=[...new Set(gifts.map(g=>g.sender_id))];
+  const {data:senders}=await supabase.from('profiles').select('id,username,display_name').in('id',senderIds);
+  const senderMap=new Map((senders||[]).map(p=>[p.id,p]));
+  gifts.forEach(gift=>{
+    const item=document.createElement('article'); item.className='gift-wall-item';
+    const catalog=Array.isArray(gift.gift)?gift.gift[0]:gift.gift;
+    const icon=document.createElement('span'); icon.className='gift-icon'; icon.textContent=catalog?.icon||'🎁';
+    const title=document.createElement('strong'); title.textContent=catalog?.name||'Cadeau';
+    const sender=senderMap.get(gift.sender_id);
+    const detail=document.createElement('small'); detail.textContent='Offert par '+(sender?.display_name||sender?.username||'un membre');
+    item.append(icon,title,detail);
+    if(gift.message) { const note=document.createElement('small'); note.textContent='« '+gift.message+' »'; item.append(note); }
+    grid.append(item);
+  });
+  section.hidden=grid.children.length===0;
+}
+
+$('giftButton').addEventListener('click',async()=>{
+  if(!currentUser){location.href='login.html';return;}
+  $('giftPanel').hidden=false;
+  giftStatus('');
+  await loadGiftCatalog();
+  $('giftPanel').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('giftClose').addEventListener('click',()=>{$('giftPanel').hidden=true;});
+
 async function loadPage() {
   $("followButton").hidden = true;
   message("Chargement du profil...");
@@ -563,6 +716,8 @@ async function loadPage() {
     }
 
     await refreshFollowButton();
+    $('giftButton').hidden = !currentUser || currentUser.id === profile.id;
+    await loadProfileGifts(profile.id);
 
   } catch (error) {
     console.error("Erreur de chargement du profil :", error);
