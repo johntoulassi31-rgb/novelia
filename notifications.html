@@ -231,7 +231,8 @@
   }
 
   function buildTargetLink(item) {
-    if (["chapter_sale","cover_sale","payout_update","sale_refund"].includes(item.type)) return { label: "Voir mes revenus", href: "earnings.html", kind: "earnings" };
+    if (item.type === "cover_sale") return { label: "Voir mes ventes", href: "covers.html", kind: "covers" };
+    if (["chapter_sale","payout_update","sale_refund"].includes(item.type)) return { label: "Voir mes revenus", href: "earnings.html", kind: "earnings" };
     if (["purchase_refund","purchase_update"].includes(item.type)) return { label: "Voir mes achats", href: "purchases.html", kind: "purchase" };
     if (["contest_update","contest_results"].includes(item.type)) return { label: item.type === "contest_results" ? "Voir les résultats" : "Voir le concours", href: "contests.html" + (item.contest_id ? "?contest=" + encodeURIComponent(item.contest_id) : ""), kind: "contest" };
     if (item.type === "new_message") {
