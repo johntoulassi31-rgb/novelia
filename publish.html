@@ -326,7 +326,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
           <h3>Monétisation du chapitre</h3>
           <label class="premium-toggle" for="chapterPremium"><input id="chapterPremium" type="checkbox"> Proposer ce chapitre à l’achat</label>
           <label for="chapterPrice">Prix du chapitre (Coins)</label>
-          <input id="chapterPrice" type="number" min="100" max="50000" step="1" inputmode="numeric" placeholder="Ex. : 500 Coins">
+          <input id="chapterPrice" type="number" min="10" max="1000000" step="1" inputmode="numeric" placeholder="Ex. : 500 Coins">
           <p id="premiumChapterStatus" class="note">Les auteurs peuvent proposer un chapitre Premium contre des Coins virtuels Stelloria.</p>
         </section>
         <section id="webtoonComposer" class="webtoon-composer hidden">
@@ -1465,7 +1465,7 @@ createForm.addEventListener("submit", async event => {
         nextChapters=[...oldChapters,{
           id:"local-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),
           story_id:localId,title:chapterTitle,content:chapterContent,chapter_number:1,
-          is_published:false,scheduled_at:null,is_premium:false,price_xof:null,local_only:true
+          is_published:false,scheduled_at:null,is_premium:false,price_xof:null,price_coins:null,local_only:true
         }];
         if(!writeOfflineCache(OFFLINE_CHAPTERS_KEY,nextChapters)){
           throw new Error("Espace local insuffisant pour conserver le premier chapitre. Copie ton texte avant de continuer.");
@@ -2339,7 +2339,7 @@ async function openChapterEditor(chapter = null) {
   $("chapterPrice").value=chapter?.price_coins??"";
   $("chapterPrice").min=String(monetizationConfig.minimum_chapter_price_coins||10);
   $("chapterPrice").max=String(monetizationConfig.maximum_chapter_price_coins||1000000);
-  $("chapterPrice").disabled=!monetizationConfig.enabled||!chapter?.is_premium;
+  $("chapterPrice").disabled=!chapter?.is_premium;
   $("premiumChapterStatus").textContent=monetizationConfig.enabled
     ?"Part auteur : 70 %. Prix autorisé : 10 à 1 000 000 Coins. Aucun paiement réel n’est demandé."
     :"Le programme Premium en Coins est actif. Les paiements en argent réel restent désactivés.";
@@ -2377,10 +2377,6 @@ async function openChapterEditor(chapter = null) {
 
 $("chapterPremium").addEventListener("change",()=>{
   const existing=chaptersForSelectedStory.find(ch=>ch.id===$("chapterId").value);
-  if($("chapterPremium").checked&&!monetizationConfig.enabled&&!existing?.is_premium){
-    $("chapterPremium").checked=false;
-    $("premiumChapterStatus").textContent="Le programme de rémunération n’est pas encore activé.";
-  }
   $("chapterPrice").disabled=!$("chapterPremium").checked;
   if(!$("chapterPremium").checked)$("chapterPrice").value="";
 });
@@ -2553,7 +2549,7 @@ chapterForm.addEventListener("submit", async event => {
       const nextNumber = chaptersForSelectedStory.reduce((max, item) => Math.max(max, Number(item.chapter_number) || 0), 0) + 1;
       const { data, error } = await supabase.from("chapters")
         .insert({ story_id: selectedStory.id, ...chapterValues, chapter_number: nextNumber })
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at")
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,price_coins,is_published,scheduled_at")
         .single();
       if (error) throw error;
       savedChapter = data;
