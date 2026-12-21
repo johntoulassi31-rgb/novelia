@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c3941c">
+<meta name="robots" content="noindex,nofollow">
+<title>Marché des couvertures — Stelloria Plumes</title>
+<link rel="icon" type="image/svg+xml" href="./icons/stelloria-icon.svg">
+<link rel="stylesheet" href="./theme-gold.css">
+<link rel="stylesheet" href="./palette.css?v=4">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8f1;color:#392b08;font:15px/1.5 Arial,sans-serif}
+header{padding:14px 16px;background:#f9f4ea;border-bottom:1px solid #eadbb7;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:#76570c}header a{text-decoration:none;font-weight:700}
+main{max-width:1050px;margin:auto;padding:20px 14px 70px}
+h1{font:700 29px Georgia,serif;color:#72530d;margin:8px 0}
+.intro,.muted{color:#746442;line-height:1.55}
+.wallet{display:flex;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#352812,#72551b,#c3941c);color:#fff8e7;border-radius:16px;padding:15px 18px;margin:18px 0}
+.wallet strong{font-size:22px}.wallet span{display:block;font-size:12px;opacity:.85}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs button,.btn{border:1px solid #e5d5ae;border-radius:999px;background:#fffaf0;color:#705411;padding:9px 14px;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true],.btn.primary{background:#76570e;color:#fff}
+.panel{padding:16px;margin:18px 0;background:#fffdf8;border:1px solid #ede0c1;border-radius:16px}
+.panel h2{margin:0 0 8px;color:#76570e;font-size:20px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #d9cba9;border-radius:9px;background:#fffaf0;color:#352808;font:inherit}
+textarea{min-height:76px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:13px}
+.card{overflow:hidden;border:1px solid #eadfca;border-radius:13px;background:#fffdf8;display:flex;flex-direction:column;min-width:0}
+.card img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#eee5d2}
+.card-body{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font:700 15px Georgia,serif;margin:0;color:#57400b;overflow-wrap:anywhere}
+.card p{font-size:12px;color:#746442;margin:0;overflow-wrap:anywhere}
+.meta{font-size:11px;color:#85764f}
+.price{font-weight:800;color:#72530d;font-size:13px;margin-top:auto}
+.btn{border-radius:9px;padding:9px 11px}.btn:disabled{opacity:.55;cursor:wait}
+.status{min-height:22px;color:#675937;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{padding:18px;background:#fffaf0;border:1px dashed #d8c99f;border-radius:12px;color:#746442;text-align:center;grid-column:1/-1}
+.badge{font-size:10px;display:inline-block;border-radius:20px;padding:3px 7px;background:#f1e7ce;color:#72530d;width:max-content}
+.preview{width:110px;max-height:160px;object-fit:contain;border-radius:8px;background:#eee5d2}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+hr{border:0;border-top:1px solid #eee3cd;margin:20px 0}
+small{color:#746442}
+@media(max-width:520px){.row{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:25px}}
+</style>
+<script src="./auth-gate.js?v=2" defer></script>
+</head>
+<body>
+<header><a href="boutique.html">← Boutique Royale</a><a href="index.html">✦ Stelloria Plumes</a></header>
+<main>
+<h1>Le Marché des couvertures</h1>
+<p class="intro">Découvre des couvertures proposées par Stelloria et les illustrateurs de la communauté. Achète avec tes Coins ou tes Diamants, ou mets tes propres créations en vente.</p>
+<section class="wallet" aria-label="Portefeuilles">
+<div><span>Mes Coins</span><strong id="coins">—</strong></div>
+<div><span>Mes Diamants</span><strong id="diamonds">—</strong></div>
+</section>
+<div class="tabs" role="group" aria-label="Sections du marché">
+<button data-view="all" aria-pressed="true">Toutes</button>
+<button data-view="official" aria-pressed="false">Boutique Stelloria</button>
+<button data-view="community" aria-pressed="false">Illustrateurs</button>
+<button data-view="mine" aria-pressed="false">Mes annonces</button>
+<button data-view="purchases" aria-pressed="false">Mes achats</button>
+</div>
+<p id="status" class="status" role="status" aria-live="polite">Chargement du marché…</p>
+<section id="catalog" class="grid" aria-label="Couvertures disponibles"><div class="empty">Chargement…</div></section>
+
+<section class="panel" id="publishPanel">
+<h2>Vendre une couverture</h2>
+<p class="muted">Envoie ton fichier original et Stelloria créera un aperçu marqué pour la vitrine. Le fichier original restera privé et ne sera accessible qu'à l'acheteur après paiement. Les annonces sont vérifiées avant publication.</p>
+<form id="publishForm">
+<label for="coverTitle">Titre de la couverture</label><input id="coverTitle" maxlength="90" required placeholder="Ex. Les roses de minuit">
+<label for="coverDescription">Description</label><textarea id="coverDescription" maxlength="700" placeholder="Style, ambiance, genre…"></textarea>
+<label for="coverFile">Fichier image (JPG, PNG ou WebP, 12 Mo maximum)</label><input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp" required>
+<div class="row">
+<div><label for="coverPrice">Prix</label><input id="coverPrice" type="number" min="1" max="1000000000" step="1" required value="100"></div>
+<div><label for="coverCurrency">Monnaie</label><select id="coverCurrency"><option value="coins">Coins</option><option value="diamonds">Diamants</option></select></div>
+</div>
+<label for="coverLicense">Licence d'utilisation</label><select id="coverLicense"><option value="Utilisation personnelle : couverture réservée à une seule œuvre de l’acheteur.">Utilisation personnelle — une œuvre</option><option value="Licence commerciale : utilisation pour une œuvre publiée et monétisée par l’acheteur, sans revente du fichier.">Licence commerciale — une œuvre monétisée</option></select>
+<p><small>Tu confirmes être titulaire des droits sur cette image ou disposer de l'autorisation nécessaire pour la vendre.</small></p>
+<button class="btn primary" id="publishButton" type="submit">Envoyer pour vérification</button>
+</form>
+</section>
+
+<section class="panel" id="adminPanel" hidden>
+<h2>Modération des couvertures</h2>
+<p class="muted">Annonces en attente de vérification.</p>
+<div id="pendingList" class="grid"></div>
+</section>
+</main>
+<script type="module">
+import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
+const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
+const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString("fr-FR");
+let user=null,view="all",listings=[],mine=[],purchases=[],sales=[],profiles={},busy=false;
+function say(t){$("status").textContent=t}
+function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function publicUrl(path){return db.storage.from("covers").getPublicUrl(path).data.publicUrl}
+function priceText(x){return fmt(x.price)+" "+(x.currency==="diamonds"?"Diamants":"Coins")}
+function makeCard(x,own=false){
+ const card=node("article","card"),img=document.createElement("img");img.src=publicUrl(x.image_path);img.alt="Aperçu de "+x.title;img.loading="lazy";card.append(img);
+ const body=node("div","card-body"),official=!!x.is_official;
+ body.append(node("span","badge",official?"Sélection Stelloria":(x.status==="pending"?"En attente de validation":"Illustrateur")));
+ body.append(node("h3","",x.title));
+ if(x.description)body.append(node("p","",x.description));
+ const author=official?"Stelloria Plumes":(profiles[x.seller_id]?.display_name||profiles[x.seller_id]?.username||"Illustrateur");
+ body.append(node("div","meta","Par "+author));
+ body.append(node("div","price",priceText(x)));
+ if(x.license_text)body.append(node("p","meta",x.license_text));
+ const actions=node("div","actions");
+ const bought=purchases.some(p=>p.listing_id===x.id);
+ if(bought||own){
+  const btn=node("button","btn","Télécharger l'original");btn.type="button";btn.addEventListener("click",()=>downloadOriginal(x));actions.append(btn);
+ }else if(x.status==="approved"){
+  const btn=node("button","btn primary","Acheter");btn.type="button";btn.addEventListener("click",()=>buy(x,btn));actions.append(btn);
+ }
+ if(own&&x.status!=="approved")body.append(node("div","meta","Statut : "+(x.status==="pending"?"En attente":x.status==="rejected"?"Refusée":"Suspendue")));
+ body.append(actions);card.append(body);return card;
+}
+function render(){
+ const box=$("catalog");box.replaceChildren();
+ let rows=[];
+ if(view==="all")rows=listings;
+ if(view==="official")rows=listings.filter(x=>x.is_official);
+ if(view==="community")rows=listings.filter(x=>!x.is_official);
+ if(view==="mine")rows=mine;
+ if(view==="purchases")rows=purchases.map(p=>({id:p.listing_id,title:p.title_snapshot,image_path:p.image_path_snapshot,original_path:p.original_path_snapshot,price:p.price_paid,currency:p.currency,license_text:p.license_snapshot,is_official:false,seller_id:p.seller_id,status:"approved"}));
+ if(!rows.length){box.append(node("div","empty",view==="official"?"La sélection officielle sera enrichie prochainement.":view==="purchases"?"Tes couvertures achetées apparaîtront ici.":view==="mine"?"Tu n'as pas encore publié de couverture.":"Aucune couverture disponible pour le moment."));return}
+ rows.forEach(x=>box.append(makeCard(x,view==="mine"||view==="purchases")));
+}
+async function load(){
+ const [w1,w2,approved,own,buys,sold]=await Promise.all([
+  db.from("novelia_coin_wallets").select("balance").eq("user_id",user.id).maybeSingle(),
+  db.from("novelia_diamond_wallets").select("balance").eq("user_id",user.id).maybeSingle(),
+  db.from("novelia_cover_listings").select("id,title,description,image_path,original_path,price,currency,seller_id,is_official,status,license_text,created_at").eq("status","approved").order("created_at",{ascending:false}),
+  db.from("novelia_cover_listings").select("id,title,description,image_path,original_path,price,currency,seller_id,is_official,status,license_text,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
+  db.from("novelia_cover_purchases").select("listing_id,title_snapshot,image_path_snapshot,original_path_snapshot,price_paid,currency,license_snapshot,seller_id,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
+  db.from("novelia_cover_purchases").select("id,title_snapshot,price_paid,currency,created_at").eq("seller_id",user.id).order("created_at",{ascending:false})
+ ]);
+ for(const x of [w1,w2,approved,own,buys,sold])if(x.error)throw x.error;
+ $("coins").textContent=fmt(w1.data?.balance||0);$("diamonds").textContent=fmt(w2.data?.balance||0);
+ listings=approved.data||[];mine=own.data||[];purchases=buys.data||[];sales=sold.data||[];
+ const ids=[...new Set([...listings,...mine].map(x=>x.seller_id).filter(Boolean))];
+ if(ids.length){const pr=await db.from("profiles").select("id,display_name,username").in("id",ids);if(!pr.error)(pr.data||[]).forEach(x=>profiles[x.id]=x)}
+ render();
+ const admin=await db.rpc("novelia_is_admin");
+ if(!admin.error&&admin.data===true){$("adminPanel").hidden=false;await loadPending()}
+}
+async function buy(item,btn){
+ if(busy)return;busy=true;btn.disabled=true;btn.textContent="Achat…";say("Vérification du paiement…");
+ try{const {data,error}=await db.rpc("novelia_purchase_cover",{p_listing_id:item.id,p_request_id:cryptoId()});if(error)throw error;say(data?.already_purchased?"Cette couverture figure déjà dans tes achats.":"Achat confirmé. Le fichier original est maintenant accessible dans « Mes achats ».");await load()}
+ catch(e){say(e.message||"Achat impossible. Réessaie.");}
+ finally{busy=false;render()}
+}
+function cryptoId(){
+ if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+ return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+}
+async function downloadOriginal(item){
+ try{
+  say("Préparation du téléchargement…");
+  const {data,error}=await db.storage.from("cover-marketplace-originals").download(item.original_path||item.original_path_snapshot);
+  if(error)throw error;
+  const url=URL.createObjectURL(data),a=document.createElement("a");a.href=url;a.download=(item.title||item.title_snapshot||"couverture").replace(/[^a-z0-9-_]+/gi,"-")+".image";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);say("Téléchargement prêt.");
+ }catch(e){say("Téléchargement non autorisé ou indisponible : "+(e.message||"réessaie après actualisation."))}
+}
+function canvasBlob(canvas){
+ return new Promise((resolve,reject)=>{if(canvas.toBlob)canvas.toBlob(b=>b?resolve(b):reject(new Error("Aperçu impossible.")),"image/jpeg",.82);else{try{const u=canvas.toDataURL("image/jpeg",.82),raw=atob(u.split(",")[1]),arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);resolve(new Blob([arr],{type:"image/jpeg"}))}catch(e){reject(e)}}});
+}
+async function makePreview(file){
+ const img=await createImageBitmap(file),scale=Math.min(1,650/Math.max(img.width,img.height)),canvas=document.createElement("canvas");
+ canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+ const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ const fs=Math.max(15,Math.round(canvas.width*.045));ctx.font="bold "+fs+"px Arial";ctx.textAlign="center";
+ ctx.fillStyle="rgba(20,16,10,.55)";ctx.fillRect(0,canvas.height-fs*2.5,canvas.width,fs*2.5);
+ ctx.fillStyle="#fff4d2";ctx.fillText("APERÇU • STELLORIA",canvas.width/2,canvas.height-fs*.85);
+ if(img.close)img.close();return await canvasBlob(canvas);
+}
+$("publishForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();if(busy)return;
+ const file=$("coverFile").files[0];if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){say("Choisis une image JPG, PNG ou WebP.");return}
+ if(file.size>12*1024*1024){say("Le fichier dépasse la limite de 12 Mo.");return}
+ const title=$("coverTitle").value.trim(),price=Number($("coverPrice").value),currency=$("coverCurrency").value;
+ if(!title||!Number.isSafeInteger(price)||price<1){say("Vérifie le titre et le prix.");return}
+ busy=true;$("publishButton").disabled=true;$("publishButton").textContent="Envoi…";say("Création de l'aperçu et envoi sécurisé des fichiers…");
+ const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",key=Date.now()+"-"+Math.random().toString(36).slice(2,10);
+ const original=user.id+"/"+key+"."+ext,preview=user.id+"/preview-"+key+".jpg";
+ try{
+  const thumb=await makePreview(file);
+  const up=await db.storage.from("cover-marketplace-originals").upload(original,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+  const pv=await db.storage.from("covers").upload(preview,thumb,{contentType:"image/jpeg",upsert:false});if(pv.error){await db.storage.from("cover-marketplace-originals").remove([original]);throw pv.error}
+  const {error}=await db.rpc("novelia_publish_cover_listing",{p_title:title,p_description:$("coverDescription").value,p_image_path:preview,p_original_path:original,p_price:price,p_currency:currency,p_license:$("coverLicense").value});
+  if(error){await db.storage.from("covers").remove([preview]);await db.storage.from("cover-marketplace-originals").remove([original]);throw error}
+  $("publishForm").reset();$("coverPrice").value="100";say("Couverture envoyée. Elle apparaîtra dans le marché après validation de l'équipe Stelloria.");await load();view="mine";document.querySelector('[data-view="mine"]').click();
+ }catch(e){say("Publication impossible : "+(e.message||"réessaie."))}
+ finally{busy=false;$("publishButton").disabled=false;$("publishButton").textContent="Envoyer pour vérification"}
+});
+async function loadPending(){
+ const box=$("pendingList");box.replaceChildren();
+ const {data,error}=await db.from("novelia_cover_listings").select("id,title,description,image_path,price,currency,seller_id,created_at").eq("status","pending").order("created_at",{ascending:true});
+ if(error){box.append(node("div","empty","Impossible de charger les annonces en attente."));return}
+ if(!data?.length){box.append(node("div","empty","Aucune annonce en attente."));return}
+ for(const x of data){
+  const card=node("article","card"),img=document.createElement("img");img.src=publicUrl(x.image_path);img.alt=x.title;card.append(img);
+  const body=node("div","card-body");body.append(node("h3","",x.title),node("p","",x.description||"Sans description"),node("div","price",priceText(x)));
+  const actions=node("div","actions");
+  for(const [decision,label] of [["approved","Approuver"],["rejected","Refuser"]]){
+   const btn=node("button","btn",label);btn.type="button";btn.addEventListener("click",async()=>{btn.disabled=true;const res=await db.rpc("novelia_review_cover_listing",{p_listing_id:x.id,p_decision:decision});if(res.error){say(res.error.message);btn.disabled=false}else{say("Décision enregistrée.");await load();}});actions.append(btn);
+  }
+  body.append(actions);card.append(body);box.append(card);
+ }
+}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
+async function init(){
+ const {data,error}=await db.auth.getUser();if(error||!data?.user){location.replace("login.html?next="+encodeURIComponent("covers.html"));return}
+ user=data.user;
+ try{await load();say("Marché prêt. Les couvertures des illustrateurs sont soumises à validation.");}
+ catch(e){say("Le marché ne peut pas charger ses données. Vérifie ta connexion et actualise la page.");}
+}
+init();
+</script>
+<script src="./bottom-nav.js" defer></script><script src="./analytics.js" defer></script>
+</body></html>
