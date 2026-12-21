@@ -9,6 +9,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.webkit.WebResourceRequest;
+import androidx.webkit.WebViewAssetLoader;
 import android.webkit.JavascriptInterface;
 import android.content.Intent;
 import android.net.Uri;
@@ -30,6 +31,7 @@ import android.view.ViewGroup;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private WebViewAssetLoader assetLoader;
     private ValueCallback<Uri[]> fileChooserCallback;
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private View splashOverlay;
@@ -41,7 +43,7 @@ public class MainActivity extends Activity {
     private boolean hasAudioFocus = false;
     private boolean resumeAfterFocusGain = false;
     private boolean pauseWasCausedByFocus = false;
-    private static final String HOME = "https://johntoulassi31-rgb.github.io/novelia/";
+    private static final String HOME = "https://appassets.androidplatform.net/assets/public/index.html";
     private static final long EXIT_BACK_INTERVAL_MS = 2000;
     private long lastBackPressedAt = 0;
 
@@ -57,6 +59,9 @@ public class MainActivity extends Activity {
             @Override public void onSkipToPrevious() { sendPlayerCommand("previous"); }
             @Override public void onStop() { sendPlayerCommand("pause"); }
         });
+        assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
         webView = new WebView(this);
         FrameLayout root = new FrameLayout(this);
         root.addView(webView, new FrameLayout.LayoutParams(
@@ -98,16 +103,29 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 if (splashOverlay != null) splashOverlay.setVisibility(View.GONE);
-                Uri pageUri = Uri.parse(url);
-                if ("johntoulassi31-rgb.github.io".equals(pageUri.getHost())) {
-                    view.evaluateJavascript("(function(){var u=document.createElement('script');u.src='https://johntoulassi31-rgb.github.io/novelia/update-check.js?v=1';u.async=true;document.head.appendChild(u);})();", null);
+                // Les pages et ressources sont embarquées dans l'APK : l'application démarre sans réseau.
+                // Le Service Worker met en cache le shell et les ressources locales pour les navigations hors ligne.
+                if (Build.VERSION.SDK_INT >= 24) {
+                    view.evaluateJavascript("(function(){if('serviceWorker' in navigator){navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(function(e){console.warn('Cache hors ligne indisponible',e);});}})();", null);
                 }
+            }
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                android.webkit.WebResourceResponse local = assetLoader.shouldInterceptRequest(request.getUrl());
+                return local != null ? local : super.shouldInterceptRequest(view, request);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
+                if ("appassets.androidplatform.net".equals(host)) return false;
+                if (host != null && host.equals("johntoulassi31-rgb.github.io")
+                        && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) {
+                    String localPath = uri.getPath().substring("/novelia/".length());
+                    view.loadUrl("https://appassets.androidplatform.net/assets/public/" + localPath
+                        + (uri.getQuery() == null ? "" : "?" + uri.getQuery()));
+                    return true;
+                }
                 if (host != null && (
-                    host.equals("johntoulassi31-rgb.github.io")
+                    host.equals("czwaokqpqgrghxeeyguq.supabase.co")
                     || host.equals("czwaokqpqgrghxeeyguq.supabase.co")
                     || host.equals("cinetpay.com") || host.endsWith(".cinetpay.com")
                     || host.equals("cinetpay.co") || host.endsWith(".cinetpay.co")
@@ -130,7 +148,11 @@ public class MainActivity extends Activity {
         try {
             Uri uri = Uri.parse(url);
             if ("johntoulassi31-rgb.github.io".equals(uri.getHost())
-                    && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) return url;
+                    && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) {
+                String localPath = uri.getPath().substring("/novelia/".length());
+                return "https://appassets.androidplatform.net/assets/public/" + localPath
+                    + (uri.getQuery() == null ? "" : "?" + uri.getQuery());
+            }
         } catch (Exception ignored) {}
         return null;
     }
@@ -366,12 +388,12 @@ public class MainActivity extends Activity {
         if (webView == null || webView.getUrl() == null) return true;
         Uri current = Uri.parse(webView.getUrl());
         String path = current.getPath();
-        return "johntoulassi31-rgb.github.io".equals(current.getHost())
-            && (path == null || path.isEmpty() || "/".equals(path) || "/index.html".equals(path));
+        return "appassets.androidplatform.net".equals(current.getHost())
+            && (path == null || path.endsWith("/index.html") || path.endsWith("/"));
     }
 
     @Override public void onBackPressed() {
-        // Respect the real navigation history inside Novelia.
+        // Respect the real navigation history inside Stelloria.
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
             lastBackPressedAt = 0;
