@@ -3,7 +3,7 @@
   "use strict";
   if (!document.querySelector('script[data-novelia-season-loader]')) {
     var seasonScript = document.createElement("script");
-    seasonScript.src = "christmas-season.js?v=2026-noel-2";
+    seasonScript.src = "christmas-season.js?v=2026-noel-3";
     seasonScript.defer = true;
     seasonScript.setAttribute("data-novelia-season-loader", "true");
     document.head.appendChild(seasonScript);
