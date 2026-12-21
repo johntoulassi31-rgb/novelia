@@ -231,7 +231,7 @@
   }
 
   function buildTargetLink(item) {
-    if (["chapter_sale","payout_update","sale_refund"].includes(item.type)) return { label: "Voir mes revenus", href: "earnings.html", kind: "earnings" };
+    if (["chapter_sale","cover_sale","payout_update","sale_refund"].includes(item.type)) return { label: "Voir mes revenus", href: "earnings.html", kind: "earnings" };
     if (["purchase_refund","purchase_update"].includes(item.type)) return { label: "Voir mes achats", href: "purchases.html", kind: "purchase" };
     if (["contest_update","contest_results"].includes(item.type)) return { label: item.type === "contest_results" ? "Voir les résultats" : "Voir le concours", href: "contests.html" + (item.contest_id ? "?contest=" + encodeURIComponent(item.contest_id) : ""), kind: "contest" };
     if (item.type === "new_message") {
@@ -286,6 +286,7 @@
         item.type === "contest_results" ? "Résultats officiels publiés" :
         item.type === "contest_update" ? "Actualité d’un concours" :
         item.type === "chapter_sale" ? "Nouvelle vente sur ton œuvre" :
+        item.type === "cover_sale" ? "Nouvelle vente de couverture" :
         item.type === "payout_update" ? "Mise à jour de ton retrait" :
         item.type === "purchase_refund" ? "Achat remboursé" :
         item.type === "purchase_update" ? "Achat confirmé" :
