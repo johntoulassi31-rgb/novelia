@@ -86,6 +86,7 @@
     <section class="stats-panel" aria-labelledby="featuredCardsTitle"><h2 id="featuredCardsTitle">✦ Ma Vitrine des prouesses</h2><p class="hint">Choisis jusqu’à trois cartes que les visiteurs verront sur ton profil public. Seules les cartes réellement obtenues sont proposées.</p><div class="featured-editor"><div id="featuredRankCardChoices"><p class="hint">Chargement de ta collection…</p></div><div class="featured-actions"><button type="button" id="saveFeaturedRankCards">Enregistrer ma vitrine</button><span id="featuredRankCardStatus" class="featured-note" role="status" aria-live="polite"></span></div></div></section>
     <section class="stats-panel" aria-labelledby="coinsPanelTitle"><h2 id="coinsPanelTitle">✦ Mon portefeuille Stelloria</h2><p class="hint">Consulte ton solde, récupère ta récompense journalière et retrouve l’historique de tes Coins gratuits.</p><div class="admin-links"><a href="coins.html">Ouvrir mon portefeuille de Coins →</a></div><div class="admin-links"><a href="missions.html">Découvrir les missions Stelloria →</a></div></section>
     <p>Personnalise ton identité sur Stelloria.</p>
+    <p><a id="publicProfileShortcut" class="link secondary" href="#" hidden>✦ Voir mon profil public Stelloria</a></p>
 
     <p class="email">
       <strong>Adresse e-mail :</strong>
@@ -564,6 +565,7 @@
       if (data) {
         usernameEl.value = data.username || "";
         displayNameEl.value = data.display_name || "";
+        if (data.username) { const publicLink = document.getElementById("publicProfileShortcut"); publicLink.href = "public-profile.html?username=" + encodeURIComponent(data.username); publicLink.hidden = false; }
       }
       const completingSignup = new URLSearchParams(window.location.search).get("complete_signup") === "1";
       if (completingSignup && data?.username && data?.avatar_url) { window.location.replace("index.html"); return; }
