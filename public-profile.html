@@ -716,7 +716,7 @@ async function loadPage() {
     }
 
     await refreshFollowButton();
-    $('giftButton').hidden = !currentUser || currentUser.id === profile.id;
+    $('giftButton').hidden = Boolean(currentUser && currentUser.id === profile.id);
     await loadProfileGifts(profile.id);
 
   } catch (error) {
