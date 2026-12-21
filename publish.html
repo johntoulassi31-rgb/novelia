@@ -932,14 +932,21 @@ async function buildWebtoonEditorPanel(file,index){
  drawWebtoonEditorPanel(panel);return panel;
 }
 $("webtoonPanelFiles").addEventListener("change",async()=>{
- const files=Array.from($("webtoonPanelFiles").files||[]);
+ const input=$("webtoonPanelFiles"),files=Array.from(input.files||[]);
  $("webtoonPanelPreview").replaceChildren();webtoonEditorPanels=[];
  if(!files.length){$("webtoonUploadStatus").textContent="Aucune planche sélectionnée.";return;}
- if(files.length>MAX_WEBTOON_FILES){$("webtoonUploadStatus").textContent="Maximum 20 planches par import.";return;}
+ if(files.length>MAX_WEBTOON_FILES){input.value="";$("webtoonUploadStatus").textContent="Maximum 20 planches par import.";return;}
+ const allowedTypes=["image/jpeg","image/png","image/webp"];
+ const invalid=files.find(file=>!allowedTypes.includes(file.type)||!Number.isFinite(file.size)||file.size<1||file.size>MAX_WEBTOON_SOURCE_BYTES);
+ if(invalid){input.value="";$("webtoonUploadStatus").textContent="Fichier refusé : choisis uniquement des images JPG, PNG ou WebP de 20 Mo maximum chacune.";return;}
  $("webtoonUploadStatus").textContent="Préparation de l’éditeur…";
- try{for(let i=0;i<files.length;i++){webtoonEditorPanels.push(await buildWebtoonEditorPanel(files[i],i));}
- $("webtoonUploadStatus").textContent=files.length+" planche(s) prêtes. Ajoute les dialogues, puis fais-les glisser directement sur les images.";
- }catch(error){$("webtoonUploadStatus").textContent="Impossible de préparer les planches : "+error.message;}
+ try{
+  for(let i=0;i<files.length;i++){webtoonEditorPanels.push(await buildWebtoonEditorPanel(files[i],i));}
+  $("webtoonUploadStatus").textContent=files.length+" planche(s) prêtes. Ajoute les dialogues, puis fais-les glisser directement sur les images.";
+ }catch(error){
+  webtoonEditorPanels=[];$("webtoonPanelPreview").replaceChildren();input.value="";
+  $("webtoonUploadStatus").textContent="Impossible de préparer les planches : "+error.message;
+ }
 });
 $("clearWebtoonFiles").addEventListener("click",()=>{
  $("webtoonPanelFiles").value="";$("webtoonPanelPreview").replaceChildren();webtoonEditorPanels=[];
