@@ -58,6 +58,7 @@ small{color:#746442}
 </section>
 <div class="tabs" role="group" aria-label="Sections du marché">
 <button data-view="all" aria-pressed="true">Toutes</button>
+<button data-view="auctions" aria-pressed="false">Enchères</button>
 <button data-view="official" aria-pressed="false">Boutique Stelloria</button>
 <button data-view="community" aria-pressed="false">Illustrateurs</button>
 <button data-view="mine" aria-pressed="false">Mes annonces</button>
@@ -81,6 +82,26 @@ small{color:#746442}
 <p><small>Tu confirmes être titulaire des droits sur cette image ou disposer de l'autorisation nécessaire pour la vendre.</small></p>
 <button class="btn primary" id="publishButton" type="submit">Envoyer pour vérification</button>
 </form>
+</section>
+
+<section class="panel" id="auctionCreatePanel">
+<h2>Mettre une couverture aux enchères</h2>
+<p class="muted">Choisis une couverture déjà approuvée, puis fixe la monnaie, le prix de départ et la durée. La monnaie restera identique pendant toute l'enchère.</p>
+<form id="auctionCreateForm">
+<label for="auctionListing">Ma couverture approuvée</label><select id="auctionListing" required><option value="">Chargement des couvertures…</option></select>
+<div class="row">
+<div><label for="auctionCurrency">Monnaie de l'enchère</label><select id="auctionCurrency"><option value="coins">Coins</option><option value="diamonds">Diamants</option></select></div>
+<div><label for="auctionStartPrice">Prix de départ</label><input id="auctionStartPrice" type="number" min="1" max="1000000000" value="100" required></div>
+</div>
+<label for="auctionDuration">Durée</label><select id="auctionDuration"><option value="1">1 heure</option><option value="6">6 heures</option><option value="12">12 heures</option><option value="24" selected>24 heures</option><option value="48">48 heures</option><option value="72">3 jours</option><option value="168">7 jours</option></select>
+<button class="btn primary" id="auctionCreateButton" type="submit">Lancer l'enchère</button>
+<p id="auctionCreateStatus" class="status" role="status" aria-live="polite"></p>
+</form>
+</section>
+<section class="panel" id="auctionBrowsePanel">
+<div class="actions" style="justify-content:space-between;align-items:center"><h2>Enchères en cours</h2><button class="btn" id="refreshAuctions" type="button">Actualiser</button></div>
+<p class="muted">Les offres sont bloquées dans la monnaie choisie par le vendeur. Si un autre membre te dépasse, ton offre précédente est automatiquement remboursée.</p>
+<div id="auctionCatalog" class="grid"><div class="empty">Chargement des enchères…</div></div>
 </section>
 
 <section class="panel" id="officialImportPanel" hidden>
@@ -109,7 +130,7 @@ small{color:#746442}
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString("fr-FR");
-let user=null,view="all",listings=[],mine=[],purchases=[],sales=[],profiles={},busy=false,isAdmin=false;
+let user=null,view="all",listings=[],mine=[],purchases=[],sales=[],profiles={},auctions=[],busy=false,isAdmin=false;
 function say(t){$("status").textContent=t}
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function publicUrl(path){return db.storage.from("covers").getPublicUrl(path).data.publicUrl}
@@ -136,6 +157,8 @@ function makeCard(x,own=false){
 }
 function render(){
  const box=$("catalog");box.replaceChildren();
+ if(view==="auctions"){box.hidden=true;$("auctionBrowsePanel").hidden=false;$("auctionCreatePanel").hidden=false;renderAuctions();return}
+ box.hidden=false;$("auctionBrowsePanel").hidden=true;$("auctionCreatePanel").hidden=true;
  let rows=[];
  if(view==="all")rows=listings;
  if(view==="official")rows=listings.filter(x=>x.is_official);
@@ -149,6 +172,28 @@ function render(){
  if(!rows.length){box.append(node("div","empty",view==="official"?"La sélection officielle sera enrichie prochainement.":view==="purchases"?"Tes couvertures achetées apparaîtront ici.":view==="mine"?"Tu n'as pas encore publié de couverture.":"Aucune couverture disponible pour le moment."));return}
  rows.forEach(x=>box.append(makeCard(x,view==="mine"||view==="purchases")));
 }
+function renderAuctions(){
+ const box=$("auctionCatalog");box.replaceChildren();
+ if(!auctions.length){box.append(node("div","empty","Aucune enchère active pour le moment."));return}
+ auctions.forEach(a=>{
+  const card=node("article","card"),img=document.createElement("img");img.src=publicUrl(a.image_path_snapshot);img.alt="Couverture "+a.title_snapshot;img.loading="lazy";card.append(img);
+  const body=node("div","card-body");body.append(node("span","badge","Enchère en cours"),node("h3","",a.title_snapshot),node("p","",a.description_snapshot||"Couverture proposée aux enchères."));
+  body.append(node("div","price","Offre actuelle : "+fmt(a.current_price)+" "+(a.currency==="diamonds"?"Diamants":"Coins")));
+  body.append(node("div","meta","Fin : "+new Date(a.ends_at).toLocaleString("fr-FR")));
+  const bidInput=document.createElement("input");bidInput.type="number";bidInput.min=String(Number(a.current_price)+1);bidInput.max="1000000000";bidInput.step="1";bidInput.placeholder="Prochaine offre minimale : "+(Number(a.current_price)+1);bidInput.setAttribute("aria-label","Montant de ton offre");
+  const btn=node("button","btn primary","Enchérir");btn.type="button";btn.disabled=a.seller_id===user.id||a.highest_bidder_id===user.id;
+  if(a.seller_id===user.id)btn.textContent="Ta couverture";
+  else if(a.highest_bidder_id===user.id)btn.textContent="Meilleure offre";
+  btn.addEventListener("click",async()=>{
+   const amount=Number(bidInput.value);if(!Number.isSafeInteger(amount)||amount<=Number(a.current_price)){say("Saisis une offre supérieure à "+fmt(a.current_price)+".");return}
+   btn.disabled=true;btn.textContent="Offre…";
+   try{const {error}=await db.rpc("novelia_place_cover_bid",{p_auction_id:a.id,p_amount:amount});if(error)throw error;say("Offre enregistrée. La somme est bloquée jusqu'à ce que ton offre soit dépassée ou que l'enchère se termine.");await load()}
+   catch(e){say(e.message||"Impossible d'enregistrer ton offre.");btn.disabled=false;btn.textContent="Enchérir"}
+  });
+  body.append(bidInput,btn);card.append(body);box.append(card);
+ });
+}
+
 async function load(){
  const [w1,w2,approved,own,buys,sold]=await Promise.all([
   db.from("novelia_coin_wallets").select("balance").eq("user_id",user.id).maybeSingle(),
@@ -161,6 +206,12 @@ async function load(){
  for(const x of [w1,w2,approved,own,buys,sold])if(x.error)throw x.error;
  $("coins").textContent=fmt(w1.data?.balance||0);$("diamonds").textContent=fmt(w2.data?.balance||0);
  listings=approved.data||[];mine=own.data||[];purchases=buys.data||[];sales=sold.data||[];
+ const aq=await db.from("novelia_cover_auctions").select("id,listing_id,seller_id,title_snapshot,description_snapshot,image_path_snapshot,currency,starting_price,current_price,highest_bidder_id,ends_at,status").eq("status","active").order("ends_at",{ascending:true});
+ if(aq.error)throw aq.error;auctions=aq.data||[];
+ const select=$("auctionListing");select.replaceChildren();select.append(new Option("Choisir une couverture",""));
+ mine.filter(x=>x.status==="approved"&&!auctions.some(a=>a.listing_id===x.id)).forEach(x=>select.append(new Option(x.title+" — "+priceText(x),x.id)));
+ if(select.options.length===1)select.options[0].textContent="Aucune couverture approuvée disponible";
+
  const ids=[...new Set([...listings,...mine].map(x=>x.seller_id).filter(Boolean))];
  if(ids.length){const pr=await db.from("profiles").select("id,display_name,username").in("id",ids);if(!pr.error)(pr.data||[]).forEach(x=>profiles[x.id]=x)}
  render();
@@ -278,6 +329,16 @@ async function loadPending(){
  }
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
+$("auctionCreateForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();const listingId=$("auctionListing").value,price=Number($("auctionStartPrice").value),duration=Number($("auctionDuration").value),currency=$("auctionCurrency").value;
+ if(!listingId||!Number.isSafeInteger(price)||price<1){$("auctionCreateStatus").textContent="Choisis une couverture et un prix valides.";return}
+ const button=$("auctionCreateButton");button.disabled=true;
+ try{const {error}=await db.rpc("novelia_create_cover_auction",{p_listing_id:listingId,p_currency:currency,p_starting_price:price,p_duration_hours:duration});if(error)throw error;$("auctionCreateStatus").textContent="Enchère publiée. Les membres peuvent maintenant proposer leurs offres.";await load();view="auctions";document.querySelector('[data-view="auctions"]').click()}
+ catch(e){$("auctionCreateStatus").textContent=e.message||"Impossible de lancer l'enchère."}
+ finally{button.disabled=false}
+});
+$("refreshAuctions").addEventListener("click",()=>load().catch(e=>say(e.message||"Actualisation impossible.")));
+
 async function init(){
  const {data,error}=await db.auth.getUser();if(error||!data?.user){location.replace("login.html?next="+encodeURIComponent("covers.html"));return}
  user=data.user;
