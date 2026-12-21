@@ -77,7 +77,7 @@ small{color:#746442}
 <div><label for="coverPrice">Prix</label><input id="coverPrice" type="number" min="1" max="1000000000" step="1" required value="100"></div>
 <div><label for="coverCurrency">Monnaie</label><select id="coverCurrency"><option value="coins">Coins</option><option value="diamonds">Diamants</option></select></div>
 </div>
-<label for="coverLicense">Licence d'utilisation</label><select id="coverLicense"><option value="Utilisation personnelle : couverture réservée à une seule œuvre de l’acheteur.">Utilisation personnelle — une œuvre</option><option value="Licence commerciale : utilisation pour une œuvre publiée et monétisée par l’acheteur, sans revente du fichier.">Licence commerciale — une œuvre monétisée</option></select>
+<label for="coverLicense">Licence d'utilisation</label><select id="coverLicense"><option value="Utilisation personnelle : couverture réservée à une seule œuvre de l’acheteur.">Utilisation personnelle — une œuvre</option><option value="Licence commerciale : utilisation pour une œuvre publiée et monétisée par l’acheteur, sans revente du fichier.">Licence commerciale — une œuvre monétisée</option></select><label id="officialChoice" hidden><input id="officialCover" type="checkbox" style="width:auto;margin-right:7px">Publier dans la boutique officielle Stelloria (administration uniquement)</label>
 <p><small>Tu confirmes être titulaire des droits sur cette image ou disposer de l'autorisation nécessaire pour la vendre.</small></p>
 <button class="btn primary" id="publishButton" type="submit">Envoyer pour vérification</button>
 </form>
@@ -93,7 +93,7 @@ small{color:#746442}
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString("fr-FR");
-let user=null,view="all",listings=[],mine=[],purchases=[],sales=[],profiles={},busy=false;
+let user=null,view="all",listings=[],mine=[],purchases=[],sales=[],profiles={},busy=false,isAdmin=false;
 function say(t){$("status").textContent=t}
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function publicUrl(path){return db.storage.from("covers").getPublicUrl(path).data.publicUrl}
@@ -145,7 +145,8 @@ async function load(){
  if(ids.length){const pr=await db.from("profiles").select("id,display_name,username").in("id",ids);if(!pr.error)(pr.data||[]).forEach(x=>profiles[x.id]=x)}
  render();
  const admin=await db.rpc("novelia_is_admin");
- if(!admin.error&&admin.data===true){$("adminPanel").hidden=false;await loadPending()}
+ isAdmin=!admin.error&&admin.data===true;
+ if(isAdmin){$("adminPanel").hidden=false;$("officialChoice").hidden=false;await loadPending()}
 }
 async function buy(item,btn){
  if(busy)return;busy=true;btn.disabled=true;btn.textContent="Achat…";say("Vérification du paiement…");
@@ -169,7 +170,9 @@ function canvasBlob(canvas){
  return new Promise((resolve,reject)=>{if(canvas.toBlob)canvas.toBlob(b=>b?resolve(b):reject(new Error("Aperçu impossible.")),"image/jpeg",.82);else{try{const u=canvas.toDataURL("image/jpeg",.82),raw=atob(u.split(",")[1]),arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);resolve(new Blob([arr],{type:"image/jpeg"}))}catch(e){reject(e)}}});
 }
 async function makePreview(file){
- const img=await createImageBitmap(file),scale=Math.min(1,650/Math.max(img.width,img.height)),canvas=document.createElement("canvas");
+ let img;
+ if(window.createImageBitmap){img=await createImageBitmap(file)}else{img=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),el=new Image();el.onload=()=>{URL.revokeObjectURL(u);resolve(el)};el.onerror=reject;el.src=u})}
+ const scale=Math.min(1,650/Math.max(img.width,img.height)),canvas=document.createElement("canvas");
  canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
  const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);
  const fs=Math.max(15,Math.round(canvas.width*.045));ctx.font="bold "+fs+"px Arial";ctx.textAlign="center";
@@ -191,9 +194,12 @@ $("publishForm").addEventListener("submit",async ev=>{
   const thumb=await makePreview(file);
   const up=await db.storage.from("cover-marketplace-originals").upload(original,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
   const pv=await db.storage.from("covers").upload(preview,thumb,{contentType:"image/jpeg",upsert:false});if(pv.error){await db.storage.from("cover-marketplace-originals").remove([original]);throw pv.error}
-  const {error}=await db.rpc("novelia_publish_cover_listing",{p_title:title,p_description:$("coverDescription").value,p_image_path:preview,p_original_path:original,p_price:price,p_currency:currency,p_license:$("coverLicense").value});
+  const official=isAdmin&&$("officialCover").checked;
+  const rpc=official?"novelia_admin_publish_official_cover":"novelia_publish_cover_listing";
+  const args={p_title:title,p_description:$("coverDescription").value,p_image_path:preview,p_original_path:original,p_price:price,p_currency:currency,p_license:$("coverLicense").value};
+  const {error}=await db.rpc(rpc,args);
   if(error){await db.storage.from("covers").remove([preview]);await db.storage.from("cover-marketplace-originals").remove([original]);throw error}
-  $("publishForm").reset();$("coverPrice").value="100";say("Couverture envoyée. Elle apparaîtra dans le marché après validation de l'équipe Stelloria.");await load();view="mine";document.querySelector('[data-view="mine"]').click();
+  $("publishForm").reset();$("coverPrice").value="100";say(official?"Couverture ajoutée à la boutique officielle.":"Couverture envoyée. Elle apparaîtra dans le marché après validation de l’équipe Stelloria.");await load();view=official?"official":"mine";document.querySelector(official?'[data-view="official"]':'[data-view="mine"]').click();
  }catch(e){say("Publication impossible : "+(e.message||"réessaie."))}
  finally{busy=false;$("publishButton").disabled=false;$("publishButton").textContent="Envoyer pour vérification"}
 });
