@@ -325,9 +325,9 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
         <section class="premium-chapter-settings">
           <h3>Monétisation du chapitre</h3>
           <label class="premium-toggle" for="chapterPremium"><input id="chapterPremium" type="checkbox"> Proposer ce chapitre à l’achat</label>
-          <label for="chapterPrice">Prix du chapitre (XOF)</label>
-          <input id="chapterPrice" type="number" min="100" max="50000" step="1" inputmode="numeric" placeholder="Ex. : 500">
-          <p id="premiumChapterStatus" class="note">Les chapitres restent gratuits tant que le programme de rémunération n’est pas activé.</p>
+          <label for="chapterPrice">Prix du chapitre (Coins)</label>
+          <input id="chapterPrice" type="number" min="100" max="50000" step="1" inputmode="numeric" placeholder="Ex. : 500 Coins">
+          <p id="premiumChapterStatus" class="note">Les auteurs peuvent proposer un chapitre Premium contre des Coins virtuels Stelloria.</p>
         </section>
         <section id="webtoonComposer" class="webtoon-composer hidden">
           <h3>Créer l’épisode illustré</h3>
@@ -401,7 +401,7 @@ const chapterForm = $("chapterForm");
 const saveChapterButton = $("saveChapterButton");
 
 let currentUser = null;
-let monetizationConfig = {enabled:false,minimum_chapter_price_xof:100,maximum_chapter_price_xof:50000};
+let monetizationConfig = {enabled:true,minimum_chapter_price_coins:10,maximum_chapter_price_coins:1000000,author_share_bps:7000};
 let ownedStories = [];
 let selectedStory = null;
 let chaptersForSelectedStory = [];
@@ -1044,8 +1044,7 @@ async function initialize() {
     }
     try{localStorage.setItem(pendingDeleteKey,JSON.stringify(remainingDeletes));}catch{}
     try {
-      const monetizationResult=await withNetworkTimeout(supabase.from("novelia_public_monetization_config").select("enabled,minimum_chapter_price_xof,maximum_chapter_price_xof").single(),2500);
-      if(!monetizationResult.error&&monetizationResult.data)monetizationConfig=monetizationResult.data;
+      // Les chapitres Premium utilisent uniquement les Coins virtuels. Le paiement réel reste désactivé.
     } catch (error) { console.info("Configuration de monétisation reportée au retour du réseau :",error.message); }
   }
   account.textContent = "Connecté : " + (currentUser.email || "compte Stelloria") + (navigator.onLine ? "" : " · hors ligne");
@@ -1201,10 +1200,11 @@ async function syncPendingOfflineChapters(storyId = null) {
       is_published: false,
       scheduled_at: null,
       is_premium: false,
-      price_xof: null
+      price_xof: null,
+      price_coins: null
     };
     let saved = null;
-    const chapterSelect = "id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at";
+    const chapterSelect = "id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,price_coins,is_published,scheduled_at";
     if (localChapter.id && !String(localChapter.id).startsWith("local-")) {
       const result = await withNetworkTimeout(supabase.from("chapters").update(values)
         .eq("id", localChapter.id).eq("story_id", localChapter.story_id)
@@ -1755,7 +1755,7 @@ async function loadChapters(storyId) {
  let data=null,error=null;
  try {
   const result=await withNetworkTimeout(supabase.from("chapters")
-   .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at,is_archived")
+   .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,price_coins,is_published,scheduled_at,is_archived")
    .eq("story_id",storyId).eq("is_archived",false).order("chapter_number",{ascending:true}),4500);
   data=result.data;error=result.error;
  } catch(networkError) { error=networkError; }
@@ -1904,7 +1904,7 @@ function renderChapters() {
   }else{
    details.appendChild(make("strong","","Chapitre "+chapter.chapter_number+" — "+chapter.title));
    const preview=(chapter.content||"").replace(/\s+/g," ").trim();
-   details.appendChild(make("span","story-meta",(chapter.local_only?"Brouillon local · en attente de synchronisation · ":chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_xof||0).toLocaleString("fr-FR")+" XOF · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
+   details.appendChild(make("span","story-meta",(chapter.local_only?"Brouillon local · en attente de synchronisation · ":chapter.is_published?"Publié · ":chapter.scheduled_at?"Programmé le "+new Date(chapter.scheduled_at).toLocaleString("fr-FR")+" · ":"Brouillon privé · ")+(chapter.is_premium?"Premium · "+Number(chapter.price_coins||chapter.price_xof||0).toLocaleString("fr-FR")+" Coins · ":"Gratuit · ")+(preview.length>110?preview.slice(0,110)+"…":preview)));
    if(!canWrite){chapterList.appendChild(item);return;}
    const edit=make("button","secondary small","Modifier");edit.type="button";edit.addEventListener("click",()=>openChapterEditor(chapter).catch(error=>{console.error("Ouverture du chapitre impossible :",error);showMessage("Impossible d’ouvrir ce chapitre : "+(error?.message||String(error)),"error");}));
    const archive=make("button","secondary small","Archiver");archive.type="button";archive.disabled=Boolean(chapter.local_only)||!navigator.onLine;if(archive.disabled)archive.title="Disponible après synchronisation et connexion.";archive.addEventListener("click",async()=>{archive.disabled=true;try{await archiveChapter(chapter);}catch(error){showMessage("Archivage impossible : "+(error?.message||String(error)),"error");archive.disabled=false;}});
@@ -2335,14 +2335,14 @@ async function openChapterEditor(chapter = null) {
   renderChapterMedia(chapter?.media_url,chapter?.media_type);
   renderSavedWebtoonPanels(chapter);
   $("chapterPremium").checked=Boolean(chapter?.is_premium);
-  $("chapterPremium").disabled=!monetizationConfig.enabled&&!chapter?.is_premium;
-  $("chapterPrice").value=chapter?.price_xof??"";
-  $("chapterPrice").min=String(monetizationConfig.minimum_chapter_price_xof||100);
-  $("chapterPrice").max=String(monetizationConfig.maximum_chapter_price_xof||50000);
+  $("chapterPremium").disabled=false;
+  $("chapterPrice").value=chapter?.price_coins??"";
+  $("chapterPrice").min=String(monetizationConfig.minimum_chapter_price_coins||10);
+  $("chapterPrice").max=String(monetizationConfig.maximum_chapter_price_coins||1000000);
   $("chapterPrice").disabled=!monetizationConfig.enabled||!chapter?.is_premium;
   $("premiumChapterStatus").textContent=monetizationConfig.enabled
-    ?"Part auteur : "+(Number(monetizationConfig.author_share_bps||7000)/100)+" %. Prix autorisé : "+monetizationConfig.minimum_chapter_price_xof+" à "+monetizationConfig.maximum_chapter_price_xof+" XOF."
-    :"Programme désactivé : les nouveaux chapitres restent gratuits. Un ancien chapitre payant peut être rendu gratuit.";
+    ?"Part auteur : 70 %. Prix autorisé : 10 à 1 000 000 Coins. Aucun paiement réel n’est demandé."
+    :"Le programme Premium en Coins est actif. Les paiements en argent réel restent désactivés.";
   const nextNumber=chaptersForSelectedStory.reduce((max,item)=>Math.max(max,Number(item.chapter_number)||0),0)+1;
   $("chapterNumberHint").textContent=chapter
     ?"Numéro actuel : chapitre "+chapter.chapter_number+". Le numéro reste inchangé lors de la modification."
@@ -2381,7 +2381,7 @@ $("chapterPremium").addEventListener("change",()=>{
     $("chapterPremium").checked=false;
     $("premiumChapterStatus").textContent="Le programme de rémunération n’est pas encore activé.";
   }
-  $("chapterPrice").disabled=!monetizationConfig.enabled||!$("chapterPremium").checked;
+  $("chapterPrice").disabled=!$("chapterPremium").checked;
   if(!$("chapterPremium").checked)$("chapterPrice").value="";
 });
 
@@ -2524,11 +2524,9 @@ chapterForm.addEventListener("submit", async event => {
     const isPremium=$("chapterPremium").checked;
     const chapterPrice=isPremium?Number($("chapterPrice").value):null;
     const currentChapter=chapterMode==="edit"?chaptersForSelectedStory.find(ch=>ch.id===$("chapterId").value):null;
-    const unchangedExistingPremium=Boolean(currentChapter?.is_premium&&isPremium&&Number(currentChapter.price_xof)===chapterPrice);
-    if(isPremium&&(!Number.isInteger(chapterPrice)||(monetizationConfig.enabled
-        ? chapterPrice<Number(monetizationConfig.minimum_chapter_price_xof)||chapterPrice>Number(monetizationConfig.maximum_chapter_price_xof)
-        : !unchangedExistingPremium))) {
-      showMessage("Le prix est invalide ou la monétisation n’est pas activée.", "error");
+    const unchangedExistingPremium=Boolean(currentChapter?.is_premium&&isPremium&&Number(currentChapter.price_coins||currentChapter.price_xof)===chapterPrice);
+    if(isPremium&&(!Number.isSafeInteger(chapterPrice)||chapterPrice<10||chapterPrice>1000000)) {
+      showMessage("Le prix doit être compris entre 10 et 1 000 000 Coins.", "error");
       return;
     }
     const scheduledValue=$("chapterScheduledAt").value;
@@ -2536,7 +2534,7 @@ chapterForm.addEventListener("submit", async event => {
     if(scheduledValue&&(!scheduledDate||Number.isNaN(scheduledDate.getTime())||scheduledDate.getTime()<=Date.now()))throw new Error("Choisis une date et une heure futures pour programmer l’épisode.");
     if(scheduledValue&&selectedStory.status!=="published")throw new Error("Publie d’abord la série avant de programmer un épisode.");
     if(scheduledValue&&$("chapterPublish").checked)throw new Error("Choisis soit la publication immédiate, soit la programmation.");
-    const chapterValues={title,content:isWebtoonEditor()?content.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).join("\n"):content,is_premium:isPremium,price_xof:chapterPrice,is_published:$("chapterPublish").checked&&!scheduledValue,scheduled_at:scheduledDate?scheduledDate.toISOString():null};
+    const chapterValues={title,content:isWebtoonEditor()?content.split(/\r?\n/).map(v=>v.trim()).filter(Boolean).join("\n"):content,is_premium:isPremium,price_xof:null,price_coins:chapterPrice,is_published:$("chapterPublish").checked&&!scheduledValue,scheduled_at:scheduledDate?scheduledDate.toISOString():null};
     let savedChapter = null;
     if (chapterMode === "edit") {
       const chapterId = $("chapterId").value;
@@ -2544,7 +2542,7 @@ chapterForm.addEventListener("submit", async event => {
         .update(chapterValues)
         .eq("id", chapterId)
         .eq("story_id", selectedStory.id)
-        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,is_published,scheduled_at")
+        .select("id,story_id,title,content,chapter_number,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_premium,price_xof,price_coins,is_published,scheduled_at")
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Le chapitre n’a pas été modifié. Vérifie les autorisations de la base de données.");
