@@ -83,6 +83,22 @@ small{color:#746442}
 </form>
 </section>
 
+<section class="panel" id="officialImportPanel" hidden>
+<h2>Importer les couvertures officielles</h2>
+<p class="muted">Sélectionne les quatre visuels préparés. Chaque original sera conservé dans l’espace privé et son aperçu marqué sera ajouté à la boutique officielle. Prix proposés : 500 Coins par couverture, modifiables avant publication.</p>
+<form id="officialImportForm">
+<div class="row">
+<div><label for="officialRomance">Romance contemporaine — 500 Coins</label><input id="officialRomance" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div><label for="officialFantasy">Fantasy — 500 Coins</label><input id="officialFantasy" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div><label for="officialDark">Dark romance — 500 Coins</label><input id="officialDark" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div><label for="officialHistory">Romance historique — 500 Coins</label><input id="officialHistory" type="file" accept="image/png,image/jpeg,image/webp"></div>
+</div>
+<label for="officialImportPrice">Prix par couverture (Coins)</label><input id="officialImportPrice" type="number" min="1" max="1000000000" step="1" value="500" required>
+<button class="btn primary" id="officialImportButton" type="submit">Publier les couvertures sélectionnées</button>
+<p class="status" id="officialImportStatus" role="status" aria-live="polite"></p>
+</form>
+</section>
+
 <section class="panel" id="adminPanel" hidden>
 <h2>Modération des couvertures</h2>
 <p class="muted">Annonces en attente de vérification.</p>
@@ -150,7 +166,7 @@ async function load(){
  render();
  const admin=await db.rpc("novelia_is_admin");
  isAdmin=!admin.error&&admin.data===true;
- if(isAdmin){$("adminPanel").hidden=false;$("officialChoice").hidden=false;await loadPending()}
+ if(isAdmin){$("adminPanel").hidden=false;$("officialImportPanel").hidden=false;$("officialChoice").hidden=false;await loadPending()}
 }
 async function buy(item,btn){
  if(busy)return;busy=true;btn.disabled=true;btn.textContent="Achat…";say("Vérification du paiement…");
@@ -207,6 +223,45 @@ $("publishForm").addEventListener("submit",async ev=>{
  }catch(e){say("Publication impossible : "+(e.message||"réessaie."))}
  finally{busy=false;$("publishButton").disabled=false;$("publishButton").textContent="Envoyer pour vérification"}
 });
+async function importOfficialCovers(ev){
+ ev.preventDefault();if(busy)return;
+ if(!isAdmin){$("officialImportStatus").textContent="Accès réservé à l’administration.";return}
+ const items=[
+  {id:"officialRomance",title:"Romance contemporaine",description:"Couverture officielle Stelloria Plumes — Romance contemporaine."},
+  {id:"officialFantasy",title:"Fantasy",description:"Couverture officielle Stelloria Plumes — Fantasy."},
+  {id:"officialDark",title:"Dark romance",description:"Couverture officielle Stelloria Plumes — Dark romance."},
+  {id:"officialHistory",title:"Romance historique",description:"Couverture officielle Stelloria Plumes — Romance historique."}
+ ].filter(x=>$(x.id).files&&$(x.id).files[0]);
+ if(!items.length){$("officialImportStatus").textContent="Sélectionne au moins une couverture.";return}
+ const price=Number($("officialImportPrice").value);
+ if(!Number.isSafeInteger(price)||price<1){$("officialImportStatus").textContent="Prix invalide.";return}
+ busy=true;$("officialImportButton").disabled=true;
+ let published=0;
+ try{
+  for(const item of items){
+   const file=$(item.id).files[0];
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>12*1024*1024)throw new Error(item.title+" : format non accepté ou fichier supérieur à 12 Mo.");
+   $("officialImportStatus").textContent="Import de "+item.title+"…";
+   const thumb=await makePreview(file),ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   const key="official-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
+   const original=user.id+"/"+key+"."+ext,preview=user.id+"/preview-"+key+".jpg";
+   const up=await db.storage.from("cover-marketplace-originals").upload(original,file,{contentType:file.type,upsert:false});
+   if(up.error)throw up.error;
+   const pv=await db.storage.from("covers").upload(preview,thumb,{contentType:"image/jpeg",upsert:false});
+   if(pv.error){await db.storage.from("cover-marketplace-originals").remove([original]);throw pv.error}
+   const {error}=await db.rpc("novelia_admin_publish_official_cover",{
+    p_title:item.title,p_description:item.description,p_image_path:preview,p_original_path:original,
+    p_price:price,p_currency:"coins",p_license:"Utilisation personnelle : couverture réservée à une seule œuvre de l’acheteur."
+   });
+   if(error){await db.storage.from("covers").remove([preview]);await db.storage.from("cover-marketplace-originals").remove([original]);throw error}
+   published++;
+  }
+  $("officialImportStatus").textContent=published+" couverture(s) publiée(s) dans la boutique officielle.";
+  $("officialImportForm").reset();await load();view="official";document.querySelector('[data-view="official"]').click();
+ }catch(e){$("officialImportStatus").textContent="Import interrompu après "+published+" publication(s) : "+(e.message||"erreur inconnue");await load()}
+ finally{busy=false;$("officialImportButton").disabled=false}
+}
+$("officialImportForm").addEventListener("submit",importOfficialCovers);
 async function loadPending(){
  const box=$("pendingList");box.replaceChildren();
  const {data,error}=await db.from("novelia_cover_listings").select("id,title,description,image_path,price,currency,seller_id,created_at").eq("status","pending").order("created_at",{ascending:true});
