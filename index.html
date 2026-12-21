@@ -249,6 +249,25 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
 @media(max-width:420px){.home-daily-reward{padding:14px}.home-daily-days{gap:4px}.home-daily-day{padding:8px 1px}.home-daily-day strong,.home-daily-day small{font-size:9px}.home-daily-day b{font-size:12px}}
 
 .home-wallets{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.home-wallet-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #d8c99f;border-radius:999px;background:#fffaf0;color:#59420d;text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 7px #392b080c}.home-wallet-chip.diamonds{border-color:#cbb8df;background:#fbf7ff;color:#69458a}.home-wallet-chip img{width:18px;height:18px;object-fit:contain}.home-wallet-chip[hidden]{display:none}
+
+/* En-tête compact mobile et panneau de compte */
+header.home-compact-header{position:sticky;top:0;z-index:70;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:8px 12px;background:#f9f4ea;border-bottom:1px solid #e8dcc0;align-items:center}
+.home-compact-header .logo{min-width:0;gap:7px;font-size:clamp(16px,4.5vw,22px);white-space:nowrap;overflow:hidden}
+.home-compact-header .logo img{width:38px;height:38px;flex:0 0 38px}
+.home-compact-header .account-area{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:0;flex-wrap:nowrap}
+.account-menu-toggle{width:40px;height:40px;border:1px solid #d9c99f;border-radius:50%;background:#fffaf0;color:#286f9d;font-size:25px;line-height:1;cursor:pointer}
+.account-menu-panel{position:absolute;right:0;top:calc(100% + 9px);z-index:90;width:min(300px,calc(100vw - 24px));padding:14px;display:grid;gap:11px;border:1px solid #d9c99f;border-radius:16px;background:#fffdf8;box-shadow:0 12px 32px #251b0b2b}
+.account-menu-panel[hidden]{display:none}
+.account-menu-panel .account-email{max-width:none;font-size:13px;overflow-wrap:anywhere}
+.account-menu-panel .home-wallets{display:grid;grid-template-columns:1fr;gap:8px}
+.account-menu-panel .home-wallet-chip{justify-content:flex-start;width:100%;padding:10px 12px;font-size:14px}
+.account-menu-panel .account-button{width:100%;min-height:40px;text-align:center}
+.account-menu-panel .novelia-theme-toggle{width:100%;min-height:40px}
+.home-compact-header .home-nav{grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;padding:1px 0 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.home-compact-header .home-nav::-webkit-scrollbar{display:none}
+.home-compact-header .home-nav .quick-nav-link{flex:0 0 auto;padding:7px 10px;font-size:12px}
+.novelia-night .account-menu-panel{background:#211b2d;color:#eee8f7;border-color:#514562}
+@media(min-width:700px){header.home-compact-header{grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;padding:10px 20px}.home-compact-header .home-nav{grid-column:1/-1}}
 </style>
 <link rel="stylesheet" href="./palette.css?v=4">
 <style>
@@ -324,20 +343,24 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
 </head>
 <body>
 <p style="padding:8px 16px;text-align:center"><a href="stelloria-experience.html">✨ Mon expérience Stelloria</a></p>
-<header>
+<header class="home-compact-header">
   <a class="logo" href="./index.html" aria-label="Stelloria Plumes, accueil"><img src="./icons/stelloria-logo-original.png" alt=""><span>STELLORIA PLUMES</span></a>
-  <nav class="home-nav" aria-label="Navigation principale">
+  <div class="account-area">
+    <button id="accountMenuToggle" class="account-menu-toggle" type="button" aria-expanded="false" aria-controls="accountMenuPanel" aria-label="Ouvrir mon compte">♙</button>
+    <section id="accountMenuPanel" class="account-menu-panel" hidden aria-label="Mon compte">
+      <span id="accountStatus" class="account-email">Vérification du compte...</span>
+      <div id="homeWalletBalances" class="home-wallets" hidden aria-label="Mes portefeuilles"><a class="home-wallet-chip" href="coins.html" aria-label="Solde de Coins"><img src="./icons/stelloria-coin.svg" alt=""><span id="homeCoinBalance">—</span> Coins</a><a class="home-wallet-chip diamonds" href="diamond-shop.html" aria-label="Solde de diamants"><span aria-hidden="true">💎</span><span id="homeDiamondBalance">—</span> Diamants</a></div>
+      <a id="loginLink" class="account-button" href="./login.html" hidden>Se connecter</a>
+      <button id="logoutButton" class="account-button" hidden>Déconnexion</button>
+      <div id="accountThemeSlot"></div>
+    </section>
+  </div>
+  <nav class="home-nav" aria-label="Raccourcis">
     <a class="quick-nav-link" href="gemstone-vault.html">💎 Coffre à Gemmes</a>
     <a class="quick-nav-link" href="enchanted-gallery.html">🌸 Galerie Enchantée</a>
     <a class="quick-nav-link" href="covers.html">🎨 Couvertures</a>
     <a class="quick-nav-link menu-page-link" href="menu.html" aria-label="Ouvrir le menu complet">☰ <span>Menu</span></a>
   </nav>
-  <div class="account-area">
-    <span id="accountStatus">Vérification du compte...</span>
-    <div id="homeWalletBalances" class="home-wallets" hidden aria-label="Mes portefeuilles"><a class="home-wallet-chip" href="coins.html" aria-label="Solde de Coins"><img src="./icons/stelloria-coin.svg" alt=""><span id="homeCoinBalance">—</span> Coins</a><a class="home-wallet-chip diamonds" href="diamond-shop.html" aria-label="Solde de diamants"><span aria-hidden="true">💎</span><span id="homeDiamondBalance">—</span> Diamants</a></div>
-    <a id="loginLink" class="account-button" href="./login.html" hidden>Se connecter</a>
-    <button id="logoutButton" class="account-button" hidden>Déconnexion</button>
-  </div>
 </header>
 <div id="profileRequiredOverlay" class="profile-required-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="profileRequiredTitle">
   <section class="profile-required-card">
@@ -1766,6 +1789,19 @@ document.getElementById("explore").addEventListener("click", () => {
   document.getElementById("histoires").scrollIntoView({ behavior: "smooth" });
   search.focus();
 });
+
+
+  // Panneau compact du compte sur l'accueil.
+  (function(){
+    var toggle=document.getElementById("accountMenuToggle");
+    var panel=document.getElementById("accountMenuPanel");
+    if(!toggle||!panel)return;
+    function close(){panel.hidden=true;toggle.setAttribute("aria-expanded","false");}
+    toggle.addEventListener("click",function(){var open=panel.hidden;panel.hidden=!open;toggle.setAttribute("aria-expanded",open?"true":"false");});
+    document.addEventListener("pointerdown",function(event){if(!panel.hidden&&!panel.contains(event.target)&&!toggle.contains(event.target))close();});
+    document.addEventListener("keydown",function(event){if(event.key==="Escape")close();});
+    panel.addEventListener("click",function(event){if(event.target.closest("a"))close();});
+  })();
 
 logoutButton.addEventListener("click", async () => {
   logoutButton.disabled = true;
