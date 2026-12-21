@@ -217,7 +217,7 @@
   }
 
   async function loadActorProfiles(items) {
-    const ids = [...new Set(items.filter(item => item.type === "new_follower" && item.actor_id).map(item => item.actor_id))];
+    const ids = [...new Set(items.filter(item => ["new_follower","profile_gift"].includes(item.type) && item.actor_id).map(item => item.actor_id))];
     const missing = ids.filter(id => !profilesById.has(id));
     if (!missing.length) return;
     const { data, error } = await supabase.from("profiles")
@@ -237,7 +237,7 @@
     if (item.type === "new_message") {
       return { label: "Ouvrir la conversation", href: "messages.html" + (item.conversation_id ? "?conversation=" + encodeURIComponent(item.conversation_id) : ""), kind: "message" };
     }
-    if (item.type === "new_follower" && item.actor_id) {
+    if (["new_follower","profile_gift"].includes(item.type) && item.actor_id) {
       const actor = profilesById.get(item.actor_id);
       if (actor?.username) {
         return {
@@ -275,7 +275,8 @@
     notifications.forEach(item => {
       const card = makeElement("article", "notification" + (item.is_read ? "" : " unread"));
       const top = makeElement("div", "notification-top");
-      const typeLabel = item.type === "new_follower" ? "Nouvel abonné" :
+      const typeLabel = item.type === "profile_gift" ? "Cadeau reçu" :
+        item.type === "new_follower" ? "Nouvel abonné" :
         item.type === "new_chapter" ? "Nouveau chapitre" :
         item.type === "comment_reply" ? "Réponse à ton commentaire" :
         item.type === "new_comment" ? "Nouveau commentaire sur ton œuvre" :
