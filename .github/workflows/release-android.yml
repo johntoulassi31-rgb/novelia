@@ -64,6 +64,9 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/novelia-release.jks" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" >/dev/null
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/novelia-release.jks" >> "$GITHUB_ENV"
 
+      - name: Package the complete Stelloria website into Android assets
+        run: bash scripts/package-android-assets.sh
+
       - name: Build signed Stelloria release APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
