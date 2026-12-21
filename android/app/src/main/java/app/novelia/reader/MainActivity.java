@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     private boolean hasAudioFocus = false;
     private boolean resumeAfterFocusGain = false;
     private boolean pauseWasCausedByFocus = false;
-    private static final String HOME = "https://appassets.androidplatform.net/assets/public/index.html";
+    private static final String HOME = "https://johntoulassi31-rgb.github.io/assets/public/index.html";
     private static final long EXIT_BACK_INTERVAL_MS = 2000;
     private long lastBackPressedAt = 0;
 
@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
             @Override public void onStop() { sendPlayerCommand("pause"); }
         });
         assetLoader = new WebViewAssetLoader.Builder()
+            .setDomain("johntoulassi31-rgb.github.io")
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
         webView = new WebView(this);
@@ -116,11 +117,11 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
-                if ("appassets.androidplatform.net".equals(host)) return false;
+                if ("johntoulassi31-rgb.github.io".equals(host) && uri.getPath() != null && uri.getPath().startsWith("/assets/public/")) return false;
                 if (host != null && host.equals("johntoulassi31-rgb.github.io")
                         && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) {
                     String localPath = uri.getPath().substring("/novelia/".length());
-                    view.loadUrl("https://appassets.androidplatform.net/assets/public/" + localPath
+                    view.loadUrl("https://johntoulassi31-rgb.github.io/assets/public/" + localPath
                         + (uri.getQuery() == null ? "" : "?" + uri.getQuery()));
                     return true;
                 }
@@ -149,7 +150,7 @@ public class MainActivity extends Activity {
             if ("johntoulassi31-rgb.github.io".equals(uri.getHost())
                     && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) {
                 String localPath = uri.getPath().substring("/novelia/".length());
-                return "https://appassets.androidplatform.net/assets/public/" + localPath
+                return "https://johntoulassi31-rgb.github.io/assets/public/" + localPath
                     + (uri.getQuery() == null ? "" : "?" + uri.getQuery());
             }
         } catch (Exception ignored) {}
@@ -387,7 +388,7 @@ public class MainActivity extends Activity {
         if (webView == null || webView.getUrl() == null) return true;
         Uri current = Uri.parse(webView.getUrl());
         String path = current.getPath();
-        return "appassets.androidplatform.net".equals(current.getHost())
+        return "johntoulassi31-rgb.github.io".equals(current.getHost())
             && (path == null || path.endsWith("/index.html") || path.endsWith("/"));
     }
 
