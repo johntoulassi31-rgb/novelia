@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <application
         android:allowBackup="false"
-        android:label="Stelloria"
+        android:label="Stelloria Plumes"
         android:theme="@style/NoveliaTheme"
         android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher"
