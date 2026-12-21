@@ -1529,7 +1529,7 @@ function renderLockedChapter(chapter) {
   const title=document.createElement("h2");title.textContent="Chapitre premium";
   const description=document.createElement("p");description.textContent="Ce chapitre est réservé aux lecteurs qui l’achètent. Son contenu reste protégé jusqu’à la confirmation du paiement.";
   const price=document.createElement("p");price.className="premium-price";
-  price.textContent=new Intl.NumberFormat("fr-FR").format(Number(chapter.price_xof)||0)+" XOF";
+  price.textContent=new Intl.NumberFormat("fr-FR").format(Number(chapter.price_coins)||0)+" Coins";
   panel.append(title,description,price);
   const infoLink=document.createElement("a");infoLink.href="monetization-info.html";infoLink.textContent="Comprendre les achats premium et la rémunération";panel.append(infoLink);
 
@@ -1538,19 +1538,22 @@ function renderLockedChapter(chapter) {
   }else if(!currentUser){
     const notice=document.createElement("p");notice.textContent="Connecte-toi pour acheter ce chapitre.";const link=document.createElement("a");link.href="profile.html";link.textContent="Ouvrir mon profil";panel.append(notice,link);
   }else{
-    const form=document.createElement("form");form.className="premium-purchase-form";
-    const addField=(labelText,name,type,placeholder)=>{const wrap=document.createElement("div");wrap.className="field";const label=document.createElement("label");label.textContent=labelText;const input=document.createElement("input");input.name=name;input.type=type;input.required=true;input.placeholder=placeholder;input.autocomplete=name==="first_name"?"given-name":name==="last_name"?"family-name":"tel";if(name==="phone_number"){input.inputMode="tel";input.pattern="\\+228[0-9]{8}";}wrap.append(label,input);form.append(wrap);};
-    addField("Prénom","first_name","text","Ton prénom");addField("Nom","last_name","text","Ton nom");addField("Téléphone Moov/TMoney (+228)","phone_number","tel","+22890000000");
-    const methodWrap=document.createElement("div");methodWrap.className="field";const methodLabel=document.createElement("label");methodLabel.textContent="Moyen de paiement";const method=document.createElement("select");method.name="payment_method";method.required=true;method.add(new Option("Moov Money","MOOV_TG"));method.add(new Option("TMoney","TMONEY_TG"));methodWrap.append(methodLabel,method);form.append(methodWrap);
-    const button=document.createElement("button");button.type="submit";button.className="button primary";button.textContent="Acheter et lire";const message=document.createElement("p");message.className="notice";message.setAttribute("role","status");form.append(button,message);
-    form.addEventListener("submit",async event=>{
-      event.preventDefault();button.disabled=true;message.textContent="Préparation du paiement sécurisé…";
-      const values=Object.fromEntries(new FormData(form));
-      const result=await supabase.functions.invoke("cinetpay-create-payment",{body:{chapter_id:chapter.id,first_name:values.first_name,last_name:values.last_name,phone_number:values.phone_number,payment_method:values.payment_method}});
-      if(result.error||!result.data?.payment_url){message.textContent=result.data?.error||result.error?.message||"Impossible d’initialiser le paiement.";button.disabled=false;return;}
-      message.textContent="Redirection vers le paiement sécurisé…";window.location.assign(result.data.payment_url);
+    const walletInfo=document.createElement("p");walletInfo.className="notice";walletInfo.textContent="Le montant sera débité de ton portefeuille Coins. L’auteur reçoit 70 % du prix en Coins.";panel.append(walletInfo);
+    const button=document.createElement("button");button.type="button";button.className="button primary";button.textContent="Déverrouiller avec "+new Intl.NumberFormat("fr-FR").format(Number(chapter.price_coins)||0)+" Coins";
+    const message=document.createElement("p");message.className="notice";message.setAttribute("role","status");
+    button.addEventListener("click",async()=>{
+      button.disabled=true;message.textContent="Vérification de ton solde et achat sécurisé…";
+      try{
+        const {data,error}=await supabase.rpc("novelia_purchase_premium_chapter",{p_chapter_id:chapter.id});
+        if(error)throw error;
+        message.textContent=data?.already_owned?"Ce chapitre est déjà dans ta bibliothèque.":"Chapitre déverrouillé. Solde restant : "+new Intl.NumberFormat("fr-FR").format(Number(data?.balance)||0)+" Coins.";
+        await loadDatabaseStory();renderChapter();
+      }catch(error){
+        message.textContent=error?.message||"Achat impossible pour le moment.";
+        button.disabled=false;
+      }
     });
-    panel.append(form);
+    panel.append(button,message);
   }
   container.append(panel);
 }
@@ -1757,7 +1760,7 @@ async function loadDatabaseStory() {
     if(error)throw error;
     if(!row)throw new Error("Cette histoire n'existe pas ou n'est pas publiée.");
     const [catalogRows,contentRows]=await Promise.all([
-      fetchAllReaderRows(()=>supabase.from("novelia_chapter_catalog").select("id,story_id,title,chapter_number,created_at,is_premium,price_xof,is_published").eq("story_id",row.id).eq("is_published",true).order("chapter_number",{ascending:true}).order("id",{ascending:true})),
+      fetchAllReaderRows(()=>supabase.from("novelia_chapter_catalog").select("id,story_id,title,chapter_number,created_at,is_premium,price_xof,price_coins,is_published").eq("story_id",row.id).eq("is_published",true).order("chapter_number",{ascending:true}).order("id",{ascending:true})),
       fetchAllReaderRows(()=>supabase.from("chapters").select("id,title,content,chapter_number,created_at,moderation_hidden,audio_url,audio_title,audio_duration_seconds,media_url,media_type,is_published").eq("story_id",row.id).eq("moderation_hidden",false).eq("is_published",true).order("chapter_number",{ascending:true}).order("id",{ascending:true}))
     ]);
     const contentById=new Map(contentRows.map(ch=>[ch.id,ch]));
@@ -1769,7 +1772,7 @@ async function loadDatabaseStory() {
         audio_url:unlocked?.audio_url||null,audio_title:unlocked?.audio_title||null,
         audio_duration_seconds:unlocked?.audio_duration_seconds||null,
         media_url:unlocked?.media_url||null,media_type:unlocked?.media_type||null,
-        is_premium:Boolean(meta.is_premium),price_xof:meta.price_xof||null,is_locked:Boolean(meta.is_premium&&!unlocked)};
+        is_premium:Boolean(meta.is_premium),price_xof:meta.price_xof||null,price_coins:meta.price_coins||null,is_locked:Boolean(meta.is_premium&&!unlocked)};
     });
     if(!nextChapters.length)throw new Error("Cette histoire ne possède pas encore de chapitre.");
     story=nextStory;
