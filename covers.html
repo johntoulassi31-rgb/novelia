@@ -130,7 +130,7 @@ small{color:#746442}
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/+esm";
 const db=createClient("https://czwaokqpqgrghxeeyguq.supabase.co","sb_publishable_ORoXM7DSfxdLF0jz8JRqqA_SISXCNsg");
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString("fr-FR");
-let user=null,view="all",listings=[],mine=[],purchases=[],sales=[],profiles={},auctions=[],busy=false,isAdmin=false;
+let user=null,view=(new URLSearchParams(location.search).get("view")==="auctions"?"auctions":"all"),listings=[],mine=[],purchases=[],sales=[],profiles={},auctions=[],busy=false,isAdmin=false;
 function say(t){$("status").textContent=t}
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function publicUrl(path){return db.storage.from("covers").getPublicUrl(path).data.publicUrl}
