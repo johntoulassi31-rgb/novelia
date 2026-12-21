@@ -126,7 +126,6 @@ public class MainActivity extends Activity {
                 }
                 if (host != null && (
                     host.equals("czwaokqpqgrghxeeyguq.supabase.co")
-                    || host.equals("czwaokqpqgrghxeeyguq.supabase.co")
                     || host.equals("cinetpay.com") || host.endsWith(".cinetpay.com")
                     || host.equals("cinetpay.co") || host.endsWith(".cinetpay.co")
                     || host.equals("cinetpay.net") || host.endsWith(".cinetpay.net")
