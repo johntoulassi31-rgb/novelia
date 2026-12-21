@@ -61,7 +61,7 @@ small{color:#746442}
 <button data-view="official" aria-pressed="false">Boutique Stelloria</button>
 <button data-view="community" aria-pressed="false">Illustrateurs</button>
 <button data-view="mine" aria-pressed="false">Mes annonces</button>
-<button data-view="purchases" aria-pressed="false">Mes achats</button>
+<button data-view="purchases" aria-pressed="false">Mes achats</button><button data-view="sales" aria-pressed="false">Mes ventes</button>
 </div>
 <p id="status" class="status" role="status" aria-live="polite">Chargement du marché…</p>
 <section id="catalog" class="grid" aria-label="Couvertures disponibles"><div class="empty">Chargement…</div></section>
@@ -126,6 +126,10 @@ function render(){
  if(view==="community")rows=listings.filter(x=>!x.is_official);
  if(view==="mine")rows=mine;
  if(view==="purchases")rows=purchases.map(p=>({id:p.listing_id,title:p.title_snapshot,image_path:p.image_path_snapshot,original_path:p.original_path_snapshot,price:p.price_paid,currency:p.currency,license_text:p.license_snapshot,is_official:false,seller_id:p.seller_id,status:"approved"}));
+ if(view==="sales"){
+  if(!sales.length){box.append(node("div","empty","Tes ventes apparaîtront ici après le premier achat d'une de tes couvertures."));return}
+  sales.forEach(s=>{const card=node("article","card"),body=node("div","card-body");body.append(node("h3","",s.title_snapshot),node("div","price",fmt(s.price_paid)+" "+(s.currency==="diamonds"?"Diamants":"Coins")),node("div","meta","Vente du "+new Date(s.created_at).toLocaleDateString("fr-FR")));card.append(body);box.append(card)});return;
+ }
  if(!rows.length){box.append(node("div","empty",view==="official"?"La sélection officielle sera enrichie prochainement.":view==="purchases"?"Tes couvertures achetées apparaîtront ici.":view==="mine"?"Tu n'as pas encore publié de couverture.":"Aucune couverture disponible pour le moment."));return}
  rows.forEach(x=>box.append(makeCard(x,view==="mine"||view==="purchases")));
 }
