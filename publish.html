@@ -333,7 +333,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
           <h3>Créer l’épisode illustré</h3>
           <p class="note">Importe tes planches, ajoute les dialogues et les cartouches directement dessus, puis déplace chaque bulle à l’endroit souhaité. Stelloria enregistrera les images avec les textes intégrés.</p>
           <label for="webtoonPanelFiles">Planches de l’épisode (JPG, PNG ou WebP)</label>
-          <input id="webtoonPanelFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <input id="webtoonPanelFiles" type="file" accept="image/*" multiple>
           <p class="note">Maximum 20 planches · 20 Mo par image source · optimisation WebP · 30 Mo maximum par import.</p>
           <div class="form-actions"><button type="button" id="uploadWebtoonPanels">Enregistrer les planches finalisées</button><button type="button" id="clearWebtoonFiles" class="secondary">Vider la sélection</button></div>
           <p id="webtoonUploadStatus" class="note" role="status" aria-live="polite">Sélectionne tes planches pour ouvrir leur éditeur de dialogues.</p>
