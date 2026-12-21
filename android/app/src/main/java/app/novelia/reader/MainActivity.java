@@ -43,7 +43,8 @@ public class MainActivity extends Activity {
     private boolean hasAudioFocus = false;
     private boolean resumeAfterFocusGain = false;
     private boolean pauseWasCausedByFocus = false;
-    private static final String HOME = "https://johntoulassi31-rgb.github.io/assets/public/index.html";
+    private static final String HOME = "https://johntoulassi31-rgb.github.io/novelia/index.html";
+    private static final String OFFLINE_HOME = "https://johntoulassi31-rgb.github.io/assets/public/index.html";
     private static final long EXIT_BACK_INTERVAL_MS = 2000;
     private long lastBackPressedAt = 0;
 
@@ -110,6 +111,19 @@ public class MainActivity extends Activity {
                     view.evaluateJavascript("(function(){if('serviceWorker' in navigator){navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(function(e){console.warn('Cache hors ligne indisponible',e);});}})();", null);
                 }
             }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request == null || !request.isForMainFrame()) return;
+                Uri failed = request.getUrl();
+                if (!"johntoulassi31-rgb.github.io".equals(failed.getHost())) return;
+                String failedPath = failed.getPath();
+                if (failedPath == null || !failedPath.startsWith("/novelia/")) return;
+                String localPath = failedPath.substring("/novelia/".length());
+                if (localPath.isEmpty()) localPath = "index.html";
+                String fallback = "https://johntoulassi31-rgb.github.io/assets/public/" + localPath
+                    + (failed.getQuery() == null ? "" : "?" + failed.getQuery());
+                view.loadUrl(fallback);
+            }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 android.webkit.WebResourceResponse local = assetLoader.shouldInterceptRequest(request.getUrl());
                 return local != null ? local : super.shouldInterceptRequest(view, request);
@@ -117,14 +131,9 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
-                if ("johntoulassi31-rgb.github.io".equals(host) && uri.getPath() != null && uri.getPath().startsWith("/assets/public/")) return false;
-                if (host != null && host.equals("johntoulassi31-rgb.github.io")
-                        && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) {
-                    String localPath = uri.getPath().substring("/novelia/".length());
-                    view.loadUrl("https://johntoulassi31-rgb.github.io/assets/public/" + localPath
-                        + (uri.getQuery() == null ? "" : "?" + uri.getQuery()));
-                    return true;
-                }
+                if ("johntoulassi31-rgb.github.io".equals(host)
+                        && uri.getPath() != null
+                        && (uri.getPath().startsWith("/novelia/") || uri.getPath().startsWith("/assets/public/"))) return false;
                 if (host != null && (
                     host.equals("czwaokqpqgrghxeeyguq.supabase.co")
                     || host.equals("cinetpay.com") || host.endsWith(".cinetpay.com")
@@ -150,8 +159,7 @@ public class MainActivity extends Activity {
             if ("johntoulassi31-rgb.github.io".equals(uri.getHost())
                     && uri.getPath() != null && uri.getPath().startsWith("/novelia/")) {
                 String localPath = uri.getPath().substring("/novelia/".length());
-                return "https://johntoulassi31-rgb.github.io/assets/public/" + localPath
-                    + (uri.getQuery() == null ? "" : "?" + uri.getQuery());
+                return url;
             }
         } catch (Exception ignored) {}
         return null;
