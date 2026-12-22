@@ -90,10 +90,14 @@ public class MainActivity extends Activity {
                 }
                 MainActivity.this.fileChooserCallback = filePathCallback;
                 try {
-                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType("image/*");
-                    startActivityForResult(Intent.createChooser(intent, "Choisir une couverture"), FILE_CHOOSER_REQUEST);
+                    Intent intent = fileChooserParams.createIntent();
+                    if (fileChooserParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    }
+                    startActivityForResult(
+                        Intent.createChooser(intent, "Sélectionner un ou plusieurs fichiers"),
+                        FILE_CHOOSER_REQUEST
+                    );
                     return true;
                 } catch (Exception error) {
                     MainActivity.this.fileChooserCallback = null;
@@ -368,8 +372,8 @@ public class MainActivity extends Activity {
         if (requestCode == FILE_CHOOSER_REQUEST) {
             if (fileChooserCallback != null) {
                 Uri[] results = null;
-                if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                    results = new Uri[] { data.getData() };
+                if (resultCode == Activity.RESULT_OK) {
+                    results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
                 }
                 fileChooserCallback.onReceiveValue(results);
                 fileChooserCallback = null;
