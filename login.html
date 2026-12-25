@@ -95,7 +95,11 @@
         if (error || !data.session) { showMessage("Connecte-toi ou crée ton compte pour continuer."); return; }
         const userId = data.session.user && data.session.user.id;
         if (!userId) { showMessage("Connecte-toi ou crée ton compte pour continuer."); return; }
-        const { data: profile } = await supabase.from("profiles").select("username,avatar_url").eq("id", userId).maybeSingle();
+        const { data: profile, error: profileError } = await supabase.from("profiles").select("username").eq("id", userId).maybeSingle();
+        if (profileError) {
+          showMessage("Impossible de vérifier ton profil pour le moment. Vérifie ta connexion puis réessaie.");
+          return;
+        }
         if (!profile?.username) {
           window.location.replace("./index.html?welcome=1");
           return;
@@ -180,7 +184,9 @@
         if (error) {
           const code = String(error.code || "");
           const detail = String(error.message || "").toLowerCase();
-          if (code === "over_email_send_rate_limit" || detail.includes("email rate limit") || error.status === 429) {
+          if (error.code === "23505" || detail.includes("profiles_username")) {
+            showMessage("Ce pseudonyme est déjà utilisé. Choisis-en un autre.");
+          } else if (code === "over_email_send_rate_limit" || detail.includes("email rate limit") || error.status === 429) {
             showMessage("Trop de demandes d’e-mail de confirmation. L’envoi est temporairement bloqué. N’essaie plus de créer le compte pour le moment ; attends avant de réessayer.");
           } else if (detail.includes("already registered") || detail.includes("already been registered") || detail.includes("user already")) {
             showMessage("Cette adresse e-mail possède peut-être déjà un compte. Essaie de te connecter ou demande un nouveau lien de confirmation plus tard.");
