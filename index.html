@@ -1361,7 +1361,7 @@ async function checkRequiredProfile(user) {
   const overlay = document.getElementById("profileRequiredOverlay");
   if (!overlay || !user || !navigator.onLine) return;
   try {
-    const { data, error } = await supabase.from("profiles").select("username,avatar_url").eq("id", user.id).maybeSingle();
+    const { data, error } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
     if (error) { console.warn("Vérification du profil impossible :", error.message); return; }
     const needsProfile = !data?.username;
     overlay.hidden = !needsProfile;
