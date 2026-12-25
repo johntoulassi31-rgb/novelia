@@ -365,8 +365,7 @@ body.christmas-season .home-editorial:before{content:"❄  LA MAGIE DE NOËL S�
 <div id="profileRequiredOverlay" class="profile-required-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="profileRequiredTitle">
   <section class="profile-required-card">
     <h2 id="profileRequiredTitle">Bienvenue sur Stelloria !</h2>
-    <p>Avant de commencer, personnalise ton profil. Ajoute une photo de profil pour que les autres membres puissent te reconnaître.</p>
-    <p><strong>Le choix d’une photo de profil est obligatoire.</strong></p>
+    <p>Avant de commencer, choisis ton pseudonyme. Tu pourras personnaliser ta photo, ton nom affiché et ta biographie plus tard.</p>
     <a href="./profile.html?complete_signup=1">Ajouter ma photo et compléter mon profil</a>
   </section>
 </div>
@@ -1364,13 +1363,13 @@ async function checkRequiredProfile(user) {
   try {
     const { data, error } = await supabase.from("profiles").select("username,avatar_url").eq("id", user.id).maybeSingle();
     if (error) { console.warn("Vérification du profil impossible :", error.message); return; }
-    const needsProfile = !data?.username || !data?.avatar_url;
+    const needsProfile = !data?.username;
     overlay.hidden = !needsProfile;
     if (needsProfile) {
       const title = overlay.querySelector("h2");
       const copy = overlay.querySelector("p");
-      if (title) title.textContent = data?.username ? "Ajoute ta photo de profil" : "Bienvenue sur Stelloria !";
-      if (copy) copy.textContent = data?.username ? "Ton profil n’est pas encore complet. Choisis une photo de profil pour commencer à utiliser pleinement Stelloria." : "Personnalise ton profil et ajoute une photo pour que les autres membres puissent te reconnaître.";
+      if (title) title.textContent = "Bienvenue sur Stelloria !";
+      if (copy) copy.textContent = "Choisis un pseudonyme pour terminer ton inscription. Tu pourras ajouter une photo de profil plus tard.";
     }
   } catch (error) { console.warn("Vérification du profil impossible :", error); }
 }
