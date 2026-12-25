@@ -96,7 +96,7 @@
         const userId = data.session.user && data.session.user.id;
         if (!userId) { showMessage("Connecte-toi ou crée ton compte pour continuer."); return; }
         const { data: profile } = await supabase.from("profiles").select("username,avatar_url").eq("id", userId).maybeSingle();
-        if (!profile?.username || !profile?.avatar_url) {
+        if (!profile?.username) {
           window.location.replace("./index.html?welcome=1");
           return;
         }
@@ -107,8 +107,11 @@
     }
     continueIfAuthenticated();
     async function usernameAlreadyUsed(username) {
-      const { data, error } = await supabase.from("profiles").select("id").ilike("username", username).limit(1);
-      if (error) return false;
+      const { data, error } = await supabase.from("profiles").select("id").eq("username", username).limit(1);
+      if (error) {
+        showMessage("Impossible de vérifier ce pseudonyme pour le moment. Vérifie ta connexion puis réessaie.");
+        return null;
+      }
       return Boolean(data && data.length);
     }
     function setLoading(loading) {
@@ -140,8 +143,12 @@
           }
           return;
         }
-        const { data: profile } = await supabase.from("profiles").select("username,avatar_url").eq("id", (await supabase.auth.getUser()).data.user.id).maybeSingle();
-        if (!profile?.username || !profile?.avatar_url) { window.location.href = "./index.html?welcome=1"; return; }
+        const { data: profile, error: profileError } = await supabase.from("profiles").select("username").eq("id", (await supabase.auth.getUser()).data.user.id).maybeSingle();
+        if (profileError) {
+          showMessage("Connexion réussie, mais le profil n'a pas pu être vérifié. Réessaie dans un instant.");
+          return;
+        }
+        if (!profile?.username) { window.location.href = "./index.html?welcome=1"; return; }
         showMessage("Connexion réussie !");
         window.location.href = getNextUrl();
       } catch {
@@ -154,7 +161,9 @@
       const password = passwordInput.value;
       const username = usernameInput.value.trim();
       if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) { showMessage("Choisis un pseudonyme de 3 à 24 caractères : lettres, chiffres ou _."); usernameInput.focus(); return; }
-      if (await usernameAlreadyUsed(username)) { showMessage("Ce pseudonyme est déjà utilisé. Choisis-en un autre."); usernameInput.focus(); return; }
+      const usernameTaken = await usernameAlreadyUsed(username);
+      if (usernameTaken === null) return;
+      if (usernameTaken) { showMessage("Ce pseudonyme est déjà utilisé. Choisis-en un autre."); usernameInput.focus(); return; }
       if (!email) { showMessage("Entre ton adresse e-mail."); emailInput.focus(); return; }
       if (password.length < 6) { showMessage("Le mot de passe doit contenir au moins 6 caractères."); passwordInput.focus(); return; }
       if (!document.getElementById("ageConsent").checked) {
