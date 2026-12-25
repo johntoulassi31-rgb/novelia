@@ -126,12 +126,12 @@
       <label for="bio">Biographie (facultatif)</label>
       <textarea id="bio" maxlength="300" rows="4" placeholder="Parle un peu de toi, de ce que tu écris ou lis…"></textarea>
 
-      <label for="avatarFile">Photo de profil <strong style="color:#a33">(obligatoire)</strong></label>
+      <label for="avatarFile">Photo de profil <span style="font-weight:normal;color:#766b54">(facultatif)</span></label>
       <div class="avatar-row">
         <img id="avatarPreview" alt="Ta photo de profil" width="72" height="72" hidden>
         <input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp">
       </div>
-      <p class="hint">Choisis une photo pour terminer la création de ton compte. Elle est recadrée et compressée automatiquement. Formats : JPG, PNG ou WebP, 10 Mo maximum.</p>
+      <p class="hint">Tu peux ajouter ou modifier ta photo maintenant ou plus tard. Elle est recadrée et compressée automatiquement. Formats : JPG, PNG ou WebP, 10 Mo maximum.</p>
 
       <button type="submit" id="saveButton">
         Enregistrer mon profil
@@ -579,12 +579,12 @@
           bioEl.value = ex.data.bio || "";
           currentAvatar = ex.data.avatar_url || "";
           showAvatar(currentAvatar);
-          avatarFile.required = !currentAvatar;
+          avatarFile.required = false;
         }
       } catch (e) { /* colonnes pas encore activées */ }
 
-      avatarFile.required = !currentAvatar;
-      statusEl.textContent = currentAvatar ? "Profil chargé." : "Ajoute une photo de profil pour terminer ton inscription.";
+      avatarFile.required = false;
+      statusEl.textContent = currentAvatar ? "Profil chargé." : "Profil chargé. Tu pourras ajouter une photo quand tu le souhaites.";
       loadCommunityStats();
       loadLoyaltyLevel();
       loadMyBadges();
@@ -600,12 +600,6 @@
 
         const username = usernameEl.value.trim();
         const displayName = displayNameEl.value.trim();
-
-        if (!avatarFile.files[0] && !currentAvatar) {
-          statusEl.textContent = "Choisis une photo de profil pour pouvoir terminer ton inscription.";
-          avatarFile.focus();
-          return;
-        }
 
         if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) {
           statusEl.textContent =
