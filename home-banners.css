@@ -10,3 +10,5 @@
 /* Priorité aux illustrations locales même pendant la saison de Noël. */
 body.christmas-season .hero-carousel .hc-slide.hc-1{background-image:url("./images/banner-accueil.svg")}
 @media(max-width:699px){.hero-carousel .hc-slide{background-position:center}.hero-carousel .hc-slide:before{background:linear-gradient(90deg,rgba(17,10,25,.62),rgba(17,10,25,.28))}}
+
+.hero-carousel .hc-slide.hc-5{background-image:url("./images/banner-romance-romantasy.svg") !important}
