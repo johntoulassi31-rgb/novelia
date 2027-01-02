@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="500" viewBox="0 0 1600 500">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07162e"/><stop offset=".52" stop-color="#14284b"/><stop offset="1" stop-color="#050d20"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#e4b85e" stop-opacity=".48"/><stop offset="1" stop-color="#e4b85e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0c2"/><stop offset=".48" stop-color="#e7bd69"/><stop offset="1" stop-color="#a97828"/></linearGradient>
+ <linearGradient id="rose" x2="0" y2="1"><stop stop-color="#f3d7d0"/><stop offset="1" stop-color="#9b405e"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<rect width="1600" height="500" fill="url(#bg)"/>
+<circle cx="1300" cy="90" r="270" fill="url(#glow)"/>
+<circle cx="1300" cy="90" r="66" fill="#f7e5b7" opacity=".9"/>
+<circle cx="1320" cy="70" r="66" fill="#14284b"/>
+<path d="M0 360 Q220 280 430 370 T850 350 T1600 360 V500 H0Z" fill="#081326"/>
+<g fill="#182d4c" stroke="#c99b4d" stroke-width="3">
+ <path d="M1190 350V205l35-45 35 45v145z"/><path d="M1260 350V150l48-65 48 65v200z"/><path d="M1350 350V190l38-48 38 48v160z"/><path d="M1430 350V225l28-38 28 38v125z"/>
+ <path d="M1272 85V45h12v40M1300 86V30h12v56M1340 142V102h10v40"/>
+</g>
+<g fill="#f4d18a" opacity=".7"><rect x="1215" y="235" width="13" height="25"/><rect x="1292" y="195" width="16" height="27"/><rect x="1367" y="226" width="13" height="25"/><rect x="1445" y="258" width="10" height="20"/></g>
+<g fill="#07101f" stroke="#d7ad63" stroke-width="2" opacity=".9"><path d="M1040 105q55-70 115 0q-30-12-49 18q-19-27-66-18z"/><path d="M1080 115l-20 35 35-18 30 19-10-37z"/></g>
+<g transform="translate(35 235)">
+ <g fill="#17243b" stroke="#d3a858" stroke-width="5"><path d="M0 55l230-28 24 42-232 31z"/><path d="M5 112l232-23 23 44-232 28z"/><path d="M12 169l232-25 22 42-232 28z"/></g>
+ <g fill="#d6b36c"><path d="M16 66l203-24 5 8-203 24z"/><path d="M23 123l203-22 5 8-203 24z"/><path d="M30 180l203-24 5 8-203 24z"/></g>
+ <path d="M30 40q20-50 48 0q-25-15-48 0" fill="url(#rose)"/><path d="M88 25q28-48 55 0q-27-12-55 0" fill="#e4c3b6"/>
+</g>
+<g transform="translate(1370 360)" fill="none" stroke="url(#gold)" stroke-width="7"><path d="M0 70q85-90 170-5"/><path d="M18 58q70-65 138-1"/><path d="M35 45q52-40 104 0"/></g>
+<g fill="url(#rose)" stroke="#e5bb72" stroke-width="2"><circle cx="1450" cy="420" r="28"/><circle cx="1418" cy="435" r="18"/><circle cx="1482" cy="442" r="20"/></g>
+<g fill="#d9b46b"><circle cx="290" cy="95" r="3"/><circle cx="350" cy="150" r="3"/><circle cx="980" cy="75" r="3"/><circle cx="1130" cy="260" r="4"/><circle cx="760" cy="400" r="3"/><circle cx="550" cy="75" r="2"/></g>
+<path d="M330 90H1270M330 410H1270" stroke="#c99b4d" stroke-width="2" opacity=".6"/>
+<path d="M760 55l18 28 32 5-24 22 6 32-32-16-30 16 5-32-24-22 33-5z" fill="url(#gold)" opacity=".9"/>
+<text x="800" y="215" text-anchor="middle" fill="url(#gold)" font-family="Georgia,serif" font-size="94" font-style="italic" letter-spacing="2">ROMANCE &amp;</text>
+<text x="800" y="325" text-anchor="middle" fill="url(#gold)" font-family="Georgia,serif" font-size="102" font-style="italic" letter-spacing="1">ROMANTASY</text>
+<path d="M460 350q340 45 680 0" fill="none" stroke="#d8ad5f" stroke-width="3"/>
+<path d="M770 360q30-30 60 0q-30 35-60 0" fill="#e8c276"/>
+</svg>
